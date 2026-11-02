@@ -74,8 +74,8 @@ Para cada caso: pré-condição, passos, esperado, evidência (screencap + trech
 | A01 | Cadastro por e-mail (1 tentativa, `qa+cad<data>@paceless.test`) | Tela de verificação; se 429, mensagem clara (registrar K-03). Se criar: `update auth.users set email_confirmed_at = now() where email = ...` e login funciona |
 | A02 | Login com qa1 → onboarding completo | Cada passo salva; vai para plano pronto |
 | A03 | Onboarding: matar o app no meio (force-stop) e reabrir | Volta ao passo pendente, sem perder respostas |
-| A04 | Nível elegível (beginner/intermediate) | Edge Function gera plano; tela "plano pronto" |
-| A05 | Nível não elegível (total_beginner/advanced) | Mensagem de não elegível, `onboarding_completed_at` preenchido, sem plano, sem crash |
+| A04 | Nível elegível (total_beginner/beginner) | Edge Function gera plano; tela "plano pronto" |
+| A05 | Nível não elegível (intermediate/advanced) | Mensagem de não elegível, `onboarding_completed_at` preenchido, sem plano, sem crash |
 | A06 | Paywall: fechar | Vai ao Início sem assinatura; nada travado |
 | A07 | Início | Próximo treino, progresso (DP-35), acesso rápido, estados vazios reais |
 | A08 | Plano, semana e detalhe da sessão | Dias, descanso, status corretos; navegação ida/volta |
@@ -148,3 +148,28 @@ Revisão estática dirigida (arquivos em `hooks/`, `lib/`, `app/`):
 | K-01 | A | — | blocker | Play central só abre Atividades | — | aberto (corrigir rodada 1) |
 | K-02 | A | A22 | alta (infra) | Apple "provider not enabled" | — | aberto (config Supabase) |
 | K-03 | A | A01 | alta (infra) | Cadastro 429 (rate limit de e-mail) | — | aberto (SMTP próprio) |
+| D-01 | A | todos | blocker (build) | APK preview fecha na inicialização: chave Test Store do RevenueCat (`test_`) embutida no release | logcat FATAL em SimulatedStoreErrorDialogActivity | aberto (build/OTA com chave de produção) |
+| C-START-FLOW | C | A10/K-01 | major | "Iniciar treino" do Início sempre abre corrida livre, ignora sessão do plano e treino salvo | index.tsx:85 | aberto (junto do K-01) |
+| B-01 | B | B04 | major | p_today nulo burla guardas de advance/repeat/get_plan_week_status | REST 200 com p_today null | aberto |
+| B-02 | B | B12 | major (deploy) | revenuecat-webhook não implantado (404) | curl 404 | aberto (deploy) |
+| B-04 | B | B09 | major | push token preso à conta anterior (RLS 42501), push vaza entre contas | REST 403 | aberto |
+| C-RESUME-NULL | C | A11 | major | resume=1 sem sessão salva inicia corrida livre em silêncio | workout/[id].tsx | aberto |
+| C-EFFORT-RACE | C | C03 | major | esforço percebido perdido durante flush da fila | activityQueue.ts:119-136 | aberto |
+| C-POISON-QUEUE | C | C03 | major | erro permanente prende item na fila para sempre; filas não limpas ao excluir conta | activityQueue.ts:63-82 | aberto |
+| C-PLAN-RESET | C | C06 | major | paywall com plano já full força regeneração e volta à semana 1; reset ao mudar configuração precisa decisão | plan-paywall.tsx:30-37 | aberto (parte 2 a decidir) |
+| B-03 | B | B12 | minor (deploy) | função push sem segredos (500) e implantada de outro worktree | curl 500 | aberto (deploy) |
+| B-05 | B | B10 | minor | delete-account não remove subscriber no RevenueCat | delete-account/index.ts | aberto |
+| B-06 | B | B02 | minor | duas sessões in_progress ao mesmo tempo | SQL rollback | aberto |
+| B-07 | B | B06 | minor | insert de activities aceita sessão futura/cancelada/concluída e ended_at < started_at | SQL rollback | aberto |
+| B-08 | B | B01 | minor | enroll_in_plan exposta, sem uso e sem validação | SQL rollback | aberto |
+| B-09 | B | B09 | minor | plans_*_check NOT VALID com linha legada | pg_constraint | aberto |
+| B-10 | B | B12 | minor | rls_auto_enable executável por anon/authenticated; leaked password protection off | advisors | aberto |
+| B-11 | B | B11 | minor | generate-plan force sem rate limit acumula planos cancelados | qa3: 28 cancelled | aberto |
+| B-13 | B | B08 | minor | mime do avatar não validado; created_at/onboarding_completed_at graváveis pelo cliente | storage 200 | aberto |
+| C-ACTIVE-SESSION-SCOPE | C | C09 | minor | sessão ativa/esforços pendentes sem escopo de usuário | activeSession.ts | aberto |
+| C-FINISH-STALE | C | C04 | minor | duração usa elapsed do render antigo; diálogo duplicado; finishingRef sem finally | workout/[id].tsx:176-193 | aberto |
+| C-PLAN-RACE | C | C04 | minor | respostas fora de ordem em useActivePlan; "hoje" não vira à meia-noite | useActivePlan.ts:44-78 | aberto |
+| C-PLANREADY-COPY | C | C05 | minor | texto fixo "8 semanas / 2 liberadas"; lembrete desligado após conceder permissão | plan-ready.tsx:36-38 | aberto |
+| C-ROTEIRO-DOC | C | A04/A05 | minor | roteiro invertia níveis elegíveis | este arquivo | corrigido |
+
+Descartados/duplicados na rodada 1: C-K01 (= K-01), B-15 (= K-02/K-03, confirmado nos logs), B-12 (início na segunda seguinte: decisão de produto a confirmar com o Pedro), B-14 (comportamento esperado por DP-28), C-SETTINGS-SAVE (hipótese não confirmada; reverificar no aparelho).
