@@ -82,7 +82,10 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="next"
             submitBehavior="submit"
             value={name}
-            onChangeText={setName}
+            onChangeText={(value: string) => {
+              setName(value);
+              setError(null);
+            }}
             onSubmitEditing={() => { emailRef.current?.focus(); }}
           />
           <Input

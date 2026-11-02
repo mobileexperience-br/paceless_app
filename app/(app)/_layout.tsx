@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { Redirect, Stack, useSegments } from 'expo-router';
+import { Button, EmptyState, Screen } from '@/components';
 import { useHealthAutoSync } from '@/hooks/useHealthAutoSync';
 import { useProfile } from '@/hooks/useProfile';
 import { usePushTokenSync } from '@/hooks/usePushTokenSync';
@@ -11,7 +12,7 @@ import { useTheme } from '@/hooks/useTheme';
 export default function AppLayout(): ReactElement | null {
   const { colors } = useTheme();
   const { session, loading } = useSession();
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, loading: profileLoading, failed: profileFailed, refresh: refreshProfile } = useProfile();
   const segments = useSegments();
   useReminderSync();
   usePushTokenSync();
@@ -27,8 +28,27 @@ export default function AppLayout(): ReactElement | null {
   if (profileLoading) {
     return null;
   }
+  if (profile === null) {
+    return (
+      <Screen flush>
+        <EmptyState
+          title="Não foi possível carregar sua conta."
+          description={profileFailed ? 'Verifique sua conexão e tente novamente.' : 'Tente novamente em instantes.'}
+          action={
+            <Button
+              label="Tentar novamente"
+              variant="secondary"
+              onPress={() => {
+                void refreshProfile();
+              }}
+            />
+          }
+        />
+      </Screen>
+    );
+  }
   const inOnboarding = segments.includes('onboarding');
-  if (profile?.onboarding_completed_at === null && !inOnboarding) {
+  if (profile.onboarding_completed_at === null && !inOnboarding) {
     return <Redirect href="/onboarding" />;
   }
 

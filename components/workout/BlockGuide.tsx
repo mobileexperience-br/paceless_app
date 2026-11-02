@@ -119,6 +119,7 @@ export function BlockGuide({ blocks, activeSeconds, paused }: BlockGuideProps): 
 const makeStyles = createStyles((colors) =>
   StyleSheet.create({
     card: {
+      flexShrink: 1,
       gap: spacing.sm,
       marginBottom: spacing.xl,
       padding: layout.cardPadding,

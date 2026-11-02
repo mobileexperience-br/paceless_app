@@ -24,6 +24,7 @@ export interface PreferencesValue extends Preferences {
   setDistanceUnit: (unit: DistanceUnit) => Promise<void>;
   setTheme: (theme: ThemePreference) => Promise<void>;
   setMaxHeartRate: (value: number | null) => Promise<void>;
+  clearError: () => void;
 }
 
 const SAVE_ERROR = 'Não foi possível salvar a preferência. Tente novamente.';
@@ -42,15 +43,14 @@ async function fetchPreferences(userId: string): Promise<Preferences | null> {
 
 async function pushPreferences(userId: string, patch: Partial<Preferences>): Promise<boolean> {
   if (!supabase) return false;
-  const { error } = await supabase.from('profiles').upsert(
-    {
-      id: userId,
+  const { error } = await supabase
+    .from('profiles')
+    .update({
       ...(patch.distanceUnit !== undefined && { distance_unit: patch.distanceUnit }),
       ...(patch.theme !== undefined && { theme: patch.theme }),
       ...(patch.maxHeartRate !== undefined && { max_heart_rate: patch.maxHeartRate }),
-    },
-    { onConflict: 'id', defaultToNull: false },
-  );
+    })
+    .eq('id', userId);
   return error === null;
 }
 
@@ -137,6 +137,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }): Reac
     [userId, apply],
   );
 
+  const clearError = useCallback((): void => {
+    setError(null);
+  }, []);
+
   const setDistanceUnit = useCallback(
     (distanceUnit: DistanceUnit): Promise<void> => update({ distanceUnit }),
     [update],
@@ -151,8 +155,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }): Reac
   );
 
   const value = useMemo<PreferencesValue>(
-    () => ({ ...preferences, error, setDistanceUnit, setTheme, setMaxHeartRate }),
-    [preferences, error, setDistanceUnit, setTheme, setMaxHeartRate],
+    () => ({ ...preferences, error, setDistanceUnit, setTheme, setMaxHeartRate, clearError }),
+    [preferences, error, setDistanceUnit, setTheme, setMaxHeartRate, clearError],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

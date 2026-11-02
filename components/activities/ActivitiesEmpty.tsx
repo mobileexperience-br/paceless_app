@@ -22,7 +22,7 @@ export function ActivitiesEmpty({
   failed,
   onRetry,
 }: ActivitiesEmptyProps): ReactElement {
-  const { startWorkout } = useStartWorkout();
+  const { starting, startWorkout } = useStartWorkout();
 
   if (failed) {
     return (
@@ -42,6 +42,7 @@ export function ActivitiesEmpty({
         action={
           <Button
             label="Iniciar treino"
+            disabled={starting}
             onPress={() => {
               void startWorkout();
             }}

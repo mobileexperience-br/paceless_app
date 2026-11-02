@@ -97,6 +97,13 @@ export async function storePendingEffort(activityId: string, userId: string, eff
   return writePendingEfforts({ ...pending, [activityId]: { userId, effort } });
 }
 
+export async function forgetPendingEfforts(activityIds: readonly string[]): Promise<void> {
+  const pending = await readPendingEfforts();
+  if (pending === null) return;
+  const remaining = Object.fromEntries(Object.entries(pending).filter(([id]) => !activityIds.includes(id)));
+  await writePendingEfforts(remaining);
+}
+
 export async function clearPendingEfforts(): Promise<void> {
   try {
     await AsyncStorage.removeItem(PENDING_EFFORTS_KEY);

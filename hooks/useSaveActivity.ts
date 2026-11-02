@@ -11,7 +11,7 @@ import { exportToHealthHub } from '@/lib/healthExport';
 import { enqueueSamples, persistSamples } from '@/lib/activitySamples';
 import type { HeartRateSample } from '@/types/heartRate';
 
-export type SaveResult = 'saved' | 'queued' | 'failed';
+export type SaveResult = 'saved' | 'saved_unlinked' | 'queued' | 'failed';
 
 export type NewActivity = Omit<ActivityDraft, 'user_id'>;
 
@@ -35,11 +35,12 @@ export function useSaveActivity(): UseSaveActivity {
       const userId = userIdRef.current ?? (await currentUserId());
       if (userId === null) return 'failed';
       const draft: ActivityDraft = { ...activity, user_id: userId };
-      if ((await insertActivity(draft)) === 'sent') {
+      const outcome = await insertActivity(draft);
+      if (outcome === 'sent' || outcome === 'sent_unlinked') {
         notifyActivitiesChanged();
         void exportToHealthHub(draft);
         await persistSamples(draft.id, userId, samples);
-        return 'saved';
+        return outcome === 'sent_unlinked' ? 'saved_unlinked' : 'saved';
       }
       if (!(await enqueueActivity(draft))) return 'failed';
       if (samples.length > 0) await enqueueSamples(draft.id, userId, samples);

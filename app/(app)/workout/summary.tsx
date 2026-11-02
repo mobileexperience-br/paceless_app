@@ -26,6 +26,7 @@ const MS_PER_SECOND = 1000;
 
 const statusMessages: Record<SummaryStatus, string> = {
   saved: 'Treino salvo',
+  saved_unlinked: 'Treino salvo, mas sem vínculo com o plano.',
   queued: 'Treino guardado. Será enviado quando houver conexão.',
   failed: 'Não foi possível guardar o treino. Toque em tentar de novo para salvá-lo.',
 };
@@ -41,8 +42,8 @@ function WorkoutSummaryContent(): ReactElement {
   if (!summary) return <Redirect href="/" />;
 
   const failed = status === 'failed';
-  const linkedToPlan = summary.draft.user_plan_workout_id !== null && !failed;
-  const StatusIcon = failed ? AlertTriangle : status === 'saved' ? Check : CloudOff;
+  const linkedToPlan = summary.draft.user_plan_workout_id !== null && status !== 'failed' && status !== 'saved_unlinked';
+  const StatusIcon = failed ? AlertTriangle : status === 'queued' ? CloudOff : Check;
   const statusColor = failed ? colors.danger : colors.primary;
   const totalElapsedMs = new Date(summary.draft.ended_at).getTime() - new Date(summary.draft.started_at).getTime();
   const stats: Stat[] = [
@@ -142,6 +143,7 @@ function WorkoutSummaryContent(): ReactElement {
         <Button
           label="Concluir"
           onPress={() => {
+            router.dismissAll();
             router.replace('/');
           }}
         />

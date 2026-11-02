@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { subscribeActivityChanges } from '@/lib/activityQueue';
 import { fetchActivePlan } from '@/lib/planQueries';
+import { withTimeout } from '@/lib/timeout';
 import type { ActivePlan } from '@/types/training';
 import { supabase } from '@/lib/supabase';
 
@@ -63,7 +64,7 @@ export function useActivePlan(): UseActivePlan {
     const isLatest = (): boolean => requestId === requestRef.current;
     try {
       const userId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
-      const next = await fetchActivePlan();
+      const next = await withTimeout(fetchActivePlan());
       if (!isLatest()) return next;
       cache = userId ? { userId, plan: next } : null;
       setPlan(next);

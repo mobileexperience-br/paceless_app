@@ -23,7 +23,7 @@ interface PlanErrorProps {
 export function PlanError({ message, onRetry }: PlanErrorProps): ReactElement {
   return (
     <EmptyState
-      title="Não foi possível carregar seu plano"
+      title="Plano indisponível"
       description={message}
       action={<Button label="Tentar novamente" onPress={onRetry} />}
     />

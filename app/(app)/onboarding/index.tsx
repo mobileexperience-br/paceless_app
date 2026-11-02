@@ -1,5 +1,5 @@
-import { type ReactElement } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, type ReactElement } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Button, InlineError, ProgressBar, Screen, ScreenHeader, Text } from '@/components';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
@@ -29,6 +29,17 @@ export default function OnboardingScreen(): ReactElement {
     next,
     back,
   } = useOnboarding();
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', (): boolean => {
+      if (stepIndex === 0) return false;
+      back();
+      return true;
+    });
+    return (): void => {
+      subscription.remove();
+    };
+  }, [stepIndex, back]);
 
   if (!profileLoading && profile?.onboarding_completed_at) {
     return <Redirect href="/(app)" />;

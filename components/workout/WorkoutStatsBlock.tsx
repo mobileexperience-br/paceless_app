@@ -27,6 +27,7 @@ export function WorkoutStatsBlock({ tracker, distanceUnit, heartRate }: WorkoutS
 
 const styles = StyleSheet.create({
   stats: {
+    flexShrink: 1,
     marginBottom: spacing.huge,
   },
 });

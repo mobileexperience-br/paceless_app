@@ -71,7 +71,7 @@ Para cada caso: pré-condição, passos, esperado, evidência (screencap + trech
 
 | # | Caso | Esperado |
 |---|---|---|
-| A01 | Cadastro por e-mail (1 tentativa, `qa+cad<data>@paceless.test`) | Tela de verificação; se 429, mensagem clara (registrar K-03). Se criar: `update auth.users set email_confirmed_at = now() where email = ...` e login funciona |
+| A01 | Cadastro por e-mail (1 tentativa, `qa+cad<data>@paceless.app`) | Tela de verificação; se 429, mensagem clara (registrar K-03). Se criar: `update auth.users set email_confirmed_at = now() where email = ...` e login funciona |
 | A02 | Login com qa1 → onboarding completo | Cada passo salva; vai para plano pronto |
 | A03 | Onboarding: matar o app no meio (force-stop) e reabrir | Volta ao passo pendente, sem perder respostas |
 | A04 | Nível elegível (total_beginner/beginner) | Edge Function gera plano; tela "plano pronto" |
@@ -231,3 +231,37 @@ Descartados/duplicados na rodada 1: C-K01 (= K-01), B-15 (= K-02/K-03, confirmad
 | B-05 subscriber do RevenueCat | feito, só código (sem deploy) | `supabase/functions/delete-account/index.ts` |
 
 Pendências que não são de código (reportar ao usuário): D-01 chave de produção do RevenueCat no lugar da `test_`; B-02 deploy do `revenuecat-webhook` com segredos; B-03 `EXPO_ACCESS_TOKEN` e redeploy de push; B-09 migrar o plano legado e depois `VALIDATE CONSTRAINT`; B-10 proteção de senha vazada no Auth; login Apple (provider não habilitado no Supabase); cadastro por e-mail com 429 (SMTP próprio pendente, achado de infraestrutura).
+
+## Rodada 2 — correções aplicadas
+
+Commit de correção da rodada 2 em `fix/device-qa`. Estado por item:
+
+- A-PREFS-SAVE: `update` por id; erro limpo ao abrir Preferências.
+- A-BACKHANDLER-GHOST: back por hardware só com a tela em foco e não finalizada; "Concluir" no resumo faz `dismissAll` e `replace('/')`.
+- A-ONB-INELIGIBLE: checagem estrutural de `context`; nível não elegível marca onboarding e segue sem plano.
+- A-ONB-BACK: back do cabeçalho ligado a `back`; back por hardware volta um passo (sai do app só no passo 1).
+- A-RESUME-STALE-DIALOG: retomar não reabre o diálogo com treino aberto (`lib/workoutPresence.ts`); descartar sempre sai da tela.
+- C-START-REENTRY: `startingRef` com try/finally; `starting` desabilita o play e o Iniciar treino.
+- C-START-OFFLINE-PLAN / A-OFFLINE-HOME: usa plano em cache; senão busca com timeout de 8 s; falha pergunta "Sem conexão: iniciar corrida livre?".
+- A-OFFLINE-HOME: timeout de 8 s em plano e atividades; Início mostra erro sem "Nenhum treino nesta semana" falso; Atividades esconde totais em erro; títulos de erro do Plano diferentes.
+- C-PROFILE-FETCH-ERR: `useProfile` expõe `failed`; layout mostra erro com retry e não libera abas sem perfil.
+- C-UPGRADE-FORCE: upgrade chama `generate` sem `force`, repete até o servidor confirmar premium; 429 sem alerta.
+- A-WORKOUT-TIMER-CLIP: bloco do cronômetro com `flexShrink: 0`; avisos e cartão do bloco encolhem.
+- A-AVG-PACE-INVALID: ritmo médio só a partir de 200 m; amostras com deslocamento menor que 2 m ignoradas.
+- C-REMINDER-OFF: primeira oferta grava `training_reminders` conforme a permissão.
+- C-LINK-FALLBACK-UI: status `saved_unlinked` com aviso no resumo.
+- C-PLAN-SESSION-RESUME-SILENT: sessão do plano usa o mesmo fluxo de retomada.
+- A-WORKOUT-LABEL: tela mostra o nome da sessão do plano.
+- A-PLAN-COUNTS: cartões usam o total da semana atual; "Semana N" repetida removida; placeholder removido; nome do plano gratuito sem "(2 semanas)" (migração `20261102120000_plan_name_copy.sql` e Edge Function publicada).
+- A-SIGNUP-ERROR-COPY: códigos `email_address_invalid`, `over_email_send_rate_limit`, `user_already_exists` mapeados; erro de nome some ao digitar.
+- A-MISC-UI: rótulo da aba Atividades ajustável; "As 2 primeiras semanas"; safe area no topo do Início; "Treinos" unificado; card do Perfil sem repetir "Minha conta".
+- C-ORPHAN-LOCAL: descarte após 3 rejeições remove amostras de FC e esforços pendentes do id.
+- C-SIGNOUT-ORDER: `signOut` antes da limpeza local; limpeza só se o `signOut` der certo.
+- C-ACTIVITIES-RACE: respostas antigas de Atividades são descartadas.
+- B-16: migração `20261102100000_activity_limits.sql` (CHECK NOT VALID).
+- B-17: migração `20261102110000_push_token_format.sql` valida o formato do token.
+- B-18: pendente de decisão de produto, não implementado.
+- A-LOCK-UNLOCK: pendente de teste manual.
+
+Achado de infraestrutura: login Apple falha com "provider not enabled" (configuração do Supabase, fora do código).
+

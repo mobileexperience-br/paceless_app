@@ -23,10 +23,11 @@ import { useRunTracker } from '@/hooks/useRunTracker';
 import { reportPlanSession } from '@/lib/planSessionRpc';
 import { SavingOverlay } from '@/components/workout/SavingOverlay';
 import { useWorkoutFinish } from '@/hooks/useWorkoutFinish';
+import { useWorkoutPresence } from '@/hooks/useWorkoutPresence';
 import { useWorkoutHeartRate } from '@/hooks/useWorkoutHeartRate';
 import { formatElapsed, useStopwatch } from '@/hooks/useStopwatch';
 import { usePreferences } from '@/hooks/usePreferences';
-import { usePlanBlocks } from '@/hooks/usePlanBlocks';
+import { usePlanBlocks, usePlanSessionTitle } from '@/hooks/usePlanBlocks';
 import { useResumableWorkout } from '@/hooks/useResumableWorkout';
 import { useWallClock } from '@/hooks/useWallClock';
 import { useSession } from '@/hooks/useSession';
@@ -43,6 +44,7 @@ const MS_PER_SECOND = 1000;
 function WorkoutContent({ resumed, planSessionId, userId }: { resumed: ResumableSession | null; planSessionId: string | null; userId: string }): ReactElement {
   useKeepAwake();
   const router = useRouter();
+  useWorkoutPresence();
   const { confirmDiscard, showGpsHelp } = useWorkoutDialogs();
   const preferences = usePreferences();
   const [distanceUnit] = useState<DistanceUnit>(preferences.distanceUnit);
@@ -58,6 +60,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const [activityId] = useState<string>(() => resumed?.session.activityId ?? randomUUID());
   const [wallStartMs] = useState<number>(() => resumed?.session.startedAt ?? Date.now());
   const blocks = usePlanBlocks(userPlanWorkoutId);
+  const sessionTitle = usePlanSessionTitle(userPlanWorkoutId);
   const totalMs = useWallClock(wallStartMs);
   const elapsedSeconds = Math.floor(elapsedMs / MS_PER_SECOND);
   const tracker = useRunTracker({
@@ -76,7 +79,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     track: tracker.track,
   });
   const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey });
-  const { finishing, saving, requestFinish } = useWorkoutFinish({
+  const { finishing, finished, saving, requestFinish } = useWorkoutFinish({
     activityId,
     type,
     startedAtRef,
@@ -104,12 +107,13 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     heartRate.discard();
     void tracker.stop();
     if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'discarded');
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   useHardwareBack((): void => {
-    if (!locked && !finishing) confirmDiscard(leave);
-  });
+    if (!locked) confirmDiscard(leave);
+  }, !finishing && !finished);
 
   const togglePause = (): void => {
     if (running) pause();
@@ -136,6 +140,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
           totalFormatted={formatElapsed(totalMs)}
           paused={!running}
           typeDisabled={locked}
+          sessionTitle={sessionTitle}
           onPressType={() => {
             setMenuView('types');
           }}

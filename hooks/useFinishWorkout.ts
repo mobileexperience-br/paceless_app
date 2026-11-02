@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'expo-router';
 import type { RunTracker } from '@/hooks/useRunTracker';
-import { paceSecondsPerKm } from '@/lib/geo';
 import { track } from '@/lib/analytics';
 import { analyticsSessionId } from '@/lib/analyticsRules';
 import { reportPlanSession } from '@/lib/planSessionRpc';
 import { useSaveActivity, type NewActivity, type SaveResult } from '@/hooks/useSaveActivity';
+import { averagePaceFor } from '@/lib/trackProcessor';
 import type { WorkoutType } from '@/lib/activities';
 import { setWorkoutSummary } from '@/lib/workoutSummary';
 import type { DistanceUnit } from '@/types/preferences';
@@ -30,6 +30,7 @@ interface FinishWorkoutOptions {
 
 interface FinishWorkout {
   finishing: boolean;
+  finished: boolean;
   saving: boolean;
   finish: () => Promise<FinishOutcome>;
 }
@@ -49,6 +50,7 @@ export function useFinishWorkout({
   const router = useRouter();
   const { save, saving } = useSaveActivity();
   const [finishing, setFinishing] = useState<boolean>(false);
+  const [finished, setFinished] = useState<boolean>(false);
   const finishingRef = useRef<boolean>(false);
 
   const elapsedRef = useRef<number>(elapsedSeconds);
@@ -68,8 +70,7 @@ export function useFinishWorkout({
       return 'tooShort';
     }
     const distanceMeters = Math.round(snapshot.distanceMeters);
-    const averagePace =
-      snapshot.distanceMeters > 0 ? paceSecondsPerKm(snapshot.distanceMeters, seconds) : null;
+    const averagePace = averagePaceFor(snapshot.distanceMeters, seconds);
     const draft: NewActivity = {
       id: activityId,
       type,
@@ -103,6 +104,7 @@ export function useFinishWorkout({
       heartRate: hr,
       discardSession: clearSession,
     });
+    setFinished(true);
     router.replace('/workout/summary');
     return status;
   };
@@ -119,5 +121,5 @@ export function useFinishWorkout({
     }
   };
 
-  return { finishing, saving, finish };
+  return { finishing, finished, saving, finish };
 }

@@ -26,7 +26,7 @@ export function HistoryHeader({ weekStats, total, showError }: HistoryHeaderProp
   const router = useRouter();
   const totalStats: Stat[] = total
     ? [
-        { value: String(total.sessions), label: 'Sessões' },
+        { value: String(total.sessions), label: 'Treinos' },
         {
           value: formatWeekDistance(total.distanceMeters, distanceUnit),
           label: distanceLabel(distanceUnit),

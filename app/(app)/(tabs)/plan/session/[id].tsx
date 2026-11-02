@@ -5,6 +5,7 @@ import { Button, CheckCircle, EmptyState, Screen, ScreenHeader, Text } from '@/c
 import { StepList } from '@/components/plan/StepList';
 import { NoPlanState, PlanError, PlanLoading } from '@/components/plan/PlanStates';
 import { useActivePlan } from '@/hooks/useActivePlan';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { loadResumableSession } from '@/lib/activeSession';
 import { formatLongDate } from '@/lib/planCalendar';
 import { localToday } from '@/lib/planDates';
@@ -82,6 +83,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
+  const { startWorkout } = useStartWorkout();
   const today = localToday();
   const { workout } = session;
   const state = stateOn(session, today);
@@ -100,11 +102,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
     : formatLongDate(session.date);
 
   const startPlanSession = (): void => {
-    if (resumable) {
-      router.push({ pathname: '/workout/[id]', params: { id: 'atual', resume: '1', session: session.id } });
-      return;
-    }
-    router.push({ pathname: '/workout/[id]', params: { id: 'plano', session: session.id } });
+    void startWorkout(session.id);
   };
 
   return (

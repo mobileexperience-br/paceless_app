@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { paceSecondsPerKm, type RoutePoint } from '@/lib/geo';
+import type { RoutePoint } from '@/lib/geo';
 import type { Split } from '@/lib/splits';
 import { drainFixes, subscribeFixes } from '@/lib/trackBuffer';
 import {
   applyFix,
+  averagePaceFor,
   createTrack,
   currentPace,
   signalFor,
@@ -190,7 +191,7 @@ export function useRunTracker({
     track,
     distanceMeters: track.distanceMeters,
     currentPaceSecondsPerKm: active && hasSignal ? currentPace(track, elapsedSeconds, nowMs) : null,
-    averagePaceSecondsPerKm: hasSignal ? paceSecondsPerKm(track.distanceMeters, elapsedSeconds) : null,
+    averagePaceSecondsPerKm: hasSignal ? averagePaceFor(track.distanceMeters, elapsedSeconds) : null,
     route: track.route,
     splits: trackSplits(track),
     stop,

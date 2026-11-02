@@ -1,6 +1,7 @@
 import { useCallback, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell } from 'lucide-react-native';
 import { Button, Avatar, Screen, Text } from '@/components';
 import { QuickAccess } from '@/components/home/QuickAccess';
@@ -23,14 +24,15 @@ export default function HomeScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { name, avatarUrl, loading: profileLoading } = useProfile();
   const firstName = name?.split(/\s+/)[0];
-  const { activities, load } = useActivities();
+  const { activities, load, failed: activitiesFailed } = useActivities();
   const lastActivity = activities[0];
   const { plan, loading: planLoading, error: planError, reload: reloadPlan } = useActivePlan();
   const { status } = usePlanWeekStatus();
   const noPlan = !planLoading && plan === null && planError === null;
-  const { startWorkout } = useStartWorkout();
+  const { starting, startWorkout } = useStartWorkout();
 
   useFocusEffect(
     useCallback((): void => {
@@ -39,9 +41,9 @@ export default function HomeScreen(): ReactElement {
   );
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['left', 'right', 'bottom']}>
       <View style={styles.body}>
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Abrir perfil"
@@ -78,7 +80,11 @@ export default function HomeScreen(): ReactElement {
           <PlanCard plan={plan} loading={planLoading} />
         )}
 
-        <WeekProgressCard activities={activities} status={plan ? status : null} />
+        <WeekProgressCard
+          activities={activities}
+          status={plan ? status : null}
+          failed={activitiesFailed || (plan === null && planError !== null)}
+        />
 
         <TodayCard plan={plan} loading={planLoading} today={localToday()} />
 
@@ -86,6 +92,7 @@ export default function HomeScreen(): ReactElement {
 
         <Button
           label="Iniciar treino"
+          disabled={starting}
           onPress={() => {
             void startWorkout();
           }}
@@ -106,7 +113,6 @@ const makeStyles = createStyles(() =>
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingTop: spacing.sm,
     },
     spacer: {
       flex: 1,

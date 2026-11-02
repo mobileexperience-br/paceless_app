@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -72,10 +72,14 @@ function OptionGroup<T extends string>({
 }
 
 export default function PreferencesScreen(): ReactElement {
-  const { distanceUnit, theme, error, setDistanceUnit, setTheme } = usePreferences();
+  const { distanceUnit, theme, error, setDistanceUnit, setTheme, clearError } = usePreferences();
   const [lastGroup, setLastGroup] = useState<'unit' | 'theme'>('unit');
   const router = useRouter();
   const { maxHeartRate } = usePreferences();
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   return (
     <Screen scroll flush>

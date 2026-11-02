@@ -16,8 +16,8 @@ export function formatDuration(seconds: number): string {
   return `${minutes} min ${rest} s`;
 }
 
-export function planName(tier: Tier): string {
-  return tier === 'free' ? 'Rumo aos 5 km (2 semanas)' : 'Rumo aos 5 km';
+export function planName(_tier: Tier): string {
+  return 'Rumo aos 5 km';
 }
 
 export function weekTitle(week: number): string {

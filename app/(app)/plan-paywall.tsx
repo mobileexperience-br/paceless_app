@@ -6,10 +6,19 @@ import { Screen } from '@/components';
 import { PaywallContent } from '@/components/paywall/PaywallContent';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { useDialog } from '@/hooks/useDialog';
-import { useGeneratePlan } from '@/hooks/useGeneratePlan';
+import { useGeneratePlan, type GeneratePlanResult } from '@/hooks/useGeneratePlan';
 import { MIN_TOUCH_TARGET } from '@/components/touch';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+
+const PREMIUM_ATTEMPTS = 4;
+const PREMIUM_RETRY_MS = 2500;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
 
 export default function PlanPaywallScreen(): ReactElement {
   const { colors } = useTheme();
@@ -25,22 +34,25 @@ export default function PlanPaywallScreen(): ReactElement {
   };
 
   const completeUpgrade = async (): Promise<void> => {
-    const current = await reload();
-    if (current?.tier !== 'free') {
-      close();
-      return;
-    }
-    const result = await generate(true);
-    if (result.error) {
-      await alert({ title: 'Plano não atualizado', message: result.error });
-    } else {
-      const plan = await reload();
-      if (plan?.tier === 'free') {
-        await alert({
-          title: 'Assinatura confirmada',
-          message: 'Seu plano completo será liberado em instantes.',
-        });
+    let last: GeneratePlanResult | null = null;
+    for (let attempt = 0; attempt < PREMIUM_ATTEMPTS; attempt += 1) {
+      last = await generate();
+      if (last.code === 'rate_limited') break;
+      if (last.code === 'ok' && last.summary?.tier === 'full') {
+        await reload();
+        close();
+        return;
       }
+      if (attempt < PREMIUM_ATTEMPTS - 1) await wait(PREMIUM_RETRY_MS);
+    }
+    const plan = await reload();
+    if (last?.code === 'failed' && last.error) {
+      await alert({ title: 'Plano não atualizado', message: last.error });
+    } else if (plan?.tier === 'free') {
+      await alert({
+        title: 'Assinatura confirmada',
+        message: 'Seu plano completo será liberado em instantes.',
+      });
     }
     close();
   };

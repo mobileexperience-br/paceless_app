@@ -1,7 +1,7 @@
 import { AppState } from 'react-native';
 import type { ActivityDraft, PerceivedEffort } from '@/lib/activities';
-import { flushPendingSamples } from '@/lib/activitySamples';
-import { flushPendingEfforts, storePendingEffort } from '@/lib/perceivedEffort';
+import { flushPendingSamples, forgetPendingSamples } from '@/lib/activitySamples';
+import { flushPendingEfforts, forgetPendingEfforts, storePendingEffort } from '@/lib/perceivedEffort';
 import { decimateRoute, readQueue, writeQueue } from '@/lib/activityQueueStorage';
 import { forgetRejections, recordRejections } from '@/lib/activityRejections';
 import { supabase } from '@/lib/supabase';
@@ -12,7 +12,7 @@ const INSERT_TIMEOUT_MS = 10000;
 const ROW_SECURITY_VIOLATION = '42501';
 const PERMANENT_ERROR_PATTERN = /^(22|23)/;
 
-export type InsertOutcome = 'sent' | 'transient' | 'rejected';
+export type InsertOutcome = 'sent' | 'sent_unlinked' | 'transient' | 'rejected';
 
 function outcomeOf(code: string | undefined): InsertOutcome {
   return code !== undefined && PERMANENT_ERROR_PATTERN.test(code) ? 'rejected' : 'transient';
@@ -86,7 +86,7 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
       const retry = await supabase
         .from('activities')
         .upsert({ ...draft, user_plan_workout_id: null }, { onConflict: 'id', ignoreDuplicates: true });
-      if (retry.error === null) return 'sent';
+      if (retry.error === null) return 'sent_unlinked';
       return outcomeOf(retry.error.code);
     } catch {
       return 'transient';
@@ -129,7 +129,7 @@ export async function flushPendingActivities(): Promise<number> {
     for (const draft of queue) {
       if (draft.user_id !== userId) continue;
       const outcome = await insertActivity(draft);
-      if (outcome === 'sent') sentIds.add(draft.id);
+      if (outcome === 'sent' || outcome === 'sent_unlinked') sentIds.add(draft.id);
       if (outcome === 'rejected') rejectedIds.push(draft.id);
     }
     const pendingIds = new Set(queue.filter((draft) => !sentIds.has(draft.id)).map((draft) => draft.id));
@@ -153,6 +153,8 @@ export async function flushPendingActivities(): Promise<number> {
     });
     if (exhausted.length > 0) {
       await forgetRejections(exhausted);
+      await forgetPendingSamples(exhausted);
+      await forgetPendingEfforts(exhausted);
       console.warn('[activityQueue] atividades descartadas após falhas permanentes', exhausted);
     }
     notifyActivitiesChanged();

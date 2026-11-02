@@ -11,12 +11,17 @@ interface Profile {
   avatarUrl: string | null;
   profile: ProfileRow | null;
   loading: boolean;
+  failed: boolean;
   refresh: () => Promise<void>;
 }
 
-interface Loaded {
-  userId: string;
+interface LoadedRow {
   row: ProfileRow | null;
+  failed: boolean;
+}
+
+interface Loaded extends LoadedRow {
+  userId: string;
 }
 
 type Listener = (loaded: Loaded) => void;
@@ -27,11 +32,16 @@ function nonEmpty(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
-async function fetchProfile(userId: string): Promise<ProfileRow | null> {
-  if (!supabase) return null;
-  const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-  const raw: unknown = result.data;
-  return parseProfileRow(raw);
+async function fetchProfile(userId: string): Promise<LoadedRow> {
+  if (!supabase) return { row: null, failed: true };
+  try {
+    const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (result.error) return { row: null, failed: true };
+    const raw: unknown = result.data;
+    return { row: parseProfileRow(raw), failed: false };
+  } catch {
+    return { row: null, failed: true };
+  }
 }
 
 export function useProfile(): Profile {
@@ -53,8 +63,8 @@ export function useProfile(): Profile {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    void fetchProfile(userId).then((row) => {
-      if (active) setLoaded({ userId, row });
+    void fetchProfile(userId).then((loadedRow) => {
+      if (active) setLoaded({ userId, ...loadedRow });
     });
     return (): void => {
       active = false;
@@ -63,7 +73,9 @@ export function useProfile(): Profile {
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!userId) return;
-    const next: Loaded = { userId, row: await fetchProfile(userId) };
+    const loadedRow = await fetchProfile(userId);
+    if (loadedRow.failed) return;
+    const next: Loaded = { userId, ...loadedRow };
     if (currentUserId.current !== userId) return;
     listeners.forEach((listener) => {
       listener(next);
@@ -79,6 +91,7 @@ export function useProfile(): Profile {
     avatarUrl: avatarPublicUrl(profile?.avatar_path ?? null),
     profile,
     loading: userId !== null && current === null,
+    failed: current?.failed ?? false,
     refresh,
   };
 }

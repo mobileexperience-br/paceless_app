@@ -11,7 +11,7 @@ import { WeekStatusCard } from '@/components/plan/WeekStatusCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { localToday } from '@/lib/planDates';
-import { currentWeekNumber, findWeek, isPlanLocked, nextSession, planProgress } from '@/lib/planProgress';
+import { currentWeekNumber, findWeek, isPlanLocked, nextSession } from '@/lib/planProgress';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -42,7 +42,6 @@ export default function PlanScreen(): ReactElement {
 
   const weekNumber = currentWeekNumber(plan);
   const currentWeek = findWeek(plan, weekNumber);
-  const progress = planProgress(plan);
   const next = nextSession(plan, today);
   const isToday = next?.date === today;
 
@@ -55,8 +54,8 @@ export default function PlanScreen(): ReactElement {
           weekNumber={weekNumber}
           fullWeeks={plan.fullWeeks}
           weekTitle={currentWeek?.title ?? ''}
-          done={progress.done}
-          total={progress.total}
+          done={currentWeek?.done ?? 0}
+          total={currentWeek?.total ?? 0}
         />
 
         {week.status !== null ? (

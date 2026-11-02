@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight, ClipboardList } from 'lucide-react-native';
 import { Card, Text } from '@/components';
-import { currentWeekNumber, planProgress } from '@/lib/planProgress';
+import { currentWeekNumber, findWeek } from '@/lib/planProgress';
 import { createStyles, opacity, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import type { ActivePlan } from '@/types/training';
@@ -19,8 +19,8 @@ export function PlanCard({ plan, loading }: PlanCardProps): ReactElement {
   const router = useRouter();
   const hidden = loading && plan === null ? styles.hidden : undefined;
   const target = plan ? '/plan' : '/plan/settings';
-  const progress = plan ? planProgress(plan) : null;
   const weekNumber = plan ? currentWeekNumber(plan) : 0;
+  const currentWeek = plan ? findWeek(plan, weekNumber) : null;
 
   return (
     <Pressable
@@ -42,8 +42,8 @@ export function PlanCard({ plan, loading }: PlanCardProps): ReactElement {
               <View style={[styles.meta, hidden]}>
                 <ClipboardList size={sizes.iconSm} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
                 <Text variant="caption" color={colors.textSecondary} style={styles.metaText}>
-                  {plan && progress
-                    ? `Semana ${String(weekNumber)} de ${String(plan.fullWeeks)} • ${String(progress.done)}/${String(progress.total)} treinos`
+                  {plan && currentWeek
+                    ? `Semana ${String(weekNumber)} de ${String(plan.fullWeeks)} • ${String(currentWeek.done)}/${String(currentWeek.total)} treinos`
                     : 'Nenhuma semana em andamento'}
                 </Text>
               </View>

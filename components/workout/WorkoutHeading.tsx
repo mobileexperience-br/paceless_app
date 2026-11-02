@@ -12,6 +12,7 @@ interface WorkoutHeadingProps {
   totalFormatted: string;
   paused: boolean;
   typeDisabled: boolean;
+  sessionTitle: string | null;
   onPressType: () => void;
 }
 
@@ -21,6 +22,7 @@ export function WorkoutHeading({
   totalFormatted,
   paused,
   typeDisabled,
+  sessionTitle,
   onPressType,
 }: WorkoutHeadingProps): ReactElement {
   const { colors } = useTheme();
@@ -41,7 +43,7 @@ export function WorkoutHeading({
           <ChevronDown size={workout.menuIconSize} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
         </Pressable>
         <Text variant="caption" color={colors.textSecondary}>
-          Treino livre
+          {sessionTitle ?? 'Treino livre'}
         </Text>
       </View>
 
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
     opacity: workout.disabledOpacity,
   },
   timer: {
-    flex: 1,
+    flexShrink: 0,
     justifyContent: 'center',
     gap: spacing.sm,
   },

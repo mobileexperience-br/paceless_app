@@ -5,7 +5,7 @@ import { isRecord } from '@/lib/activities';
 import { localToday } from '@/lib/planDates';
 import { supabase } from '@/lib/supabase';
 
-export type GenerateCode = 'ok' | 'level_not_supported' | 'profile_incomplete' | 'failed';
+export type GenerateCode = 'ok' | 'level_not_supported' | 'profile_incomplete' | 'rate_limited' | 'failed';
 
 export interface PlanSummary {
   weeks: number;
@@ -30,10 +30,19 @@ const levelNotSupportedError = 'Seu plano ainda não está disponível para o se
 
 const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };
 
+interface JsonReadable {
+  json: () => Promise<unknown>;
+}
+
+function isJsonReadable(value: unknown): value is JsonReadable {
+  return typeof value === 'object' && value !== null && 'json' in value && typeof value.json === 'function';
+}
+
 async function errorCodeOf(error: unknown): Promise<string | null> {
   if (typeof error !== 'object' || error === null || !('context' in error)) return null;
-  if (!(error.context instanceof Response)) return null;
-  const body: unknown = await error.context.clone().json().catch(() => null);
+  const { context } = error;
+  if (!isJsonReadable(context)) return null;
+  const body: unknown = await context.json().catch(() => null);
   if (typeof body !== 'object' || body === null || !('error' in body)) return null;
   return typeof body.error === 'string' ? body.error : null;
 }
@@ -41,6 +50,7 @@ async function errorCodeOf(error: unknown): Promise<string | null> {
 function resultFor(code: string | null): GeneratePlanResult {
   if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported', summary: null };
   if (code === 'profile_incomplete') return { error: incompleteProfileError, code: 'profile_incomplete', summary: null };
+  if (code === 'rate_limited') return { error: regenerationError, code: 'rate_limited', summary: null };
   return failedResult;
 }
 

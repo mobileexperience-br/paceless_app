@@ -6,6 +6,7 @@ import { useFinishWorkout } from '@/hooks/useFinishWorkout';
 
 interface WorkoutFinish {
   finishing: boolean;
+  finished: boolean;
   saving: boolean;
   requestFinish: () => void;
 }
@@ -14,7 +15,7 @@ export function useWorkoutFinish(options: Parameters<typeof useFinishWorkout>[0]
   const router = useRouter();
   const { alert } = useDialog();
   const { confirmStop } = useWorkoutDialogs();
-  const { finishing, saving, finish } = useFinishWorkout(options);
+  const { finishing, finished, saving, finish } = useFinishWorkout(options);
   const confirmingRef = useRef<boolean>(false);
 
   const finishWorkout = (): void => {
@@ -37,5 +38,5 @@ export function useWorkoutFinish(options: Parameters<typeof useFinishWorkout>[0]
     });
   };
 
-  return { finishing, saving, requestFinish };
+  return { finishing, finished, saving, requestFinish };
 }

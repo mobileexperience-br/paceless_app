@@ -73,7 +73,7 @@ export default function ProfileScreen(): ReactElement {
         <Card flush>
           <ListRow
             title={name ?? 'Sua conta'}
-            subtitle="Minha conta"
+            subtitle="Ver e editar seus dados"
             leading={
               <Avatar uri={avatarUrl} size={sizes.avatar} />
             }

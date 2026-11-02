@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AssetPlaceholder, Card, ProgressBar, Text } from '@/components';
-import { createStyles, layout, radius, sizes, spacing } from '@/theme';
+import { Card, ProgressBar, Text } from '@/components';
+import { createStyles, layout, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 interface PlanHeroProps {
@@ -24,6 +24,7 @@ export function PlanHero({
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const progress = total === 0 ? 0 : done / total;
+  const showWeekTitle = weekTitle !== '' && weekTitle !== `Semana ${String(weekNumber)}`;
 
   return (
     <Card flush>
@@ -36,11 +37,10 @@ export function PlanHero({
             {`Semana ${String(weekNumber)} de ${String(fullWeeks)}`}
           </Text>
         </View>
-        <AssetPlaceholder label="ilustração do plano" rounded="sm" style={styles.heroArt} />
       </View>
 
       <View style={styles.footer}>
-        {weekTitle ? (
+        {showWeekTitle ? (
           <Text variant="bodyStrong" numberOfLines={2}>
             {weekTitle}
           </Text>
@@ -50,7 +50,7 @@ export function PlanHero({
           accessibilityValue={{ min: 0, max: total, now: done }}
         />
         <Text variant="caption" color={colors.textSecondary}>
-          {`${String(done)} de ${String(total)} treinos`}
+          {`${String(done)} de ${String(total)} treinos nesta semana`}
         </Text>
       </View>
     </Card>
@@ -66,11 +66,6 @@ const makeStyles = createStyles((colors) =>
     },
     heroText: {
       gap: spacing.xs,
-    },
-    heroArt: {
-      height: sizes.planArtHeight,
-      borderRadius: radius.sm,
-      backgroundColor: colors.primarySoft,
     },
     footer: {
       padding: layout.cardPadding,

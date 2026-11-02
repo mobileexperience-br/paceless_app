@@ -15,7 +15,7 @@ function weeksLabel(count: number): string {
 function planReadyCopy(summary: PlanSummary | null): string {
   if (summary === null) return 'Seu plano personalizado já está pronto para começar.';
   if (summary.tier === 'free' && summary.fullWeeks > summary.weeks) {
-    return `São ${weeksLabel(summary.fullWeeks)} de treino. As ${weeksLabel(summary.weeks)} primeiras já estão liberadas.`;
+    return `São ${weeksLabel(summary.fullWeeks)} de treino. As ${String(summary.weeks)} primeiras semanas já estão liberadas.`;
   }
   return `São ${weeksLabel(summary.weeks)} de treino, todas liberadas.`;
 }

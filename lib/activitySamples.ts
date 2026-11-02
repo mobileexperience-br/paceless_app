@@ -92,6 +92,14 @@ export function clearPendingSamples(): Promise<void> {
   return withPendingLock(() => writePending({}));
 }
 
+export function forgetPendingSamples(activityIds: readonly string[]): Promise<void> {
+  return withPendingLock(async () => {
+    const pending = await readPending();
+    const remaining = Object.fromEntries(Object.entries(pending).filter(([id]) => !activityIds.includes(id)));
+    await writePending(remaining);
+  });
+}
+
 export async function enqueueSamples(activityId: string, userId: string, samples: HeartRateSample[]): Promise<void> {
   await withPendingLock(async () => {
     const pending = await readPending();

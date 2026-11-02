@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarButtonProps } from 'expo-router/tabs';
@@ -17,13 +17,14 @@ import { useStartWorkout } from '@/hooks/useStartWorkout';
 function StartTabButton({ accessibilityState, style }: BottomTabBarButtonProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { startWorkout } = useStartWorkout();
+  const { starting, startWorkout } = useStartWorkout();
   return (
     <View style={[style, styles.fabSlot]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Iniciar treino"
-        accessibilityState={accessibilityState}
+        accessibilityState={{ ...accessibilityState, disabled: starting, busy: starting }}
+        disabled={starting}
         hitSlop={sizes.hitSlop}
         onPress={() => {
           void startWorkout();
@@ -101,6 +102,15 @@ export default function TabsLayout(): ReactElement {
         name="activities"
         options={{
           title: 'Atividades',
+          tabBarLabel: ({ color }) => (
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ color, fontFamily: fonts.medium, fontSize: sizes.tabLabel }}
+            >
+              Atividades
+            </Text>
+          ),
           tabBarIcon: ({ color }) => (
             <Activity
               size={layout.tabIconSize}

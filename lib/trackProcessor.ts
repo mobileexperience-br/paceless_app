@@ -1,4 +1,4 @@
-import { haversineMeters, type RoutePoint } from '@/lib/geo';
+import { haversineMeters, paceSecondsPerKm, type RoutePoint } from '@/lib/geo';
 import { advanceSplits, withPartialSplit, type Split } from '@/lib/splits';
 
 export interface RawFix {
@@ -26,6 +26,8 @@ export interface TrackState {
 }
 
 export const MAX_ACCURACY_METERS = 25;
+export const MIN_STEP_METERS = 2;
+export const MIN_AVERAGE_PACE_METERS = 200;
 const MAX_SPEED_METERS_PER_SECOND = 12;
 const MAX_CONSECUTIVE_JUMPS = 3;
 const MS_PER_SECOND = 1000;
@@ -95,6 +97,7 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   if (isJump && state.jumps < MAX_CONSECUTIVE_JUMPS) return { ...state, jumps: state.jumps + 1 };
   const base: TrackState = { ...state, jumps: 0, last: point };
   if (!active) return { ...base, samples: [] };
+  if (!isJump && meters < MIN_STEP_METERS) return base;
   if (isJump) {
     return {
       ...base,
@@ -125,6 +128,10 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
     splits: progress.splits,
     splitStartMs: progress.splitStartMs,
   };
+}
+
+export function averagePaceFor(distanceMeters: number, seconds: number): number | null {
+  return distanceMeters >= MIN_AVERAGE_PACE_METERS ? paceSecondsPerKm(distanceMeters, seconds) : null;
 }
 
 export function currentPace(

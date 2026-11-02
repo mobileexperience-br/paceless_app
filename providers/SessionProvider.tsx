@@ -36,7 +36,24 @@ const notConfigured: AuthResult = {
   error: 'Serviço de autenticação não configurado.',
 };
 
-function translateError(message: string): string {
+interface AuthErrorLike {
+  message: string;
+  code?: string | undefined;
+}
+
+const errorCodeMessages: Record<string, string> = {
+  email_address_invalid: 'Informe um e-mail válido.',
+  over_email_send_rate_limit:
+    'Enviamos muitos e-mails para este endereço. Aguarde alguns minutos e tente novamente.',
+  over_request_rate_limit: 'Muitas tentativas. Aguarde um instante e tente novamente.',
+  user_already_exists: 'Este e-mail já está cadastrado.',
+};
+
+function translateError(message: string, code?: string): string {
+  const byCode = code === undefined ? undefined : errorCodeMessages[code];
+  if (byCode !== undefined) {
+    return byCode;
+  }
   const text = message.toLowerCase();
   if (text.includes('invalid login credentials')) {
     return 'E-mail ou senha incorretos.';
@@ -62,8 +79,8 @@ function translateError(message: string): string {
   return 'Não foi possível concluir. Tente novamente.';
 }
 
-function toResult(error: { message: string } | null): AuthResult {
-  return { error: error ? translateError(error.message) : null };
+function toResult(error: AuthErrorLike | null): AuthResult {
+  return { error: error ? translateError(error.message, error.code) : null };
 }
 
 export const SessionContext = createContext<SessionValue | null>(null);
@@ -126,11 +143,12 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
     if (!supabase) {
       return notConfigured;
     }
+    const { error } = await supabase.auth.signOut();
+    if (error) return toResult(error);
     await unregisterPushToken();
     await cancelReminders();
     await clearHeartRateLocalData();
-    const { error } = await supabase.auth.signOut();
-    return toResult(error);
+    return toResult(null);
   }, []);
 
   const resetPassword = useCallback(async (email: string): Promise<AuthResult> => {

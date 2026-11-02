@@ -14,6 +14,7 @@ import type { PlanWeekStatus } from '@/types/planWeek';
 interface WeekProgressCardProps {
   activities: readonly Activity[];
   status: PlanWeekStatus | null;
+  failed: boolean;
 }
 
 function workoutsLabel(count: number): string {
@@ -32,12 +33,22 @@ function planLines(status: PlanWeekStatus): string {
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }
 
-export function WeekProgressCard({ activities, status }: WeekProgressCardProps): ReactElement {
+export function WeekProgressCard({ activities, status, failed }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
   const week = summarizeWeek(activities, new Date());
   const { colors } = useTheme();
   const totals = `${formatWeekDistance(week.distanceMeters, unit)} ${distanceLabel(unit)} • ${formatDuration(week.durationSeconds)}`;
   const hasPlan = status !== null && status.eligible > 0;
+  if (failed) {
+    return (
+      <Card>
+        <Text variant="captionStrong">Progresso da semana</Text>
+        <Text variant="caption" color={colors.textSecondary} style={styles.label}>
+          Não foi possível carregar a semana. Tente novamente.
+        </Text>
+      </Card>
+    );
+  }
   return (
     <Card>
       <Text variant="captionStrong">Progresso da semana</Text>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   activitySelect,
   draftToActivity,
@@ -12,6 +12,7 @@ import {
 } from '@/lib/activityQueue';
 import { useSession } from '@/hooks/useSession';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 
 const FETCH_LIMIT = 200;
 
@@ -20,6 +21,7 @@ interface UseActivities {
   loading: boolean;
   refreshing: boolean;
   error: string | null;
+  failed: boolean;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -32,6 +34,7 @@ export function useActivities(): UseActivities {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const requestRef = useRef<number>(0);
 
   const readPending = useCallback(async (): Promise<void> => {
     const queue = await readQueue();
@@ -39,8 +42,12 @@ export function useActivities(): UseActivities {
   }, [userId]);
 
   const fetchAll = useCallback(async (): Promise<void> => {
+    requestRef.current += 1;
+    const requestId = requestRef.current;
+    const isLatest = (): boolean => requestId === requestRef.current;
     await readPending();
     if (!supabase) {
+      if (!isLatest()) return;
       setRemote([]);
       setError('Serviço não configurado.');
       return;
@@ -48,11 +55,14 @@ export function useActivities(): UseActivities {
     await flushPendingActivities();
     await readPending();
     try {
-      const { data, error: queryError } = await supabase
-        .from('activities')
-        .select(activitySelect)
-        .order('started_at', { ascending: false })
-        .limit(FETCH_LIMIT);
+      const { data, error: queryError } = await withTimeout(
+        supabase
+          .from('activities')
+          .select(activitySelect)
+          .order('started_at', { ascending: false })
+          .limit(FETCH_LIMIT),
+      );
+      if (!isLatest()) return;
       if (queryError) {
         setError('Não foi possível carregar suas atividades.');
         return;
@@ -60,6 +70,7 @@ export function useActivities(): UseActivities {
       setRemote(parseActivities(data));
       setError(null);
     } catch {
+      if (!isLatest()) return;
       setError('Sem conexão. Puxe para atualizar.');
     }
   }, [readPending]);
@@ -91,5 +102,5 @@ export function useActivities(): UseActivities {
     );
   }, [remote, pending]);
 
-  return { activities, loading, refreshing, error, load, refresh };
+  return { activities, loading, refreshing, error, failed: error !== null, load, refresh };
 }

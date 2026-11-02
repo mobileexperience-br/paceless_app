@@ -81,15 +81,16 @@ export async function offerReminderPermission(
 ): Promise<ReminderPermission | null> {
   if (!supabase) return null;
   try {
-    const result = await supabase.from('notification_settings').insert({
-      user_id: userId,
-      training_reminders: false,
-      reminder_time: '07:00',
-      training_days: isoDaysFrom(profileDays),
-      timezone: deviceTimezone(),
-    });
-    if (result.error) return null;
-    return await requestReminderPermission();
+    const existing = await fetchNotificationSettings(userId);
+    const permission = await requestReminderPermission();
+    if (existing === null) {
+      await upsertNotificationSettings(userId, {
+        training_reminders: permission === 'granted',
+        reminder_time: '07:00',
+        training_days: isoDaysFrom(profileDays),
+      });
+    }
+    return permission;
   } catch {
     return null;
   }

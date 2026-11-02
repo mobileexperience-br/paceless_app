@@ -4,7 +4,7 @@ import type { DistanceUnit } from '@/types/preferences';
 import type { Split } from '@/lib/splits';
 import type { HeartRateSummary } from '@/types/heartRate';
 
-export type SummaryStatus = 'saved' | 'queued' | 'failed';
+export type SummaryStatus = 'saved' | 'saved_unlinked' | 'queued' | 'failed';
 
 export interface WorkoutSummary {
   type: WorkoutType;
