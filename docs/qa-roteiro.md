@@ -1,0 +1,150 @@
+# Roteiro de QA profundo (fix/device-qa)
+
+Fontes: `docs/prd-v1.md`, `docs/spec-fase1..5.md`, `docs/decisoes-provisorias-prd.md`,
+`docs/go-live.md` (roteiro manual) e o código do branch.
+
+## 0. Regras da rodada
+
+- Trabalho só no worktree `paceless_qa`, branch `fix/device-qa`. Sem push. Sem lib nova. Sem porta 8081.
+- Supabase: projeto `twfqvvfpnspbdaytrerm` (MVP). Dados de teste podem ser criados e apagados.
+- Aparelho: `adb -s RX8T10EZ26E` (Galaxy A12, Android 13), pacote `com.paceless.app`,
+  build preview (canal OTA `preview`). Um único agente por vez no aparelho.
+- Contas: `qa1@paceless.app` a `qa4@paceless.app`, senha `PacelessQA#2026` (perfis vazios).
+  Não criar contas pelo app nem usar e-mail real. Cadastro: só **uma** tentativa por rodada;
+  o 429 do Supabase é achado de infraestrutura (SMTP próprio pendente), não bug do app.
+- Reset de conta (SQL, service role):
+
+```sql
+with u as (select id from auth.users where email = 'qa1@paceless.app')
+, a as (delete from public.activities where user_id in (select id from u))
+, p as (delete from public.user_plans where user_id in (select id from u))
+update public.profiles set goal = null, level = null, onboarding_completed_at = null
+where id in (select id from u);
+```
+
+  Conferir antes se `user_achievements`, `user_plan_workouts`, `notification_settings` e
+  `push_tokens` precisam ser limpos (cascade ou não).
+- Severidade: **blocker** (impede fluxo principal / perda de dado), **alta** (fluxo
+  quebrado com contorno), **média** (erro de estado/mensagem), **baixa** (cosmético).
+
+### Ferramentas no aparelho
+
+```bash
+D="adb -s RX8T10EZ26E"
+$D shell uiautomator dump /sdcard/ui.xml && $D pull /sdcard/ui.xml /tmp/ui.xml   # achar bounds
+$D shell input tap X Y ; $D shell input text 'abc' ; $D shell input swipe X1 Y1 X2 Y2 300
+$D shell input keyevent KEYCODE_BACK
+$D exec-out screencap -p > evidencias/NN-passo.png
+$D logcat -c ; $D logcat -v time ReactNativeJS:V AndroidRuntime:E '*:F' *:S
+$D shell am force-stop com.paceless.app ; $D shell monkey -p com.paceless.app 1
+$D shell pm revoke com.paceless.app android.permission.ACCESS_FINE_LOCATION   # e grant
+$D shell svc wifi disable ; $D shell svc data disable                           # e enable
+$D shell settings put system font_scale 1.3                                     # voltar 1.0
+$D shell settings put system accelerometer_rotation 1
+```
+
+Evidências: `docs/qa-evidencias/` (não versionar imagens grandes; citar nome do arquivo no achado).
+
+## 1. Problemas já conhecidos (entram nos achados)
+
+| ID | Problema | Severidade | Ação |
+|---|---|---|---|
+| K-01 | Botão central de play nas abas só abre Atividades e não inicia corrida | **blocker** | Corrigir na rodada 1 (ver 1.1) |
+| K-02 | Login Apple falha com "provider not enabled" | alta (infra) | Configuração do Supabase (Auth > Providers > Apple); fora do código |
+| K-03 | Cadastro por e-mail devolve 429 | alta (infra) | SMTP próprio pendente; não é bug do app |
+
+### 1.1 Decisão aprovada para K-01 (usuário e Pedro)
+
+- O play central **inicia a corrida** a partir de qualquer aba:
+  sessão do plano de hoje pendente → inicia essa sessão guiada; senão → corrida livre.
+- Reaproveita o fluxo do botão "Iniciar treino" do Início: mesmas permissões, retomada de
+  treino em andamento e confirmação.
+- Barra: Início, Plano, [play central, não é aba], Atividades (aba comum, ícone lucide próprio), Perfil.
+- Nutrição sai da barra (P1, vazia); continua no acesso rápido do Início.
+- Registrar em `docs/decisoes-provisorias-prd.md` (próximo DP livre).
+- Verificação: tocar no play em cada aba, com e sem sessão hoje, com treino em andamento,
+  com GPS negado; Atividades abre pela aba própria; Nutrição abre pelo Início.
+
+## 2. Frente A — Aparelho
+
+Para cada caso: pré-condição, passos, esperado, evidência (screencap + trecho de logcat).
+
+| # | Caso | Esperado |
+|---|---|---|
+| A01 | Cadastro por e-mail (1 tentativa, `qa+cad<data>@paceless.test`) | Tela de verificação; se 429, mensagem clara (registrar K-03). Se criar: `update auth.users set email_confirmed_at = now() where email = ...` e login funciona |
+| A02 | Login com qa1 → onboarding completo | Cada passo salva; vai para plano pronto |
+| A03 | Onboarding: matar o app no meio (force-stop) e reabrir | Volta ao passo pendente, sem perder respostas |
+| A04 | Nível elegível (beginner/intermediate) | Edge Function gera plano; tela "plano pronto" |
+| A05 | Nível não elegível (total_beginner/advanced) | Mensagem de não elegível, `onboarding_completed_at` preenchido, sem plano, sem crash |
+| A06 | Paywall: fechar | Vai ao Início sem assinatura; nada travado |
+| A07 | Início | Próximo treino, progresso (DP-35), acesso rápido, estados vazios reais |
+| A08 | Plano, semana e detalhe da sessão | Dias, descanso, status corretos; navegação ida/volta |
+| A09 | Configurações do plano: salvar **cada** combinação (dias × força × data) | Nunca "Não foi possível salvar as configurações"; conferir linha no banco |
+| A10 | Treino: iniciar (Início e play central), pausar, retomar, bloquear tela, finalizar com confirmação, descartar | Estados coerentes; descartar gera `interrupted/discarded`; finalizar salva uma vez |
+| A11 | Matar o app no meio do treino e reabrir | Oferece retomar; finaliza sem duplicar |
+| A12 | GPS negado (`pm revoke`) e concedido (`pm grant`) | Aviso claro ao negar; rastreio funciona ao conceder |
+| A13 | Modo avião durante salvar (`svc wifi/data disable`) | Resumo "guardado"; ao religar, atividade aparece uma só vez |
+| A14 | Resumo e sensação (perceived_effort) | Os 5 valores salvam; sem erro de constraint |
+| A15 | Histórico | Lista, "esta semana" e "desde o início" batem com o banco |
+| A16 | Repetir e avançar semana | Só com semana encerrada; datas conforme DP-26/27 |
+| A17 | Conquistas | `first_workout` após 1ª atividade; `first_week_completed` ao fechar semana; sem duplicar |
+| A18 | Perfil, editar nome, avatar | Salva; erros com mensagem |
+| A19 | Preferências: tema (sistema/claro/escuro), unidade | Aplica na hora e persiste após reabrir |
+| A20 | Notificações: negar/permitir, horários | Aviso quando negado; settings salvas |
+| A21 | Logout / login (qa2) | Sessão limpa; nenhum dado de qa1 visível |
+| A22 | Login Apple / Google | Apple: registrar K-02; Google: fluxo completo |
+| A23 | Exclusão de conta (usar conta descartável, por último) | Dados somem do banco; volta para welcome |
+| A24 | Rotação e fonte 1.3 em todas as telas principais | Sem corte, sobreposição ou botão inalcançável |
+| A25 | Offline em Início, Plano, Histórico, Conquistas | Erro com "Tentar novamente" que funciona ao voltar a rede |
+| A26 | Botão voltar do Android em cada tela (treino, onboarding, modais) | Não sai do treino sem confirmação; não volta ao onboarding concluído |
+
+## 3. Frente B — Backend
+
+Via `execute_sql`, simulando usuário:
+
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<uuid qa1>","role":"authenticated"}';
+select public.get_plan_week_status(...);
+rollback;
+```
+
+| # | Alvo | Casos |
+|---|---|---|
+| B01 | `enroll_in_plan` | plano inexistente, de outro usuário, data passada/futura, chamar 2x (idempotência) |
+| B02 | `transition_plan_session` | todas as transições válidas; inválidas (completed→in_progress, cancelled→*, sessão de outro usuário, id inexistente); repetir a mesma transição; duas transações concorrentes |
+| B03 | `get_plan_week_status` | sem plano, semana vazia, só descanso, mínimo 2/3 (DP-31) |
+| B04 | `advance_plan_week` / `repeat_plan_week` | semana aberta (deve recusar), encerrada, chamar 2x, concorrência, última semana do plano |
+| B05 | `get_progress_summary` | sem atividades, com importadas (`source` externa), com apagadas |
+| B06 | Trigger `link_activity_to_plan_workout` | atividade com/sem sessão, sessão de outro usuário, insert repetido do mesmo id cliente (DP-19) |
+| B07 | Trigger `award_achievements_for_activity` | 1ª atividade, atividade importada (não conta, DP-30), apagar atividade (DP-33), duplicata |
+| B08 | RLS entre qa1 e qa2 | select/insert/update/delete cruzado em profiles, activities, activity_samples, user_plans, user_plan_workouts, user_achievements, notification_settings, push_tokens, connected_devices, storage avatars |
+| B09 | Constraints goal/level | valores novos aceitos em profiles; antigos recusados. **Atenção**: `training_plans` ainda tem check com valores antigos (`start_running`, `never_ran`...) e `plans` usa `not valid` — verificar se gerar/regerar plano com valores novos quebra |
+| B10 | Exclusão de conta (`delete-account`) | cascata completa, storage do avatar, RevenueCat, token de outro usuário recusado |
+| B11 | Edge Function `generate-plan` (curl com JWT de qa via `/auth/v1/token?grant_type=password`) | elegível → 200; não elegível → 422 `level_not_supported`; sem token → 401; perfil incompleto; chamar 2x |
+| B12 | `get_advisors` (security e performance) e `get_logs` (api, postgres, edge-function, auth) | registrar cada aviso relevante |
+
+## 4. Frente C — Código
+
+Revisão estática dirigida (arquivos em `hooks/`, `lib/`, `app/`):
+
+| # | Tema | O que procurar |
+|---|---|---|
+| C01 | Payload x constraints | Comparar valores enviados pelo app com os checks do banco: goal, level, days_per_week, strength, training_days, perceived_effort, activity type, status/interruption_reason, theme, distance_unit |
+| C02 | Caminhos de erro | Todo `await supabase...` trata `error`; mensagens em PT-BR; sem erro engolido |
+| C03 | Offline e retry | `activityQueue`, `useFinishWorkout`, `useSaveActivity`: reenvio idempotente, ordem, limite de tentativas |
+| C04 | Corridas entre telas | Duplo toque em iniciar/finalizar/salvar; navegar durante request; setState após unmount; `useActiveSessionSync` x play central |
+| C05 | Loading/erro/vazio | Cada tela tem os três estados; sem spinner infinito |
+| C06 | Dados nulos | Perfil sem goal/level, plano sem semanas, sessão sem distância/duração |
+| C07 | Fuso e virada de dia | `planDates`, `planCalendar`, `planProgress`: meia-noite, domingo→segunda, UTC x America/Sao_Paulo, horário salvo no banco |
+| C08 | Configurações do plano | `usePlanSettings` + `trainingDayCombos`: causa do erro "Não foi possível salvar as configurações" |
+| C09 | Auth | Sessão expirada, refresh, logout limpando AsyncStorage e fila offline |
+
+## 5. Registro de achados
+
+| ID | Frente | Caso | Severidade | Descrição | Evidência | Status |
+|---|---|---|---|---|---|---|
+| K-01 | A | — | blocker | Play central só abre Atividades | — | aberto (corrigir rodada 1) |
+| K-02 | A | A22 | alta (infra) | Apple "provider not enabled" | — | aberto (config Supabase) |
+| K-03 | A | A01 | alta (infra) | Cadastro 429 (rate limit de e-mail) | — | aberto (SMTP próprio) |
