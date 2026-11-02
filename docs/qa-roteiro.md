@@ -172,6 +172,39 @@ Revisão estática dirigida (arquivos em `hooks/`, `lib/`, `app/`):
 | C-PLANREADY-COPY | C | C05 | minor | texto fixo "8 semanas / 2 liberadas"; lembrete desligado após conceder permissão | plan-ready.tsx:36-38 | aberto |
 | C-ROTEIRO-DOC | C | A04/A05 | minor | roteiro invertia níveis elegíveis | este arquivo | corrigido |
 
+### Rodada 2: achados novos
+
+| ID | Frente | Severidade | Descrição | Evidência | Status |
+|---|---|---|---|---|---|
+| A-PREFS-SAVE | A | blocker | Preferências (tema/unidade/FC) não salvam: upsert em profiles exige UPDATE(id), revogado pela migração de grants (regressão B-13) | REST 403 42501; PreferencesProvider.tsx:45 | aberto |
+| A-BACKHANDLER-GHOST | A | major | Após concluir treino, Voltar em outra tela abre "Descartar treino?" (BackHandler da tela de treino segue ativo) | 44/45/141.png | aberto |
+| A-ONB-INELIGIBLE | A | major | Nível não elegível mostra erro genérico e prende no onboarding; 422 level_not_supported não é lido (instanceof Response) | useGeneratePlan.ts:35; curl 422 | aberto |
+| A-ONB-BACK | A | major | Seta Voltar do onboarding não volta; Voltar do Android fecha o app | 03-back-step2.png | aberto |
+| A-RESUME-STALE-DIALOG | A | major | "Retomar treino?" continua por cima do treino retomado | 31-34.png | aberto |
+| A-OFFLINE-HOME | A | major | Offline: Início sem erro/retry e com dados falsos; Plano/Atividades spinner ~30 s; play ~25 s sem feedback | 81-88.png | aberto |
+| C-START-REENTRY | C | major | useStartWorkout sem trava de reentrada: toque duplo pode empilhar dois treinos | useStartWorkout.ts:36-53 | aberto |
+| C-START-OFFLINE-PLAN | C | major | Falha ao buscar plano vira corrida livre silenciosa, sem vínculo com a sessão do dia | useStartWorkout.ts:14-20 | aberto |
+| C-UPGRADE-FORCE | C | major | Upgrade chama generate(true) sem confirmação do servidor: volta à semana 1 ou 429 | plan-paywall.tsx:27-45 | aberto |
+| C-PROFILE-FETCH-ERR | C | major | Erro no fetch do perfil vira profile null (pula onboarding) ou loading eterno | useProfile.ts:30-62 | aberto |
+| A-WORKOUT-TIMER-CLIP | A | major | Cronômetro cortado pelo cartão do bloco com aviso de GPS/bloqueio | 14/15/16/20.png | aberto |
+| A-AVG-PACE-INVALID | A | major | Ritmo médio absurdo com distância ~0; grava avg_pace irreal | SQL 2822 s/km com 78 m | aberto |
+| A-LOCK-UNLOCK | A | major (não confirmado) | Desbloqueio por segurar não respondeu via adb; precisa teste manual | 20-28.png | a confirmar |
+| A-PLAN-COUNTS | A | minor | Contagens divergentes (0 de 6 vs 0 de 3; Semana 1 repetida) e placeholder "ilustração do plano" | 07/09/10.png | aberto |
+| A-WORKOUT-LABEL | A | minor | Sessão guiada do plano rotulada "Treino livre" | 15/116.png | aberto |
+| A-SIGNUP-ERROR-COPY | A | minor | Erro genérico no cadastro (400 email_address_invalid); erro "Informe seu nome" persiste; roteiro usa domínio .test inválido | 126.png | aberto |
+| A-MISC-UI | A | minor | Aba truncada com fonte 1.3, "As 2 semanas primeiras", conteúdo sob status bar, rótulos Treinos/Sessões, card repetido no Perfil | 96/08/60/05.png | aberto |
+| C-REMINDER-OFF | C | minor | Permissão concedida no onboarding não liga training_reminders (resto de C-PLANREADY-COPY) | notificationSettings.ts:78-106 | aberto |
+| C-LINK-FALLBACK-UI | C | minor | Fallback sem vínculo após 42501 ainda mostra "Treino do plano concluído" | activityQueue.ts:85-91 | aberto |
+| C-PLAN-SESSION-RESUME-SILENT | C | minor | "Iniciar" da sessão do plano retoma treino salvo sem perguntar | plan/session/[id].tsx | aberto |
+| C-ORPHAN-LOCAL | C | minor | Amostras/esforços de atividade descartada ficam para sempre no AsyncStorage | activitySamples.ts:324-337 | aberto |
+| C-SIGNOUT-ORDER | C | minor | Limpeza de push/lembretes antes do signOut; falha deixa logado sem push | SessionProvider.tsx:125-134 | aberto |
+| C-ACTIVITIES-RACE | C | minor | useActivities sem descarte de respostas antigas | useActivities.ts:161-193 | aberto |
+| B-16 | B | minor | activities sem teto de duração/distância e aceita started_at futuro | SQL rollback | aberto |
+| B-17 | B | minor | register_push_token aceita token vazio/formato inválido | SQL rollback | aberto |
+| B-18 | B | minor | training_days aceita duplicatas e diverge de days_per_week | REST + generate-plan | aberto (regra de produto) |
+
+Status dos já registrados na rodada 2: K-01 confirmado corrigido no aparelho; D-01 não voltou; B-04, B-06, B-08, B-10 (grants), B-13 confirmados corrigidos no remoto; B-07 parcial (resto em B-16); B-01, B-02, B-03, B-09, B-11 seguem abertos no remoto (migração/deploy pendente); C-PLAN-RESET parte 2 (reset ao salvar configuração) segue como decisão de produto (A-PLAN-SETTINGS-RESET). Descartados na rodada 2: K-02 (sem botão Apple no Android, só iOS), K-01-CONFIRM (confirmação), A-START-FUTURE-SESSION (decisão de produto pendente, não bug), B-19 (advisors informativos; leaked password = B-10), A-MISC-UI itens 6-9 (sem detalhe de atividade = escopo; paywall sem produtos = infra RevenueCat; recriação por mudança de densidade = comportamento do Android).
+
 Descartados/duplicados na rodada 1: C-K01 (= K-01), B-15 (= K-02/K-03, confirmado nos logs), B-12 (início na segunda seguinte: decisão de produto a confirmar com o Pedro), B-14 (comportamento esperado por DP-28), C-SETTINGS-SAVE (hipótese não confirmada; reverificar no aparelho).
 
 ## Rodada 1: correções implementadas (branch fix/device-qa)
