@@ -256,7 +256,9 @@ Commit de correção da rodada 2 em `fix/device-qa`. Estado por item:
 - A-SIGNUP-ERROR-COPY: códigos `email_address_invalid`, `over_email_send_rate_limit`, `user_already_exists` mapeados; erro de nome some ao digitar.
 - A-MISC-UI: rótulo da aba Atividades ajustável; "As 2 primeiras semanas"; safe area no topo do Início; "Treinos" unificado; card do Perfil sem repetir "Minha conta".
 - C-ORPHAN-LOCAL: descarte após 3 rejeições remove amostras de FC e esforços pendentes do id.
-- C-SIGNOUT-ORDER: `signOut` antes da limpeza local; limpeza só se o `signOut` der certo.
+- C-SIGNOUT-ORDER: token push e lembretes são removidos antes do `signOut` (sessão ainda válida, a RLS de `push_tokens` exige `authenticated`); limpeza de FC só se o `signOut` der certo.
+- C-PROFILE-DEAD-END (revisão r2): perfil nulo mostra "Tentar novamente" e "Sair da conta"; sem perfil (linha ausente) a mensagem é outra da de falha de rede.
+- C-START-STALE-PLANO (revisão r2): o fluxo de iniciar busca o plano do servidor (timeout de 8 s) em vez do cache do `useActivePlan`; offline pergunta antes da corrida livre.
 - C-ACTIVITIES-RACE: respostas antigas de Atividades são descartadas.
 - B-16: migração `20261102100000_activity_limits.sql` (CHECK NOT VALID).
 - B-17: migração `20261102110000_push_token_format.sql` valida o formato do token.

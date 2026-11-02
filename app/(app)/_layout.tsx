@@ -1,6 +1,7 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Redirect, Stack, useSegments } from 'expo-router';
-import { Button, EmptyState, Screen } from '@/components';
+import { Button, EmptyState, InlineError, Screen } from '@/components';
 import { useHealthAutoSync } from '@/hooks/useHealthAutoSync';
 import { useProfile } from '@/hooks/useProfile';
 import { usePushTokenSync } from '@/hooks/usePushTokenSync';
@@ -8,12 +9,14 @@ import { useReminderSync } from '@/hooks/useReminderSync';
 import { useResumeWorkout } from '@/hooks/useResumeWorkout';
 import { useSession } from '@/hooks/useSession';
 import { useTheme } from '@/hooks/useTheme';
+import { spacing } from '@/theme';
 
 export default function AppLayout(): ReactElement | null {
   const { colors } = useTheme();
-  const { session, loading } = useSession();
+  const { session, loading, signOut } = useSession();
   const { profile, loading: profileLoading, failed: profileFailed, refresh: refreshProfile } = useProfile();
   const segments = useSegments();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   useReminderSync();
   usePushTokenSync();
   useHealthAutoSync();
@@ -32,16 +35,33 @@ export default function AppLayout(): ReactElement | null {
     return (
       <Screen flush>
         <EmptyState
-          title="Não foi possível carregar sua conta."
-          description={profileFailed ? 'Verifique sua conexão e tente novamente.' : 'Tente novamente em instantes.'}
+          title={profileFailed ? 'Não foi possível carregar sua conta.' : 'Não encontramos o seu perfil.'}
+          description={
+            profileFailed
+              ? 'Verifique sua conexão e tente novamente.'
+              : 'Tente novamente em instantes ou saia da conta.'
+          }
           action={
-            <Button
-              label="Tentar novamente"
-              variant="secondary"
-              onPress={() => {
-                void refreshProfile();
-              }}
-            />
+            <View style={styles.actions}>
+              <Button
+                label="Tentar novamente"
+                variant="secondary"
+                onPress={() => {
+                  void refreshProfile();
+                }}
+              />
+              <Button
+                label="Sair da conta"
+                variant="text"
+                onPress={() => {
+                  setSignOutError(null);
+                  void signOut().then((result) => {
+                    setSignOutError(result.error);
+                  });
+                }}
+              />
+              <InlineError message={signOutError} />
+            </View>
           }
         />
       </Screen>
@@ -68,3 +88,9 @@ export default function AppLayout(): ReactElement | null {
     </Stack>
   );
 }
+
+const styles = StyleSheet.create({
+  actions: {
+    gap: spacing.sm,
+  },
+});

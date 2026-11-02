@@ -143,10 +143,10 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
     if (!supabase) {
       return notConfigured;
     }
-    const { error } = await supabase.auth.signOut();
-    if (error) return toResult(error);
     await unregisterPushToken();
     await cancelReminders();
+    const { error } = await supabase.auth.signOut();
+    if (error) return toResult(error);
     await clearHeartRateLocalData();
     return toResult(null);
   }, []);

@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
-import { useActivePlan } from '@/hooks/useActivePlan';
 import { useDialog } from '@/hooks/useDialog';
 import { discardActiveSession, loadResumableSession } from '@/lib/activeSession';
 import { localToday } from '@/lib/planDates';
@@ -42,7 +41,6 @@ export function useStartWorkout(): UseStartWorkout {
   const router = useRouter();
   const { askResume } = useWorkoutDialogs();
   const { confirm } = useDialog();
-  const { plan } = useActivePlan();
   const [starting, setStarting] = useState<boolean>(false);
   const startingRef = useRef<boolean>(false);
 
@@ -66,7 +64,7 @@ export function useStartWorkout(): UseStartWorkout {
       return;
     }
 
-    const lookup: PlanLookup = plan !== null ? { ok: true, plan } : await fetchPlanOrFailure();
+    const lookup = await fetchPlanOrFailure();
     if (!lookup.ok) {
       const freeRun = await confirm({
         title: 'Sem conexão: iniciar corrida livre?',
@@ -84,7 +82,7 @@ export function useStartWorkout(): UseStartWorkout {
       return;
     }
     router.push('/workout/atual');
-  }, [askResume, confirm, plan, router]);
+  }, [askResume, confirm, router]);
 
   const startWorkout = useCallback(async (sessionId?: string): Promise<void> => {
     if (startingRef.current) return;
