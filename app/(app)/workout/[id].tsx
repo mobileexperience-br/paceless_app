@@ -29,6 +29,7 @@ import { usePreferences } from '@/hooks/usePreferences';
 import { usePlanBlocks } from '@/hooks/usePlanBlocks';
 import { useResumableWorkout } from '@/hooks/useResumableWorkout';
 import { useWallClock } from '@/hooks/useWallClock';
+import { useSession } from '@/hooks/useSession';
 import type { ResumableSession } from '@/lib/activeSession';
 import type { WorkoutType } from '@/lib/activities';
 import { splitMetersFor } from '@/lib/splits';
@@ -39,10 +40,10 @@ import type { DistanceUnit } from '@/types/preferences';
 
 const MS_PER_SECOND = 1000;
 
-function WorkoutContent({ resumed, planSessionId }: { resumed: ResumableSession | null; planSessionId: string | null }): ReactElement {
+function WorkoutContent({ resumed, planSessionId, userId }: { resumed: ResumableSession | null; planSessionId: string | null; userId: string }): ReactElement {
   useKeepAwake();
   const router = useRouter();
-  const { confirmDiscard, confirmStop, showGpsHelp } = useWorkoutDialogs();
+  const { confirmDiscard, showGpsHelp } = useWorkoutDialogs();
   const preferences = usePreferences();
   const [distanceUnit] = useState<DistanceUnit>(preferences.distanceUnit);
   const [maxHeartRate] = useState<number | null>(preferences.maxHeartRate);
@@ -67,6 +68,7 @@ function WorkoutContent({ resumed, planSessionId }: { resumed: ResumableSession 
   });
   const { clear } = useActiveSessionSync({
     startedAtRef,
+    userId,
     activityId,
     type,
     userPlanWorkoutId,
@@ -74,7 +76,7 @@ function WorkoutContent({ resumed, planSessionId }: { resumed: ResumableSession 
     track: tracker.track,
   });
   const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey });
-  const { finishing, saving, finishWorkout } = useWorkoutFinish({
+  const { finishing, saving, requestFinish } = useWorkoutFinish({
     activityId,
     type,
     startedAtRef,
@@ -148,11 +150,7 @@ function WorkoutContent({ resumed, planSessionId }: { resumed: ResumableSession 
             paused={!running}
             locked={locked}
             onTogglePause={togglePause}
-            onStop={() => {
-              confirmStop(() => {
-                finishWorkout();
-              });
-            }}
+            onStop={requestFinish}
             onToggleLock={() => {
               setLocked((prev) => !prev);
             }}
@@ -162,11 +160,7 @@ function WorkoutContent({ resumed, planSessionId }: { resumed: ResumableSession 
         <View style={{ paddingBottom: insets.bottom + workout.sliderBottomGap }}>
           <SlideToFinish
             disabled={locked || finishing}
-            onFinish={() => {
-              confirmStop(() => {
-                finishWorkout();
-              });
-            }}
+            onFinish={requestFinish}
           />
         </View>
       </SafeAreaView>
@@ -193,8 +187,9 @@ function WorkoutContent({ resumed, planSessionId }: { resumed: ResumableSession 
 
 export default function WorkoutScreen(): ReactElement | null {
   const { resume, session } = useLocalSearchParams<{ resume?: string; session?: string }>();
-  const { ready, resumed } = useResumableWorkout(resume);
+  const { ready, resumed } = useResumableWorkout(resume, session);
+  const { user } = useSession();
 
-  if (!ready) return null;
-  return <ThemeScope scheme="dark"><WorkoutContent resumed={resumed} planSessionId={session ?? null} /></ThemeScope>;
+  if (!ready || user === null) return null;
+  return <ThemeScope scheme="dark"><WorkoutContent resumed={resumed} planSessionId={session ?? null} userId={user.id} /></ThemeScope>;
 }

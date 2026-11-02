@@ -9,12 +9,11 @@ export async function registerPushToken(userId: string): Promise<void> {
     const token = await getExpoPushToken();
     const platform = pushPlatform();
     if (token === null || platform === null) return;
-    const result = await supabase
-      .from('push_tokens')
-      .upsert(
-        { expo_token: token, platform, device_id: null },
-        { onConflict: 'expo_token' },
-      );
+    const result = await supabase.rpc('register_push_token', {
+      p_token: token,
+      p_platform: platform,
+      p_device_id: null,
+    });
     if (result.error) return;
     registeredToken = token;
   } catch {

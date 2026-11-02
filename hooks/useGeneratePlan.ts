@@ -7,9 +7,16 @@ import { supabase } from '@/lib/supabase';
 
 export type GenerateCode = 'ok' | 'level_not_supported' | 'profile_incomplete' | 'failed';
 
+export interface PlanSummary {
+  weeks: number;
+  fullWeeks: number;
+  tier: 'free' | 'full';
+}
+
 export interface GeneratePlanResult {
   error: string | null;
   code: GenerateCode;
+  summary: PlanSummary | null;
 }
 
 export interface UseGeneratePlan {
@@ -21,8 +28,7 @@ const regenerationError = 'Não foi possível atualizar seu plano. Tente novamen
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
 const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
 
-const okResult: GeneratePlanResult = { error: null, code: 'ok' };
-const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed' };
+const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };
 
 async function errorCodeOf(error: unknown): Promise<string | null> {
   if (typeof error !== 'object' || error === null || !('context' in error)) return null;
@@ -33,9 +39,19 @@ async function errorCodeOf(error: unknown): Promise<string | null> {
 }
 
 function resultFor(code: string | null): GeneratePlanResult {
-  if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported' };
-  if (code === 'profile_incomplete') return { error: incompleteProfileError, code: 'profile_incomplete' };
+  if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported', summary: null };
+  if (code === 'profile_incomplete') return { error: incompleteProfileError, code: 'profile_incomplete', summary: null };
   return failedResult;
+}
+
+function planSummaryOf(body: unknown): PlanSummary | null {
+  if (!isRecord(body)) return null;
+  const weeks = body['weeks'];
+  const fullWeeks = body['fullWeeks'];
+  const tier = body['tier'];
+  if (typeof weeks !== 'number' || typeof fullWeeks !== 'number') return null;
+  if (tier !== 'free' && tier !== 'full') return null;
+  return { weeks, fullWeeks, tier };
 }
 
 function generatedSummary(body: unknown): { weeks: number; generatorVersion: unknown } | null {
@@ -60,7 +76,7 @@ export function useGeneratePlan(): UseGeneratePlan {
         if (summary) {
           track('plan_created', { template_version: templateVersionLabel(summary.generatorVersion), duration_weeks: summary.weeks });
         }
-        return okResult;
+        return { error: null, code: 'ok', summary: planSummaryOf(body) };
       }
       return resultFor(await errorCodeOf(response.error));
     } catch {

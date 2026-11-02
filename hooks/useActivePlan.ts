@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { subscribeActivityChanges } from '@/lib/activityQueue';
@@ -49,27 +50,34 @@ export function useActivePlan(): UseActivePlan {
   const [loading, setLoading] = useState<boolean>(() => currentCache() === null);
   const [error, setError] = useState<string | null>(null);
 
+  const requestRef = useRef<number>(0);
+
   const reload = useCallback(async (): Promise<ActivePlan | null> => {
     if (!supabase) {
       setError(NOT_CONFIGURED);
       setLoading(false);
       return null;
     }
+    requestRef.current += 1;
+    const requestId = requestRef.current;
+    const isLatest = (): boolean => requestId === requestRef.current;
     try {
       const userId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
       const next = await fetchActivePlan();
+      if (!isLatest()) return next;
       cache = userId ? { userId, plan: next } : null;
       setPlan(next);
       setError(null);
       return next;
     } catch {
+      if (!isLatest()) return null;
       if (cache === null) {
         setPlan(null);
       }
       setError(LOAD_ERROR);
       return null;
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, []);
 
@@ -86,6 +94,15 @@ export function useActivePlan(): UseActivePlan {
       }),
     [reload],
   );
+
+  useEffect((): (() => void) => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void reload();
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [reload]);
 
   return { plan, loading, error, reload };
 }

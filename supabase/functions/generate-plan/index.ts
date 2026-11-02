@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { buildPlan } from '../_shared/plan/generate.ts';
 import { GENERATOR_VERSION } from '../_shared/plan/hash.ts';
-import { dayMs, isValidDate, parseDate } from '../_shared/plan/schedule.ts';
+import { dayMs, isValidDate, parseDate, todayInSaoPaulo } from '../_shared/plan/schedule.ts';
+import { forceCooldownActive } from '../_shared/plan/cooldown.ts';
 import { fieldsOf, parseActivePlan, parseProfile, type ActivePlan, type ProfileSettings } from '../_shared/plan/rows.ts';
 import { eligibleLevels, type EligibleLevel, type GeneratedPlan, type Tier } from '../_shared/plan/types.ts';
 
@@ -38,16 +39,6 @@ function unchangedResponse(userPlanId: string, tier: Tier, weeks: number, fullWe
 function unwrap<T>(result: { data: T | null; error: unknown }): T | null {
   if (result.error) throw new StorageFailure('query failed');
   return result.data;
-}
-
-function todayInSaoPaulo(): string {
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  return formatter.format(new Date());
 }
 
 function isWithinReach(startDate: string): boolean {
@@ -142,6 +133,9 @@ async function handle(request: Request): Promise<Response> {
 
   const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
   const userId = userData.user.id;
+  if (force && (await forceCooldownActive(admin, userId, Date.now()))) {
+    return respond(429, { error: 'rate_limited' });
+  }
   const profile = await loadProfile(admin, userId);
   if (!profile) {
     return respond(422, { error: 'profile_incomplete' });

@@ -10,6 +10,7 @@ import { PlanCard } from '@/components/home/PlanCard';
 import { TodayCard } from '@/components/home/TodayCard';
 import { WeekProgressCard } from '@/components/home/WeekProgressCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { useActivities } from '@/hooks/useActivities';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProfile } from '@/hooks/useProfile';
@@ -29,6 +30,7 @@ export default function HomeScreen(): ReactElement {
   const { plan, loading: planLoading, error: planError, reload: reloadPlan } = useActivePlan();
   const { status } = usePlanWeekStatus();
   const noPlan = !planLoading && plan === null && planError === null;
+  const { startWorkout } = useStartWorkout();
 
   useFocusEffect(
     useCallback((): void => {
@@ -82,7 +84,12 @@ export default function HomeScreen(): ReactElement {
 
         {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
 
-        <Button label="Iniciar treino" onPress={() => { router.push('/workout/atual'); }} />
+        <Button
+          label="Iniciar treino"
+          onPress={() => {
+            void startWorkout();
+          }}
+        />
 
         <QuickAccess />
       </View>

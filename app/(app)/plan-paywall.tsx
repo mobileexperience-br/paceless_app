@@ -25,6 +25,11 @@ export default function PlanPaywallScreen(): ReactElement {
   };
 
   const completeUpgrade = async (): Promise<void> => {
+    const current = await reload();
+    if (current?.tier !== 'free') {
+      close();
+      return;
+    }
     const result = await generate(true);
     if (result.error) {
       await alert({ title: 'Plano não atualizado', message: result.error });

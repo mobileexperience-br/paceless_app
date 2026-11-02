@@ -1,17 +1,21 @@
+import { useRef } from 'react';
 import { useRouter } from 'expo-router';
+import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useDialog } from '@/hooks/useDialog';
 import { useFinishWorkout } from '@/hooks/useFinishWorkout';
 
 interface WorkoutFinish {
   finishing: boolean;
   saving: boolean;
-  finishWorkout: () => void;
+  requestFinish: () => void;
 }
 
 export function useWorkoutFinish(options: Parameters<typeof useFinishWorkout>[0]): WorkoutFinish {
   const router = useRouter();
   const { alert } = useDialog();
+  const { confirmStop } = useWorkoutDialogs();
   const { finishing, saving, finish } = useFinishWorkout(options);
+  const confirmingRef = useRef<boolean>(false);
 
   const finishWorkout = (): void => {
     void finish().then(async (outcome) => {
@@ -25,5 +29,13 @@ export function useWorkoutFinish(options: Parameters<typeof useFinishWorkout>[0]
     });
   };
 
-  return { finishing, saving, finishWorkout };
+  const requestFinish = (): void => {
+    if (finishing || confirmingRef.current) return;
+    confirmingRef.current = true;
+    void confirmStop(finishWorkout).then(() => {
+      confirmingRef.current = false;
+    });
+  };
+
+  return { finishing, saving, requestFinish };
 }

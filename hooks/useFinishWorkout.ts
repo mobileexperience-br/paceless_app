@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'expo-router';
 import type { RunTracker } from '@/hooks/useRunTracker';
 import { paceSecondsPerKm } from '@/lib/geo';
@@ -51,30 +51,31 @@ export function useFinishWorkout({
   const [finishing, setFinishing] = useState<boolean>(false);
   const finishingRef = useRef<boolean>(false);
 
-  const finish = async (): Promise<FinishOutcome> => {
-    if (finishingRef.current) return 'failed';
-    finishingRef.current = true;
-    setFinishing(true);
+  const elapsedRef = useRef<number>(elapsedSeconds);
+  useEffect(() => {
+    elapsedRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
+
+  const runFinish = async (): Promise<FinishOutcome> => {
+    const seconds = elapsedRef.current;
     pause();
     const snapshot = await tracker.stop();
     const hr = heartRate.finish();
-    if (elapsedSeconds < MIN_SAVE_SECONDS) {
+    if (seconds < MIN_SAVE_SECONDS) {
       track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
       if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
       await clearSession();
-      finishingRef.current = false;
-      setFinishing(false);
       return 'tooShort';
     }
     const distanceMeters = Math.round(snapshot.distanceMeters);
     const averagePace =
-      snapshot.distanceMeters > 0 ? paceSecondsPerKm(snapshot.distanceMeters, elapsedSeconds) : null;
+      snapshot.distanceMeters > 0 ? paceSecondsPerKm(snapshot.distanceMeters, seconds) : null;
     const draft: NewActivity = {
       id: activityId,
       type,
       started_at: startedAtRef.current.toISOString(),
       ended_at: new Date().toISOString(),
-      duration_seconds: elapsedSeconds,
+      duration_seconds: seconds,
       distance_meters: distanceMeters,
       avg_pace_seconds_per_km: averagePace,
       route: snapshot.route.length > 0 ? snapshot.route : null,
@@ -86,13 +87,13 @@ export function useFinishWorkout({
     };
     const status = await save(draft, hr?.samples ?? []);
     if (status !== 'failed') {
-      track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: elapsedSeconds, distance: distanceMeters, source: 'paceless' });
+      track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
       await clearSession();
     }
     setWorkoutSummary({
       type,
       startedAt: draft.started_at,
-      durationSeconds: elapsedSeconds,
+      durationSeconds: seconds,
       distanceMeters,
       averagePaceSecondsPerKm: averagePace,
       splits: snapshot.splits,
@@ -104,6 +105,18 @@ export function useFinishWorkout({
     });
     router.replace('/workout/summary');
     return status;
+  };
+
+  const finish = async (): Promise<FinishOutcome> => {
+    if (finishingRef.current) return 'failed';
+    finishingRef.current = true;
+    setFinishing(true);
+    try {
+      return await runFinish();
+    } finally {
+      finishingRef.current = false;
+      setFinishing(false);
+    }
   };
 
   return { finishing, saving, finish };

@@ -173,3 +173,28 @@ Revisão estática dirigida (arquivos em `hooks/`, `lib/`, `app/`):
 | C-ROTEIRO-DOC | C | A04/A05 | minor | roteiro invertia níveis elegíveis | este arquivo | corrigido |
 
 Descartados/duplicados na rodada 1: C-K01 (= K-01), B-15 (= K-02/K-03, confirmado nos logs), B-12 (início na segunda seguinte: decisão de produto a confirmar com o Pedro), B-14 (comportamento esperado por DP-28), C-SETTINGS-SAVE (hipótese não confirmada; reverificar no aparelho).
+
+## Rodada 1: correções implementadas (branch fix/device-qa)
+
+| Item | Status | Onde |
+|---|---|---|
+| K-01 botão central de play inicia a corrida (blocker) | feito | `hooks/useStartWorkout.ts`, `app/(app)/(tabs)/_layout.tsx`, `app/(app)/(tabs)/start.tsx` |
+| C-START-FLOW fluxo único de início | feito | mesmo hook, usado em Início, Atividades vazio e play central |
+| C-RESUME-NULL resume=1 sem sessão salva | feito | `hooks/useResumableWorkout.ts` (volta com aviso, ou inicia a sessão do plano) |
+| B-01 guarda de `p_today` nula e booleanos `closed`/`can_repeat` | feito no arquivo, NÃO aplicado no remoto | `supabase/migrations/20261102090000_plan_week_guards.sql` |
+| B-04 push token preso à conta anterior | feito, migração aplicada | RPC `register_push_token`, `lib/pushTokens.ts` |
+| C-EFFORT-RACE esforço alterado durante o envio | feito | `lib/activityQueue.ts` (flush) |
+| C-POISON-QUEUE erro permanente travando a fila | feito (descarte após 3 rejeições, aviso no console) | `lib/activityQueue.ts`, `lib/activityRejections.ts`, `lib/pendingActivityData.ts` |
+| C-PLAN-RESET parte 2 | feito | `app/(app)/plan-paywall.tsx` |
+| C-ACTIVE-SESSION-SCOPE escopo por usuário | feito | `lib/activeSession.ts`, `lib/activeSessionParse.ts`, `lib/perceivedEffort.ts` |
+| C-FINISH-STALE elapsed antigo, diálogo duplicado, finishingRef | feito | `hooks/useFinishWorkout.ts`, `hooks/useWorkoutFinish.ts` |
+| C-PLAN-RACE respostas fora de ordem e foreground | parcial: descarte de respostas antigas e recarga no foreground feitos; "hoje" recalculado só nas próximas renderizações | `hooks/useActivePlan.ts` |
+| C-PLANREADY-COPY texto fixo | feito | `app/(app)/onboarding/plan-ready.tsx`, `hooks/useGeneratePlan.ts` |
+| B-07 CHECK e policy de vínculo | feito, migração aplicada | `supabase/migrations/20261102060000_activity_guards.sql` |
+| B-06 sessão in_progress única | feito, migração aplicada | `supabase/migrations/20261102070000_transition_supersedes_in_progress.sql` |
+| B-10/B-08 grants de rls_auto_enable e enroll_in_plan | feito, migração aplicada | `supabase/migrations/20261102080000_grant_hardening.sql` |
+| B-13 created_at graváveis | feito, migração aplicada (onboarding_completed_at mantida, pois o app grava) | mesma migração |
+| B-11 force sem rate limit | feito, só código (sem deploy) | `supabase/functions/generate-plan/index.ts`, `_shared/plan/cooldown.ts` |
+| B-05 subscriber do RevenueCat | feito, só código (sem deploy) | `supabase/functions/delete-account/index.ts` |
+
+Pendências que não são de código (reportar ao usuário): D-01 chave de produção do RevenueCat no lugar da `test_`; B-02 deploy do `revenuecat-webhook` com segredos; B-03 `EXPO_ACCESS_TOKEN` e redeploy de push; B-09 migrar o plano legado e depois `VALIDATE CONSTRAINT`; B-10 proteção de senha vazada no Auth; login Apple (provider não habilitado no Supabase); cadastro por e-mail com 429 (SMTP próprio pendente, achado de infraestrutura).

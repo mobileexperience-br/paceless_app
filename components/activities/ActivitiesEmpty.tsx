@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
-import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
 
 interface ActivitiesEmptyProps {
   filter: string;
@@ -22,7 +22,7 @@ export function ActivitiesEmpty({
   failed,
   onRetry,
 }: ActivitiesEmptyProps): ReactElement {
-  const router = useRouter();
+  const { startWorkout } = useStartWorkout();
 
   if (failed) {
     return (
@@ -43,7 +43,7 @@ export function ActivitiesEmpty({
           <Button
             label="Iniciar treino"
             onPress={() => {
-              router.push('/workout/atual');
+              void startWorkout();
             }}
           />
         }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useActivePlan } from '@/hooks/useActivePlan';
-import { useGeneratePlan } from '@/hooks/useGeneratePlan';
+import { useGeneratePlan, type PlanSummary } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { track } from '@/lib/analytics';
@@ -13,6 +13,7 @@ export type CompletionStatus = 'idle' | 'generating' | 'ready' | 'unavailable' |
 interface UseCompleteOnboarding {
   status: CompletionStatus;
   error: string | null;
+  summary: PlanSummary | null;
   run: () => Promise<void>;
 }
 
@@ -26,6 +27,7 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
   const { generate } = useGeneratePlan();
   const [status, setStatus] = useState<CompletionStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<PlanSummary | null>(null);
 
   const markCompleted = useCallback(async (): Promise<boolean> => {
     if (!supabase || userId === null) return false;
@@ -56,6 +58,7 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
     setStatus('generating');
     setError(null);
     const result = await generate();
+    setSummary(result.summary);
     const target: CompletionStatus | null =
       result.code === 'ok' ? 'ready' : result.code === 'level_not_supported' ? 'unavailable' : null;
     if (target === null) {
@@ -79,5 +82,5 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
     setStatus(target);
   }, [generate, markCompleted, profile, refresh, reload, remindIfReady]);
 
-  return { status, error, run };
+  return { status, error, summary, run };
 }

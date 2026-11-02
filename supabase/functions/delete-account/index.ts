@@ -18,6 +18,20 @@ function respond(status: number, body: ResponseBody): Response {
   });
 }
 
+async function deleteRevenueCatSubscriber(userId: string): Promise<boolean> {
+  const secretKey = Deno.env.get('REVENUECAT_SECRET_KEY');
+  if (!secretKey) return false;
+  try {
+    const response = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${secretKey}` },
+    });
+    return response.ok || response.status === 404;
+  } catch {
+    return false;
+  }
+}
+
 async function handle(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -64,6 +78,10 @@ async function handle(request: Request): Promise<Response> {
     if (removeError) {
       return respond(500, { error: 'Could not delete account' });
     }
+  }
+
+  if (!(await deleteRevenueCatSubscriber(data.user.id))) {
+    return respond(502, { error: 'Could not delete account' });
   }
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(data.user.id);

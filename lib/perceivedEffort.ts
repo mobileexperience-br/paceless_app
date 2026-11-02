@@ -49,15 +49,31 @@ export async function updateEffort(activityId: string, effort: PerceivedEffort):
   return updated;
 }
 
-async function readPendingEfforts(): Promise<Record<string, PerceivedEffort> | null> {
+interface PendingEffort {
+  userId: string;
+  effort: PerceivedEffort;
+}
+
+type PendingEfforts = Record<string, PendingEffort>;
+
+function parsePendingEffort(value: unknown): PendingEffort | null {
+  if (!isRecord(value)) return null;
+  const userId = value['userId'];
+  const effort = value['effort'];
+  if (typeof userId !== 'string' || !isPerceivedEffort(effort)) return null;
+  return { userId, effort };
+}
+
+async function readPendingEfforts(): Promise<PendingEfforts | null> {
   try {
     const stored = await AsyncStorage.getItem(PENDING_EFFORTS_KEY);
     if (stored === null) return {};
     const parsed: unknown = JSON.parse(stored);
     if (!isRecord(parsed)) return {};
-    const efforts: Record<string, PerceivedEffort> = {};
+    const efforts: PendingEfforts = {};
     for (const [activityId, value] of Object.entries(parsed)) {
-      if (isPerceivedEffort(value)) efforts[activityId] = value;
+      const entry = parsePendingEffort(value);
+      if (entry) efforts[activityId] = entry;
     }
     return efforts;
   } catch {
@@ -65,7 +81,7 @@ async function readPendingEfforts(): Promise<Record<string, PerceivedEffort> | n
   }
 }
 
-async function writePendingEfforts(efforts: Record<string, PerceivedEffort>): Promise<boolean> {
+async function writePendingEfforts(efforts: PendingEfforts): Promise<boolean> {
   try {
     if (Object.keys(efforts).length === 0) await AsyncStorage.removeItem(PENDING_EFFORTS_KEY);
     else await AsyncStorage.setItem(PENDING_EFFORTS_KEY, JSON.stringify(efforts));
@@ -75,28 +91,37 @@ async function writePendingEfforts(efforts: Record<string, PerceivedEffort>): Pr
   }
 }
 
-export async function storePendingEffort(activityId: string, effort: PerceivedEffort): Promise<boolean> {
+export async function storePendingEffort(activityId: string, userId: string, effort: PerceivedEffort): Promise<boolean> {
   const pending = await readPendingEfforts();
   if (pending === null) return false;
-  return writePendingEfforts({ ...pending, [activityId]: effort });
+  return writePendingEfforts({ ...pending, [activityId]: { userId, effort } });
+}
+
+export async function clearPendingEfforts(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(PENDING_EFFORTS_KEY);
+  } catch {
+    return;
+  }
 }
 
 let flushing = false;
 
-export async function flushPendingEfforts(): Promise<void> {
+export async function flushPendingEfforts(userId: string): Promise<void> {
   if (flushing || !supabase) return;
   flushing = true;
   try {
     const pending = await readPendingEfforts();
     if (pending === null) return;
     const sentIds: string[] = [];
-    for (const [activityId, effort] of Object.entries(pending)) {
-      if (await updateEffort(activityId, effort)) sentIds.push(activityId);
+    for (const [activityId, entry] of Object.entries(pending)) {
+      if (entry.userId !== userId) continue;
+      if (await updateEffort(activityId, entry.effort)) sentIds.push(activityId);
     }
     const latest = await readPendingEfforts();
     if (latest === null) return;
     const remaining = Object.fromEntries(
-      Object.entries(latest).filter(([activityId]) => !sentIds.includes(activityId)),
+      Object.entries(latest).filter(([activityId, entry]) => entry.userId === userId && !sentIds.includes(activityId)),
     );
     await writePendingEfforts(remaining);
   } finally {

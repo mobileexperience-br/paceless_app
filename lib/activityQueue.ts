@@ -1,14 +1,22 @@
 import { AppState } from 'react-native';
 import type { ActivityDraft, PerceivedEffort } from '@/lib/activities';
 import { flushPendingSamples } from '@/lib/activitySamples';
-import { flushPendingEfforts } from '@/lib/perceivedEffort';
+import { flushPendingEfforts, storePendingEffort } from '@/lib/perceivedEffort';
 import { decimateRoute, readQueue, writeQueue } from '@/lib/activityQueueStorage';
+import { forgetRejections, recordRejections } from '@/lib/activityRejections';
 import { supabase } from '@/lib/supabase';
 
 export { PENDING_ACTIVITIES_KEY, readQueue } from '@/lib/activityQueueStorage';
 
 const INSERT_TIMEOUT_MS = 10000;
 const ROW_SECURITY_VIOLATION = '42501';
+const PERMANENT_ERROR_PATTERN = /^(22|23)/;
+
+export type InsertOutcome = 'sent' | 'transient' | 'rejected';
+
+function outcomeOf(code: string | undefined): InsertOutcome {
+  return code !== undefined && PERMANENT_ERROR_PATTERN.test(code) ? 'rejected' : 'transient';
+}
 
 type ActivityListener = () => void;
 
@@ -60,32 +68,33 @@ export async function currentUserId(): Promise<string | null> {
   }
 }
 
-export async function insertActivity(draft: ActivityDraft): Promise<boolean> {
-  if (!supabase) return false;
+export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcome> {
+  if (!supabase) return 'transient';
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<boolean>((resolve) => {
+  const timeout = new Promise<InsertOutcome>((resolve) => {
     timer = setTimeout(() => {
-      resolve(false);
+      resolve('transient');
     }, INSERT_TIMEOUT_MS);
   });
-  const request = (async (): Promise<boolean> => {
+  const request = (async (): Promise<InsertOutcome> => {
     try {
       const { error } = await supabase
         .from('activities')
         .upsert(draft, { onConflict: 'id', ignoreDuplicates: true });
-      if (error === null) return true;
-      if (error.code !== ROW_SECURITY_VIOLATION || draft.user_plan_workout_id === null) return false;
+      if (error === null) return 'sent';
+      if (error.code !== ROW_SECURITY_VIOLATION || draft.user_plan_workout_id === null) return outcomeOf(error.code);
       const retry = await supabase
         .from('activities')
         .upsert({ ...draft, user_plan_workout_id: null }, { onConflict: 'id', ignoreDuplicates: true });
-      return retry.error === null;
+      if (retry.error === null) return 'sent';
+      return outcomeOf(retry.error.code);
     } catch {
-      return false;
+      return 'transient';
     }
   })();
-  const inserted = await Promise.race([request, timeout]);
+  const outcome = await Promise.race([request, timeout]);
   clearTimeout(timer);
-  return inserted;
+  return outcome;
 }
 
 export async function enqueueActivity(draft: ActivityDraft): Promise<boolean> {
@@ -116,18 +125,36 @@ export async function flushPendingActivities(): Promise<number> {
     if (userId === null) return 0;
     const queue = await readQueue();
     const sentIds = new Set<string>();
+    const rejectedIds: string[] = [];
     for (const draft of queue) {
       if (draft.user_id !== userId) continue;
-      if (await insertActivity(draft)) sentIds.add(draft.id);
+      const outcome = await insertActivity(draft);
+      if (outcome === 'sent') sentIds.add(draft.id);
+      if (outcome === 'rejected') rejectedIds.push(draft.id);
     }
     const pendingIds = new Set(queue.filter((draft) => !sentIds.has(draft.id)).map((draft) => draft.id));
     void flushPendingSamples(userId, pendingIds);
-    void flushPendingEfforts();
-    if (sentIds.size === 0) return 0;
+    void flushPendingEfforts(userId);
+    const exhausted = rejectedIds.length > 0 ? await recordRejections(rejectedIds) : [];
+    await forgetRejections([...sentIds]);
+    if (sentIds.size === 0 && exhausted.length === 0) return 0;
+    const dropIds = new Set(exhausted);
     await withQueueLock(async () => {
       const latest = await readQueue();
-      await writeQueue(latest.filter((draft) => !sentIds.has(draft.id)));
+      const latestById = new Map(latest.map((draft) => [draft.id, draft]));
+      for (const draft of queue) {
+        const current = latestById.get(draft.id);
+        if (!sentIds.has(draft.id) || current === undefined) continue;
+        if (current.perceived_effort !== null && current.perceived_effort !== draft.perceived_effort) {
+          await storePendingEffort(draft.id, userId, current.perceived_effort);
+        }
+      }
+      await writeQueue(latest.filter((draft) => !sentIds.has(draft.id) && !dropIds.has(draft.id)));
     });
+    if (exhausted.length > 0) {
+      await forgetRejections(exhausted);
+      console.warn('[activityQueue] atividades descartadas após falhas permanentes', exhausted);
+    }
     notifyActivitiesChanged();
     return sentIds.size;
   } finally {

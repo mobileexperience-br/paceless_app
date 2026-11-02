@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { clearPendingActivityData } from '@/lib/pendingActivityData';
 import { cancelReminders } from '@/lib/platform/reminders';
 import { clearHeartRateLocalData } from '@/lib/strapDevice';
 import { supabase } from '@/lib/supabase';
@@ -27,6 +28,7 @@ export function useDeleteAccount(): UseDeleteAccount {
     }
     await cancelReminders();
     await clearHeartRateLocalData();
+    await clearPendingActivityData();
     await supabase.auth.signOut({ scope: 'local' });
     setDeleting(false);
     return { error: null };

@@ -101,7 +101,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
 
   const startPlanSession = (): void => {
     if (resumable) {
-      router.push({ pathname: '/workout/[id]', params: { id: 'atual', resume: '1' } });
+      router.push({ pathname: '/workout/[id]', params: { id: 'atual', resume: '1', session: session.id } });
       return;
     }
     router.push({ pathname: '/workout/[id]', params: { id: 'plano', session: session.id } });

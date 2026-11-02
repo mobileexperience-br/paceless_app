@@ -35,7 +35,7 @@ export function useSaveActivity(): UseSaveActivity {
       const userId = userIdRef.current ?? (await currentUserId());
       if (userId === null) return 'failed';
       const draft: ActivityDraft = { ...activity, user_id: userId };
-      if (await insertActivity(draft)) {
+      if ((await insertActivity(draft)) === 'sent') {
         notifyActivitiesChanged();
         void exportToHealthHub(draft);
         await persistSamples(draft.id, userId, samples);

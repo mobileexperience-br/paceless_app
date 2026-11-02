@@ -4,7 +4,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarButtonProps } from 'expo-router/tabs';
 import {
-  Apple,
+  Activity,
   ClipboardList,
   House,
   Play,
@@ -12,24 +12,22 @@ import {
 } from 'lucide-react-native';
 import { createStyles, fonts, layout, radius, shadows, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
 
-function ActivitiesTabButton({
-  onPress,
-  onLongPress,
-  accessibilityState,
-  style,
-}: BottomTabBarButtonProps): ReactElement {
+function StartTabButton({ accessibilityState, style }: BottomTabBarButtonProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const { startWorkout } = useStartWorkout();
   return (
     <View style={[style, styles.fabSlot]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Atividades"
+        accessibilityLabel="Iniciar treino"
         accessibilityState={accessibilityState}
         hitSlop={sizes.hitSlop}
-        onPress={onPress}
-        onLongPress={onLongPress}
+        onPress={() => {
+          void startWorkout();
+        }}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
       >
         <Play size={sizes.iconXl} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
@@ -93,23 +91,30 @@ export default function TabsLayout(): ReactElement {
         }}
       />
       <Tabs.Screen
+        name="start"
+        options={{
+          title: 'Iniciar',
+          tabBarButton: (props) => <StartTabButton {...props} />,
+        }}
+      />
+      <Tabs.Screen
         name="activities"
         options={{
           title: 'Atividades',
-          tabBarButton: (props) => <ActivitiesTabButton {...props} />,
+          tabBarIcon: ({ color }) => (
+            <Activity
+              size={layout.tabIconSize}
+              color={color}
+              strokeWidth={sizes.iconStroke}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="nutrition"
         options={{
           title: 'Nutrição',
-          tabBarIcon: ({ color }) => (
-            <Apple
-              size={layout.tabIconSize}
-              color={color}
-              strokeWidth={sizes.iconStroke}
-            />
-          ),
+          href: null,
         }}
       />
       <Tabs.Screen

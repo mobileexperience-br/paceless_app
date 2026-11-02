@@ -4,14 +4,27 @@ import { useRouter } from 'expo-router';
 import { AlertTriangle, CalendarCheck, Hourglass } from 'lucide-react-native';
 import { Button, InlineError, Screen, Text } from '@/components';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
+import type { PlanSummary } from '@/hooks/useGeneratePlan';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { createStyles, layout, sizes, spacing } from '@/theme';
+
+function weeksLabel(count: number): string {
+  return count === 1 ? '1 semana' : `${count} semanas`;
+}
+
+function planReadyCopy(summary: PlanSummary | null): string {
+  if (summary === null) return 'Seu plano personalizado já está pronto para começar.';
+  if (summary.tier === 'free' && summary.fullWeeks > summary.weeks) {
+    return `São ${weeksLabel(summary.fullWeeks)} de treino. As ${weeksLabel(summary.weeks)} primeiras já estão liberadas.`;
+  }
+  return `São ${weeksLabel(summary.weeks)} de treino, todas liberadas.`;
+}
 
 export default function PlanReadyScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const { status, error, run } = useCompleteOnboarding();
+  const { status, error, summary, run } = useCompleteOnboarding();
   const started = useRef(false);
 
   useEffect(() => {
@@ -34,7 +47,7 @@ export default function PlanReadyScreen(): ReactElement {
               Seu plano está pronto
             </Text>
             <Text variant="body" center color={colors.textSecondary}>
-              São 8 semanas para você chegar aos 5 km no seu ritmo. As 2 primeiras já estão liberadas.
+              {planReadyCopy(summary)}
             </Text>
             <Button
               label="Continuar"

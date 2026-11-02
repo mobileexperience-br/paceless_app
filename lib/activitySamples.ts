@@ -88,6 +88,10 @@ export async function insertSamples(
   }
 }
 
+export function clearPendingSamples(): Promise<void> {
+  return withPendingLock(() => writePending({}));
+}
+
 export async function enqueueSamples(activityId: string, userId: string, samples: HeartRateSample[]): Promise<void> {
   await withPendingLock(async () => {
     const pending = await readPending();

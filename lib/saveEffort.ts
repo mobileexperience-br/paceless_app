@@ -1,4 +1,4 @@
-import { patchQueuedEffort, notifyActivitiesChanged } from '@/lib/activityQueue';
+import { currentUserId, patchQueuedEffort, notifyActivitiesChanged } from '@/lib/activityQueue';
 import type { PerceivedEffort } from '@/lib/activities';
 import {
   storePendingEffort,
@@ -15,5 +15,7 @@ export async function savePerceivedEffort(
     notifyActivitiesChanged();
     return 'saved';
   }
-  return (await storePendingEffort(activityId, effort)) ? 'queued' : 'failed';
+  const userId = await currentUserId();
+  if (userId === null) return 'failed';
+  return (await storePendingEffort(activityId, userId, effort)) ? 'queued' : 'failed';
 }
