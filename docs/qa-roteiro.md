@@ -991,3 +991,25 @@ Play central: o código já chama `startWorkout()` (mesmo fluxo do Início). Ver
 Infra, fora do código: cadastro por e-mail não foi tentado nesta rodada (limite de envio do Supabase, SMTP próprio pendente). Login Apple segue com "provider not enabled" (DP-85).
 
 Testes: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` limpo, `npm test` 78/78.
+
+## Rodada 8 — consolidação do orquestrador (A + B + C, loop rodada 6)
+
+Frente A: outro agente usou o mesmo aparelho entre 11:17 e 11:40 (processo). Resultados desse intervalo foram desconsiderados.
+
+| id | severidade | status |
+|----|-----------|--------|
+| C-FUTURE-SESSION-STARTABLE-CLIENT | major | novo, aberto (`lib/planProgress.ts` aceita `pending` de data futura; servidor recusa) |
+| R7-GPS-STALE-FIRST-FIX | minor | novo, aberto (1º ponto da rota ~500 s antes do início, confirmado em `activities.route`) |
+| C-QUEUE-COLD-START-LEFTOVERS | minor | novo, aberto |
+| C-WEBHOOK-NO-EVENT-ORDERING | minor | novo, aberto |
+| R7-HOME-STRENGTH-SESSION-IGNORED | minor | novo, aberto (regra de força x contadores a definir em docs) |
+| R7-LOGIN-ERROR-PERSISTS-AFTER-GOOGLE-CANCEL | minor | novo, aberto |
+| C-FINISH-ERROR-LEAVES-TRACKER-STOPPED | minor | novo, aberto (defensivo) |
+| R5-TRANSITION-FUTURE-DATE | minor | reaberto: servidor não compara com a data de hoje |
+| D-FONT13, R2-NOTIF-DENIED-TOGGLE-ON, R6-HOME-RETRY-PARTIAL, R2-OFFLINE-COLD-START, R6-GPS-DRIFT-STATIONARY, R6-GPS-WARNING-OVERLAP, R6-WORKOUT-A11Y-TREE, B-03, B-INFRA-ADVISORS | — | reconfirmados abertos |
+| R7-OFFLINE-LATENCY | — | duplicado de R2-OFFLINE-COLD-START |
+| C-RESET-PASSWORD-NO-SCREEN | — | falso positivo: já corrigido em C6-RESET-PASSWORD-NO-SET-SCREEN (`new-password.tsx`, PASSWORD_RECOVERY) |
+| R7-SESSION-STATUS-AFTER-ACTIVITY-DELETE | — | decisão de produto (DP-33), descartado |
+| R7-ENV-DEVICE-SHARED-WITH-OTHER-AGENT, R7-QA-CREDENTIALS-DOC | — | processo/contas (B5-QA-DOC), fora do app |
+
+Corrigidos e confirmados no aparelho: K-01 (play central em Atividades e Perfil, toque triplo abre uma tela), R6-REPEAT-NO-CONFIRM, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D-ATIV-OFFLINE-ZEROS.
