@@ -13,6 +13,7 @@ interface PlanHeroProps {
   done: number;
   total: number;
   startsOn: string | null;
+  attempt: number;
 }
 
 export function PlanHero({
@@ -23,6 +24,7 @@ export function PlanHero({
   done,
   total,
   startsOn,
+  attempt,
 }: PlanHeroProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -54,7 +56,7 @@ export function PlanHero({
         />
         <Text variant="caption" color={colors.textSecondary}>
           {startsOn !== null
-            ? `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}`
+            ? `${attempt > 1 ? `Repetição da semana ${String(weekNumber)}` : 'Seu plano'} começa em ${formatLongDate(startsOn).toLowerCase()}`
             : `${String(done)} de ${String(total)} treinos nesta semana`}
         </Text>
       </View>

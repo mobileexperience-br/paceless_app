@@ -17,7 +17,7 @@ export async function reportPlanSession(
       p_reason: reason ?? null,
     });
     if (error) return;
-    notifyActivitiesChanged();
+    if (to === 'interrupted') notifyActivitiesChanged();
   } catch {
     return;
   }

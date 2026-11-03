@@ -32,10 +32,15 @@ export default function HomeScreen(): ReactElement {
   const { name, avatarUrl, loading: profileLoading } = useProfile();
   const firstName = name?.split(/\s+/)[0];
   const { activities, load, loading: activitiesLoading, failed: activitiesFailed } = useActivities();
+  const retryHome = (): void => {
+    void reloadPlan();
+    void reloadWeek();
+    void load();
+  };
   const lastActivity = activities[0];
   const today = localToday();
   const { plan, loading: planLoading, error: planError, reload: reloadPlan } = useActivePlan();
-  const { status, loading: weekLoading } = usePlanWeekStatus();
+  const { status, loading: weekLoading, error: weekError, reload: reloadWeek } = usePlanWeekStatus();
   const noPlan = !planLoading && plan === null && planError === null;
   const { starting, startWorkout } = useStartWorkout();
   const hasRunToday = startableRunToday(plan, today) !== null;
@@ -92,7 +97,7 @@ export default function HomeScreen(): ReactElement {
         </View>
 
         {planError !== null && plan === null ? (
-          <PlanError message={planError} onRetry={() => { void reloadPlan(); }} />
+          <PlanError message={planError} onRetry={retryHome} />
         ) : noPlan ? (
           <NoPlanCard />
         ) : (
@@ -104,7 +109,8 @@ export default function HomeScreen(): ReactElement {
           status={weekStatus}
           loading={activitiesLoading || weekLoading}
           startsOn={startsOn}
-          failed={activitiesFailed || (plan === null && planError !== null)}
+          failed={activitiesFailed || weekError !== null || (plan === null && planError !== null)}
+          onRetry={retryHome}
         />
 
         <TodayCard
@@ -113,7 +119,7 @@ export default function HomeScreen(): ReactElement {
           today={today}
           startsOn={startsOn}
           failed={planError !== null}
-          onRetry={() => { void reloadPlan(); }}
+          onRetry={retryHome}
         />
 
         {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}

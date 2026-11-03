@@ -21,6 +21,7 @@ import {
   planStartsOn,
 } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
+import { useDialog } from '@/hooks/useDialog';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -30,10 +31,21 @@ export default function PlanScreen(): ReactElement {
   const router = useRouter();
   const { plan, loading, error, reload } = useActivePlan();
   const week = usePlanWeekStatus();
+  const { confirm } = useDialog();
   const today = localToday();
 
   const afterWeekAction = (action: () => Promise<void>): void => {
     void action().then(() => reload());
+  };
+
+  const confirmRepeat = async (weekNumber: number): Promise<void> => {
+    const repeat = await confirm({
+      title: `Repetir a semana ${String(weekNumber)}?`,
+      message: 'Você vai refazer esta semana do começo. O histórico de treinos continua salvo.',
+      confirmLabel: 'Repetir semana',
+      cancelLabel: 'Cancelar',
+    });
+    if (repeat) afterWeekAction(week.repeat);
   };
 
   if (plan === null) {
@@ -67,6 +79,7 @@ export default function PlanScreen(): ReactElement {
           done={currentWeek?.done ?? 0}
           total={currentWeek?.total ?? 0}
           startsOn={startsOn}
+          attempt={week.status?.currentAttempt ?? 1}
         />
 
         {week.status !== null && startsOn === null ? (
@@ -78,7 +91,7 @@ export default function PlanScreen(): ReactElement {
               afterWeekAction(week.advance);
             }}
             onRepeat={() => {
-              afterWeekAction(week.repeat);
+              void confirmRepeat(weekNumber);
             }}
             onUnlock={() => {
               router.push('/plan-paywall');

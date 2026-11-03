@@ -26,3 +26,13 @@ export async function readProfileCache(userId: string): Promise<ProfileRow | nul
     return null;
   }
 }
+
+export async function clearProfileCache(): Promise<void> {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const cacheKeys = keys.filter((key) => key.startsWith(KEY_PREFIX));
+    if (cacheKeys.length > 0) await AsyncStorage.multiRemove(cacheKeys);
+  } catch {
+    return;
+  }
+}

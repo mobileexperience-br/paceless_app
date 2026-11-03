@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { clearActivePlanCache } from '@/hooks/useActivePlan';
 import { trackOnce } from '@/lib/analytics';
 import { isWeeklyGoalCompleted, weeklyGoalKey } from '@/lib/analyticsRules';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { localToday } from '@/lib/planDates';
 import {
   advancePlanWeek,
@@ -12,7 +13,7 @@ import {
 } from '@/lib/planWeekStatus';
 import type { PlanWeekStatus } from '@/types/planWeek';
 
-const LOAD_ERROR = 'Não foi possível carregar a semana.';
+const LOAD_ERROR = OFFLINE_MESSAGE;
 const ACTION_ERROR = 'Não foi possível atualizar a semana.';
 
 export interface UsePlanWeekStatus {

@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react';
-import { clearPendingActivityData } from '@/lib/pendingActivityData';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { clearLocalUserData } from '@/lib/pendingActivityData';
 import { cancelReminders } from '@/lib/platform/reminders';
-import { clearHeartRateLocalData } from '@/lib/strapDevice';
 import { supabase } from '@/lib/supabase';
-import { withTimeout } from '@/lib/timeout';
 
 interface DeleteAccountResult {
   error: string | null;
@@ -14,10 +13,21 @@ interface UseDeleteAccount {
   deleteAccount: () => Promise<DeleteAccountResult>;
 }
 
+type DeletionOutcome = 'rejected' | 'accepted_or_unknown';
+
 const deleteError = 'Não foi possível excluir a conta. Tente novamente.';
 
 export function useDeleteAccount(): UseDeleteAccount {
   const [deleting, setDeleting] = useState(false);
+
+  const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<DeletionOutcome> => {
+    try {
+      const response = await client.functions.invoke('delete-account');
+      return response.error instanceof FunctionsHttpError ? 'rejected' : 'accepted_or_unknown';
+    } catch {
+      return 'accepted_or_unknown';
+    }
+  }, []);
 
   const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
     if (!supabase) {
@@ -25,19 +35,16 @@ export function useDeleteAccount(): UseDeleteAccount {
     }
     setDeleting(true);
     try {
-      const response = await withTimeout(supabase.functions.invoke('delete-account'));
-      if (response.error) return { error: deleteError };
+      const outcome = await requestDeletion(supabase);
+      if (outcome === 'rejected') return { error: deleteError };
       await cancelReminders();
-      await clearHeartRateLocalData();
-      await clearPendingActivityData();
+      await clearLocalUserData();
       await supabase.auth.signOut({ scope: 'local' });
       return { error: null };
-    } catch {
-      return { error: deleteError };
     } finally {
       setDeleting(false);
     }
-  }, []);
+  }, [requestDeletion]);
 
   return { deleting, deleteAccount };
 }

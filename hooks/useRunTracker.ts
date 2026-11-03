@@ -54,7 +54,7 @@ export interface RunTracker {
   averagePaceSecondsPerKm: number | null;
   route: RoutePoint[];
   splits: Split[];
-  stop: (elapsedSeconds: number) => Promise<TrackSnapshot>;
+  stop: () => Promise<TrackSnapshot>;
 }
 
 export function useRunTracker({
@@ -166,14 +166,14 @@ export function useRunTracker({
     };
   }, [consume]);
 
-  const stop = useCallback(async (finalElapsedSeconds: number): Promise<TrackSnapshot> => {
+  const stop = useCallback(async (): Promise<TrackSnapshot> => {
     await stopTracking(sessionRef.current);
     await consume();
     const latest = trackRef.current;
     return {
       distanceMeters: latest.distanceMeters,
       route: latest.route,
-      splits: trackSplits(latest, finalElapsedSeconds),
+      splits: trackSplits(latest),
     };
   }, [consume]);
 
@@ -193,7 +193,7 @@ export function useRunTracker({
     currentPaceSecondsPerKm: active && hasSignal ? currentPace(track, nowMs) : null,
     averagePaceSecondsPerKm: hasSignal ? averagePaceFor(track.distanceMeters, elapsedSeconds) : null,
     route: track.route,
-    splits: trackSplits(track, elapsedSeconds),
+    splits: trackSplits(track),
     stop,
   };
 }

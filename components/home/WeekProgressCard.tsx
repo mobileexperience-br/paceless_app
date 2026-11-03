@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
@@ -18,6 +20,7 @@ interface WeekProgressCardProps {
   loading: boolean;
   startsOn: string | null;
   failed: boolean;
+  onRetry: () => void;
 }
 
 function workoutsLabel(count: number): string {
@@ -36,7 +39,7 @@ function planLines(status: PlanWeekStatus): string {
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }
 
-export function WeekProgressCard({ activities, status, loading, startsOn, failed }: WeekProgressCardProps): ReactElement {
+export function WeekProgressCard({ activities, status, loading, startsOn, failed, onRetry }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
   const week = summarizeWeek(activities, new Date());
   const { colors } = useTheme();
@@ -57,8 +60,9 @@ export function WeekProgressCard({ activities, status, loading, startsOn, failed
       <Card>
         <Text variant="captionStrong">Progresso da semana</Text>
         <Text variant="caption" color={colors.textSecondary} style={styles.label}>
-          Não foi possível carregar a semana. Tente novamente.
+          {OFFLINE_MESSAGE}
         </Text>
+        <Button label="Tentar novamente" variant="text" onPress={onRetry} />
       </Card>
     );
   }

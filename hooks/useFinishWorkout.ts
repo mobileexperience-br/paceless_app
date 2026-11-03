@@ -72,7 +72,7 @@ export function useFinishWorkout({
     const seconds = elapsedRef.current;
     pause();
     closeSync();
-    const snapshot = await tracker.stop(seconds);
+    const snapshot = await tracker.stop();
     const hr = heartRate.finish();
     if (seconds < MIN_SAVE_SECONDS) {
       track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });

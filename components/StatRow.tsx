@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 export interface Stat {
   value: string;
+  unit?: string;
   label: string;
 }
 
@@ -24,9 +25,19 @@ export function StatRow({ stats, dark, style }: StatRowProps): ReactElement {
           <Text
             variant="metric"
             center
+            numberOfLines={1}
+            adjustsFontSizeToFit
             color={dark ? palettes.dark.ink : colors.ink}
           >
             {stat.value}
+          </Text>
+          <Text
+            variant="caption"
+            center
+            numberOfLines={1}
+            color={dark ? palettes.dark.textSecondary : colors.textSecondary}
+          >
+            {stat.unit ?? ' '}
           </Text>
           <Text
             variant="caption"

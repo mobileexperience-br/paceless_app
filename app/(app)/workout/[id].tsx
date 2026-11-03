@@ -27,7 +27,7 @@ import { useWorkoutPresence } from '@/hooks/useWorkoutPresence';
 import { useWorkoutHeartRate } from '@/hooks/useWorkoutHeartRate';
 import { formatElapsed, useStopwatch } from '@/hooks/useStopwatch';
 import { usePreferences } from '@/hooks/usePreferences';
-import { usePlanBlocks, usePlanSessionTitle } from '@/hooks/usePlanBlocks';
+import { useSessionGuide } from '@/hooks/usePlanBlocks';
 import { useResumableWorkout } from '@/hooks/useResumableWorkout';
 import { useWallClock } from '@/hooks/useWallClock';
 import { useSession } from '@/hooks/useSession';
@@ -59,8 +59,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const [userPlanWorkoutId] = useState<string | null>(() => resumed?.session.userPlanWorkoutId ?? planSessionId);
   const [activityId] = useState<string>(() => resumed?.session.activityId ?? randomUUID());
   const [wallStartMs] = useState<number>(() => resumed?.session.startedAt ?? Date.now());
-  const blocks = usePlanBlocks(userPlanWorkoutId);
-  const sessionTitle = usePlanSessionTitle(userPlanWorkoutId);
+  const { guide, blocks, title: sessionTitle } = useSessionGuide(userPlanWorkoutId, resumed?.session.guide ?? null);
   const totalMs = useWallClock(wallStartMs);
   const elapsedSeconds = Math.floor(elapsedMs / MS_PER_SECOND);
   const tracker = useRunTracker({
@@ -77,6 +76,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     userPlanWorkoutId,
     stopwatch: state, locked,
     track: tracker.track,
+    guide,
   });
   const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey });
   const { finishing, finished, saving, requestFinish } = useWorkoutFinish({
@@ -107,7 +107,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'discarded' });
     void clear();
     heartRate.discard();
-    void tracker.stop(elapsedSeconds);
+    void tracker.stop();
     if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'discarded');
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -124,7 +124,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   return (
     <View style={styles.root}>
       <FocusedSystemBars scheme="dark" />
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe} importantForAccessibility={menuView === 'closed' ? 'auto' : 'no-hide-descendants'}>
         <WorkoutTopBar
           disabled={locked || finishLocked}
           onBack={discardIfIdle}

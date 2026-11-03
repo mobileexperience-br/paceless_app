@@ -137,7 +137,7 @@ function WorkoutSummaryContent(): ReactElement {
 
       {failed ? null : (
         <View style={styles.effort}>
-          <PerceivedEffortPicker activityId={summary.draft.id} unsavedRef={unsavedEffortRef} />
+          <PerceivedEffortPicker activityId={summary.draft.id} unsavedRef={unsavedEffortRef} synced={status === 'saved' || status === 'saved_unlinked'} />
         </View>
       )}
 

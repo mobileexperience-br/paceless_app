@@ -3,12 +3,13 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { subscribeActivityChanges } from '@/lib/activityQueue';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { fetchActivePlan } from '@/lib/planQueries';
 import { withTimeout } from '@/lib/timeout';
 import type { ActivePlan } from '@/types/training';
 import { supabase } from '@/lib/supabase';
 
-const LOAD_ERROR = 'Não foi possível carregar seu plano.';
+const LOAD_ERROR = OFFLINE_MESSAGE;
 const NOT_CONFIGURED = 'Serviço não configurado.';
 
 interface PlanCache {
@@ -46,7 +47,11 @@ export interface UseActivePlan {
   reload: () => Promise<ActivePlan | null>;
 }
 
-export function useActivePlan(): UseActivePlan {
+interface UseActivePlanOptions {
+  live?: boolean;
+}
+
+export function useActivePlan({ live = true }: UseActivePlanOptions = {}): UseActivePlan {
   const [plan, setPlan] = useState<ActivePlan | null>(() => currentCache()?.plan ?? null);
   const [loading, setLoading] = useState<boolean>(() => currentCache() === null);
   const [error, setError] = useState<string | null>(null);
@@ -84,26 +89,26 @@ export function useActivePlan(): UseActivePlan {
 
   useFocusEffect(
     useCallback((): void => {
+      if (live) void reload();
+    }, [live, reload]),
+  );
+
+  useEffect((): (() => void) | undefined => {
+    if (!live) return undefined;
+    return subscribeActivityChanges(() => {
       void reload();
-    }, [reload]),
-  );
+    });
+  }, [live, reload]);
 
-  useEffect(
-    () =>
-      subscribeActivityChanges(() => {
-        void reload();
-      }),
-    [reload],
-  );
-
-  useEffect((): (() => void) => {
+  useEffect((): (() => void) | undefined => {
+    if (!live) return undefined;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void reload();
     });
     return () => {
       subscription.remove();
     };
-  }, [reload]);
+  }, [live, reload]);
 
   return { plan, loading, error, reload };
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
 import { formatLongDate } from '@/lib/planCalendar';
+import { localToday } from '@/lib/planDates';
 import { sessionTargetLabel } from '@/lib/planProgress';
 import { createStyles, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -21,6 +22,7 @@ export function NextSessionCard({ session, isToday, locked, advance }: NextSessi
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const heading = isToday ? 'Treino de hoje' : 'Próximo treino';
+  const dateText = session !== null && session.date >= localToday() ? formatLongDate(session.date) : null;
 
   if (!session) {
     return (
@@ -57,12 +59,12 @@ export function NextSessionCard({ session, isToday, locked, advance }: NextSessi
 
   const Icon = session.workout.kind === 'strength' ? Dumbbell : Footprints;
   const target = sessionTargetLabel(session.workout);
-  const details = [formatLongDate(session.date), target].filter((part) => part !== null).join(' • ');
+  const details = [dateText, target].filter((part) => part !== null).join(' • ');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${heading}: ${session.workout.title}, ${formatLongDate(session.date)}`}
+      accessibilityLabel={`${heading}: ${session.workout.title}${dateText === null ? '' : `, ${dateText}`}`}
       onPress={() => {
         router.push(`/plan/session/${session.id}`);
       }}

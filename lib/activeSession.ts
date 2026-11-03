@@ -4,6 +4,7 @@ import type { WorkoutType } from '@/lib/activities';
 import { peekLastFixTimestamp } from '@/lib/trackBuffer';
 import type { RoutePoint } from '@/lib/geo';
 import type { TrackState } from '@/lib/trackProcessor';
+import type { PlanStep } from '@/types/training';
 import { discardTracking, isTrackingTaskRunning } from '@/lib/trackingSession';
 import { currentUserId } from '@/lib/activityQueue';
 import { resumeOwnership } from '@/lib/resumeOwnership';
@@ -21,6 +22,11 @@ export interface StopwatchSnapshot {
   startedAt: number | null;
 }
 
+export interface SessionGuide {
+  title: string | null;
+  steps: PlanStep[];
+}
+
 export interface ActiveSession {
   userId: string;
   activityId: string;
@@ -31,6 +37,7 @@ export interface ActiveSession {
   stopwatch: StopwatchSnapshot;
   track: TrackState;
   locked: boolean;
+  guide: SessionGuide | null;
 }
 
 export interface ResumableSession {
@@ -95,10 +102,14 @@ export async function discardActiveSession(): Promise<void> {
   await discardTracking();
 }
 
-export async function discardResumable(resumable: ResumableSession): Promise<void> {
+async function discardOwnSession(session: ActiveSession): Promise<void> {
   await discardActiveSession();
-  const planSessionId = resumable.session.userPlanWorkoutId;
+  const planSessionId = session.userPlanWorkoutId;
   if (planSessionId !== null) await reportPlanSession(planSessionId, 'interrupted', 'discarded');
+}
+
+export async function discardResumable(resumable: ResumableSession): Promise<void> {
+  await discardOwnSession(resumable.session);
 }
 
 function restoreStopwatch(session: ActiveSession, taskRunning: boolean): StopwatchSnapshot {
@@ -123,7 +134,7 @@ export async function loadResumableSession(): Promise<ResumableSession | null> {
   const lastFixAt = await peekLastFixTimestamp();
   const lastActivityAt = Math.max(session.updatedAt, lastFixAt ?? 0);
   if (Date.now() - lastActivityAt > SESSION_MAX_IDLE_MS) {
-    await discardActiveSession();
+    await discardOwnSession(session);
     return null;
   }
   const taskRunning = await isTrackingTaskRunning();

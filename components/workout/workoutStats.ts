@@ -13,20 +13,15 @@ export function paceValue(secondsPerKm: number | null, unit: DistanceUnit): stri
   return withUnit(formatPaceForUnit(secondsPerKm, unit), paceLabel(unit));
 }
 
+function metricStat(value: string, unit: string, label: string): Stat {
+  return value === EMPTY_VALUE ? { value, label } : { value, unit, label };
+}
+
 export function buildWorkoutStats(tracker: RunTracker, unit: DistanceUnit): Stat[] {
   const tracking = tracker.permission === 'granted';
   return [
-    {
-      value: withUnit(formatDistanceStat(tracking ? tracker.distanceMeters : null, unit), distanceLabel(unit)),
-      label: 'Distância',
-    },
-    {
-      value: withUnit(formatPaceForUnit(tracker.currentPaceSecondsPerKm, unit), paceLabel(unit)),
-      label: 'Ritmo',
-    },
-    {
-      value: withUnit(formatPaceForUnit(tracker.averagePaceSecondsPerKm, unit), paceLabel(unit)),
-      label: 'Ritmo médio',
-    },
+    metricStat(formatDistanceStat(tracking ? tracker.distanceMeters : null, unit), distanceLabel(unit), 'Distância'),
+    metricStat(formatPaceForUnit(tracker.currentPaceSecondsPerKm, unit), paceLabel(unit), 'Ritmo'),
+    metricStat(formatPaceForUnit(tracker.averagePaceSecondsPerKm, unit), paceLabel(unit), 'Ritmo médio'),
   ];
 }

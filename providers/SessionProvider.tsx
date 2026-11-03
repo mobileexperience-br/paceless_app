@@ -11,7 +11,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { authRedirectUrl } from '@/lib/authRedirect';
 import { cancelReminders } from '@/lib/platform/reminders';
-import { clearHeartRateLocalData } from '@/lib/strapDevice';
+import { clearLocalUserData } from '@/lib/pendingActivityData';
 import { unregisterPushToken } from '@/lib/pushTokens';
 
 export interface AuthResult {
@@ -147,7 +147,7 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
     await cancelReminders();
     const { error } = await supabase.auth.signOut();
     if (error) return toResult(error);
-    await clearHeartRateLocalData();
+    await clearLocalUserData();
     return toResult(null);
   }, []);
 

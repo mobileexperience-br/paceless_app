@@ -14,9 +14,10 @@ type EffortPhase = 'choosing' | 'saving' | 'saved' | 'queued' | 'skipped' | 'fai
 interface PerceivedEffortPickerProps {
   activityId: string;
   unsavedRef?: { current: PerceivedEffort | null };
+  synced?: boolean;
 }
 
-export function PerceivedEffortPicker({ activityId, unsavedRef }: PerceivedEffortPickerProps): ReactElement {
+export function PerceivedEffortPicker({ activityId, unsavedRef, synced = false }: PerceivedEffortPickerProps): ReactElement {
   const { colors } = useTheme();
   const [phase, setPhase] = useState<EffortPhase>('choosing');
   const [choice, setChoice] = useState<PerceivedEffort | null>(null);
@@ -37,7 +38,7 @@ export function PerceivedEffortPicker({ activityId, unsavedRef }: PerceivedEffor
     );
   }
 
-  if (phase === 'saved' && choice !== null) {
+  if ((phase === 'saved' || (phase === 'queued' && synced)) && choice !== null) {
     return (
       <View style={styles.result}>
         <Check size={workout.statusIconSize} color={colors.primary} strokeWidth={sizes.iconStroke} />

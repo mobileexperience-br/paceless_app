@@ -109,11 +109,6 @@ export function WorkoutControls({
               unlockedColor={palettes.dark.ink}
             />
           </Pressable>
-          {locked ? (
-            <Text variant="caption" center color={palettes.dark.textSecondary} style={styles.hint}>
-              Segure para desbloquear
-            </Text>
-          ) : null}
         </View>
 
         <Pressable
@@ -148,6 +143,11 @@ export function WorkoutControls({
           />
         </Pressable>
       </View>
+      {locked ? (
+        <Text variant="caption" center color={palettes.dark.textSecondary} style={styles.hint}>
+          Segure para desbloquear
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -177,8 +177,7 @@ const makeStyles = createStyles((colors) =>
       alignItems: "center",
     },
     hint: {
-      position: "absolute",
-      top: workout.secondaryControlSize + spacing.sm,
+      marginTop: spacing.sm,
       width: workout.primaryControlSize,
       alignSelf: "center",
     },

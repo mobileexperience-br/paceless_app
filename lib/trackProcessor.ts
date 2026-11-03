@@ -16,6 +16,7 @@ export interface Sample {
 export interface TrackState {
   distanceMeters: number;
   movingMs: number;
+  elapsedMs: number;
   last: RoutePoint | null;
   jumps: number;
   route: RoutePoint[];
@@ -25,7 +26,7 @@ export interface TrackState {
   splitMeters: number;
 }
 
-export const MAX_ACCURACY_METERS = 25;
+export const MAX_ACCURACY_METERS = 20;
 export const MIN_STEP_METERS = 2;
 export const MIN_AVERAGE_PACE_METERS = 100;
 const STATIONARY_SPEED_METERS_PER_SECOND = 0.5;
@@ -59,6 +60,7 @@ export function createTrack(splitMeters: number): TrackState {
   return {
     distanceMeters: 0,
     movingMs: 0,
+    elapsedMs: 0,
     last: null,
     jumps: 0,
     route: [],
@@ -101,15 +103,16 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   if (isJump && state.jumps < MAX_CONSECUTIVE_JUMPS) return { ...state, jumps: state.jumps + 1 };
   const base: TrackState = { ...state, jumps: 0, last: point };
   if (!active) return { ...base, samples: [] };
-  if (!isJump && meters < MIN_STEP_METERS) return base;
-  if (!isJump && isStationaryDrift(meters, seconds, fix.accuracy)) return base;
+  const elapsedMs = state.elapsedMs + Math.max(0, seconds) * MS_PER_SECOND;
+  const timed: TrackState = { ...base, elapsedMs };
   if (isJump) {
     return {
-      ...base,
+      ...timed,
       route: [...state.route, point],
       samples: [{ timestamp: point.timestamp, meters: state.distanceMeters }],
     };
   }
+  if (meters < MIN_STEP_METERS || isStationaryDrift(meters, seconds, fix.accuracy)) return timed;
 
   const distanceMeters = state.distanceMeters + meters;
   const movingMs = state.movingMs + seconds * MS_PER_SECOND;
@@ -117,12 +120,12 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
     { splits: state.splits, splitStartMs: state.splitStartMs },
     state.distanceMeters,
     distanceMeters,
-    state.movingMs,
-    movingMs,
+    state.elapsedMs,
+    elapsedMs,
     state.splitMeters,
   );
   return {
-    ...base,
+    ...timed,
     distanceMeters,
     movingMs,
     route: [...state.route, point],
@@ -165,15 +168,11 @@ export function currentPace(
   return windowSeconds / (windowMeters / METERS_PER_KM);
 }
 
-export function trackSplits(state: TrackState, elapsedSeconds: number): Split[] {
-  const splits = withPartialSplit(
+export function trackSplits(state: TrackState): Split[] {
+  return withPartialSplit(
     { splits: state.splits, splitStartMs: state.splitStartMs },
     state.distanceMeters,
-    state.movingMs,
+    state.elapsedMs,
     state.splitMeters,
   );
-  const untrackedSeconds = elapsedSeconds - Math.round(state.movingMs / MS_PER_SECOND);
-  const [first, ...rest] = splits;
-  if (first === undefined || untrackedSeconds <= 0) return splits;
-  return [{ ...first, seconds: first.seconds + untrackedSeconds }, ...rest];
 }

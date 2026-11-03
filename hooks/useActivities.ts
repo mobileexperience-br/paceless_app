@@ -11,6 +11,7 @@ import {
   subscribeActivityChanges,
 } from '@/lib/activityQueue';
 import { useSession } from '@/hooks/useSession';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
 
@@ -79,7 +80,7 @@ export function useActivities(): UseActivities {
       setError(null);
     } catch {
       if (!isLatest()) return;
-      setError('Sem conexão. Puxe para atualizar.');
+      setError(OFFLINE_MESSAGE);
     }
   }, [flushInBackground, readPending]);
 

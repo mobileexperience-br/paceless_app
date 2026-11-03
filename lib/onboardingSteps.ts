@@ -22,8 +22,6 @@ export const onboardingLabels: OnboardingLabels = {
   daysPerWeek: {
     two: '2 dias',
     three: '3 dias',
-    four: '4 dias',
-    five_plus: '5 dias ou mais',
   },
   strength: {
     yes: 'Sim, quero',
