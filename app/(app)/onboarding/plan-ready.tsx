@@ -72,8 +72,8 @@ export default function PlanReadyScreen(): ReactElement {
               Seu plano ainda não está disponível
             </Text>
             <Text variant="body" center color={colors.textSecondary}>
-              Por enquanto, o plano é para quem está começando. Avisaremos quando houver um plano para o seu
-              nível. Você pode mudar seu nível em Configurações do plano.
+              Por enquanto, o plano é para quem está começando. Você pode mudar seu nível em Configurações do
+              plano.
             </Text>
             <Button
               label="Ir para o início"

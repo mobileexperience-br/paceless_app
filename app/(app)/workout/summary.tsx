@@ -9,6 +9,7 @@ import { PerceivedEffortPicker } from '@/components/workout/PerceivedEffortPicke
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useSaveActivity } from '@/hooks/useSaveActivity';
 import { useSummaryExit } from '@/hooks/useSummaryExit';
+import { usePlanNotice } from '@/hooks/usePlanNotice';
 import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
 import { activityLabels, type PerceivedEffort } from '@/lib/activities';
@@ -43,9 +44,9 @@ function WorkoutSummaryContent(): ReactElement {
   useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (summary?.draft.user_plan_workout_id ?? null) !== null, (outcome) => {
     setStatus(queuedOutcomeStatus[outcome]);
   });
+  const planNotice = usePlanNotice(summary, status);
   if (!summary) return <Redirect href="/" />;
   const failed = status === 'failed';
-  const linkedToPlan = summary.draft.user_plan_workout_id !== null && status !== 'failed' && status !== 'saved_unlinked';
   const StatusIcon = failed ? AlertTriangle : status === 'queued' ? CloudOff : Check;
   const statusColor = failed ? colors.danger : colors.primary;
   const totalElapsedMs = new Date(summary.draft.ended_at).getTime() - new Date(summary.draft.started_at).getTime();
@@ -83,13 +84,11 @@ function WorkoutSummaryContent(): ReactElement {
           {statusMessages[status]}
         </Text>
       </View>
-      {linkedToPlan ? (
+      {planNotice !== null ? (
         <View style={styles.status}>
           <CalendarCheck size={workout.statusIconSize} color={colors.primary} strokeWidth={sizes.iconStroke} />
           <Text variant="caption" color={colors.ink} style={styles.statusText}>
-            {status === 'queued'
-              ? 'Será marcado no plano quando a conexão voltar'
-              : 'Treino do plano concluído'}
+            {planNotice}
           </Text>
         </View>
       ) : null}

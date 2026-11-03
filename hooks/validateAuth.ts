@@ -25,12 +25,26 @@ export function validateName(value: string): string | null {
   return null;
 }
 
-export function validateSignUp(name: string, email: string, password: string): string | null {
+export type SignUpField = 'name' | 'email' | 'password';
+
+export interface SignUpFieldError {
+  field: SignUpField;
+  message: string;
+}
+
+export function validateSignUp(name: string, email: string, password: string): SignUpFieldError | null {
   const invalidName = validateName(name);
   if (invalidName) {
-    return invalidName;
+    return { field: 'name', message: invalidName };
   }
-  return validateCredentials(email, password);
+  const invalidEmail = validateEmail(email);
+  if (invalidEmail) {
+    return { field: 'email', message: invalidEmail };
+  }
+  if (password.length < 6) {
+    return { field: 'password', message: 'A senha deve ter pelo menos 6 caracteres.' };
+  }
+  return null;
 }
 
 export function validateNewPassword(password: string, confirmation: string): string | null {

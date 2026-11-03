@@ -50,7 +50,7 @@ const delayedWeekView: TodayView = {
 
 const unavailableView: TodayView = {
   title: 'Nenhum treino agendado',
-  detail: 'Avisaremos quando o seu plano estiver disponível.',
+  detail: 'Veja em Configurações do plano como mudar seu nível.',
   route: '/plan',
   icon: 'moon',
 };

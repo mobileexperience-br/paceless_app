@@ -9,7 +9,7 @@ import { LegalNotice } from '@/components/LegalNotice';
 import { useSession } from '@/hooks/useSession';
 import { appVersion, track } from '@/lib/analytics';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
-import { validateSignUp } from '@/hooks/validateAuth';
+import { validateSignUp, type SignUpField, type SignUpFieldError } from '@/hooks/validateAuth';
 import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -24,26 +24,33 @@ export default function SignUpScreen(): ReactElement {
   const [name, setName] = useState(params.name ?? '');
   const [email, setEmail] = useState(params.email ?? '');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<SignUpFieldError | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const social = useSocialSignIn();
+
+  const clearFieldError = (field: SignUpField): void => {
+    setFieldError((current) => (current?.field === field ? null : current));
+  };
 
   const submit = async (): Promise<void> => {
     if (submittingRef.current) return;
     const invalid = validateSignUp(name, email, password);
     if (invalid) {
-      setError(invalid);
+      setFieldError(invalid);
+      setServerError(null);
       return;
     }
     submittingRef.current = true;
-    setError(null);
+    setFieldError(null);
+    setServerError(null);
     setSubmitting(true);
     const result = await signUp(name.trim(), email.trim(), password);
     submittingRef.current = false;
     setSubmitting(false);
     if (result.error) {
-      setError(result.error);
+      setServerError(result.error);
       return;
     }
     track('signup_completed', { method: 'email', app_version: appVersion() });
@@ -72,7 +79,7 @@ export default function SignUpScreen(): ReactElement {
         <View style={styles.form}>
           <Input
             label="Nome completo"
-            error={error !== null}
+            error={fieldError?.field === 'name'}
             autoComplete="name"
             textContentType="name"
             autoCapitalize="words"
@@ -80,12 +87,12 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="next"
             submitBehavior="submit"
             value={name}
-            onChangeText={(value: string) => { setName(value); setError(null); }}
+            onChangeText={(value: string) => { setName(value); clearFieldError('name'); }}
             onSubmitEditing={() => { emailRef.current?.focus(); }}
           />
           <Input
             label="E-mail"
-            error={error !== null}
+            error={fieldError?.field === 'email'}
             inputRef={emailRef}
             autoCapitalize="none"
             autoComplete="email"
@@ -94,12 +101,12 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="next"
             submitBehavior="submit"
             value={email}
-            onChangeText={(value: string) => { setEmail(value); setError(null); }}
+            onChangeText={(value: string) => { setEmail(value); clearFieldError('email'); }}
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
           <Input
             label="Senha"
-            error={error !== null}
+            error={fieldError?.field === 'password'}
             helper="Mínimo de 6 caracteres"
             inputRef={passwordRef}
             autoCapitalize="none"
@@ -108,13 +115,13 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="go"
             secure
             value={password}
-            onChangeText={(value: string) => { setPassword(value); setError(null); }}
+            onChangeText={(value: string) => { setPassword(value); clearFieldError('password'); }}
             onSubmitEditing={() => { void submit(); }}
           />
         </View>
 
         <View style={styles.errorSlot}>
-          <InlineError message={error} />
+          <InlineError message={fieldError?.message ?? serverError} />
         </View>
 
         <Button

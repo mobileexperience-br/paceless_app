@@ -19,8 +19,13 @@ export function NoPlanCard({ levelUnavailable }: NoPlanCardProps): ReactElement 
       <Card>
         <Text variant="title3">Você ainda não tem um plano ativo</Text>
         <Text variant="caption" color={colors.textSecondary} style={styles.text}>
-          Seu plano ainda não está disponível. Avisaremos quando houver.
+          Seu plano ainda não está disponível para o seu nível. Você pode mudar o nível nas Configurações do plano.
         </Text>
+        <Button
+          label="Configurações do plano"
+          style={styles.button}
+          onPress={() => { router.push('/plan/settings'); }}
+        />
       </Card>
     );
   }

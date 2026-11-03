@@ -1301,3 +1301,30 @@ R6-GPS-WARNING-OVERLAP (piorou com os slots fixos do R11-WORKOUT-LAYOUT-JUMP: 2�
 - R12-SIGNUP-TEST-DOMAIN-400-AND-DOUBLE-SUBMIT: o Auth recusa `.test` (400) e o 2º envio dá 429 (K-03, SMTP próprio pendente). Infra.
 - R12-INFRA-REVENUECAT-OFFERINGS, R12-INFRA-APPLE-PROVIDER-MISSING (K-02), B12-EDGE-SECRETS-MISSING (segredos do remoto; já em B-03/B3-12/B5-WEBHOOK-JWT-GATE): configuração, fora do código.
 - B12-QA1-PASSWORD-DRIFT: divergência de senha das contas de teste (B5-QA-DOC), ambiente.
+
+## Rodada 12: correções aplicadas (branch `fix/device-qa`)
+
+| id | status | o que mudou |
+|---|---|---|
+| B12-LINK-ACCEPTS-ANY-TYPE-AND-DURATION | corrigido (código, banco) | Migração `20261103220000_link_completion_guards.sql`. Regra em DP-107. Resumo confirma no servidor antes de mostrar "Treino do plano concluído" (`hooks/usePlanNotice.ts`, `lib/planCompletion.ts`). |
+| D-GUIDED-SHORT-COMPLETES | corrigido (código, banco) | Mesma regra de DP-107: sessão de 16 s não conclui mais. |
+| B12-ACTIVITY-PLAUSIBILITY-UNBOUNDED | corrigido (banco) | Migração `20261103230000_activity_and_input_guards.sql`. Contagem antes do check no remoto: 0 linhas violando, para todos os checks. |
+| B12-UNBOUNDED-CLIENT-WRITES | corrigido (banco) | Timezone validado por trigger contra `pg_timezone_names` e <= 64; `push_tokens.device_id` <= 256; itens de anamnese <= 200; `t_offset_s` <= 172800; `meal_date` >= 2000. Contagem prévia: 0 violações. Teto de amostras por atividade não feito (opcional). |
+| B12-RPC-RAW-ERRORS | corrigido (banco) | `isfinite(p_today)` antes do `abs` em `get_plan_week_status`, `get_progress_summary` e `advance_plan_week`; `register_push_token` valida plataforma (`invalid platform`) e tamanho do device_id. |
+| C11-TRANSITION-RPC-UNORDERED | corrigido (código) | `lib/planSessionRpc.ts` serializa por sessão (`lib/keyedQueue.ts`) e reenvia até 3 vezes em erro transitório. Códigos `28000`, `P0001`, `P0002` não são reenviados. Testes de ordem em `lib/keyedQueue.test.ts`. Chamadores sem mudança. |
+| R12-SIGNUP-ALL-FIELDS-RED | corrigido (código) | `validateSignUp` devolve campo + mensagem. Só o campo inválido fica vermelho. Erro do servidor separado. |
+| R12-HOME-STATS-INCLUDE-PRE-PLAN-ACTIVITY | corrigido (banco) | `get_progress_summary` filtra a semana por `user_plans.started_at` do plano ativo (DP-109). |
+| R12-INELIGIBLE-PROMISES-NOTIFY | corrigido (código) | Textos sem "Avisaremos" em `NoPlanCard`, `PlanStates`, `plan-ready` e `todayView`. Botão para Configurações do plano nos estados não elegíveis do Início e do Plano (DP-110). |
+| R2-NOTIF-DENIED-TOGGLE-ON | corrigido (código) | `useNotificationSettings` mostra o switch desligado quando a permissão do SO é `denied`, mesmo com valor salvo `true`. Não verificado no aparelho. |
+| K-01 / play central e Nutrição fora da barra | verificado (código) | Barra já está como decidido. Nutrição fora da barra em DP-102 e DP-112. Não foi reexecutado no aparelho nesta rodada. |
+
+Não feitos nesta rodada: R6-GPS-WARNING-OVERLAP e R11-SUMMARY-CONCLUIR-BELOW-FOLD (ajustes de layout, sem tempo de validar em aparelho).
+
+Achados de infraestrutura e ambiente:
+- Migração do trigger `link_activity_to_plan_workout` no remoto tinha a condição `scheduled_date <= hoje` e não estava no repositório (divergência de banco). A migração nova recria a função com essa condição incluída.
+- Cadastro por e-mail: não foi testado nesta rodada (limite de 429 do Supabase, SMTP próprio pendente). Não é bug do app.
+- Login Apple: "provider not enabled", configuração do Supabase, fora do código (K-02).
+- Amostras de atividade no remoto: 0 linhas (antes da migração).
+- Pace inconsistente: 15 de 30 atividades têm pace nulo. Nenhuma tem pace preenchido fora da tolerância.
+
+Verificação: `npx tsc --noEmit` limpo, `npx eslint . --max-warnings 0` limpo, `npm test` com 89/89 aprovados.

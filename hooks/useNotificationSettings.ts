@@ -64,7 +64,7 @@ export function useNotificationSettings(): UseNotificationSettings {
           ? { enabled: row.training_reminders, time: parseReminderTime(row.reminder_time) }
           : defaultSettings;
         setSaved(next);
-        setEnabled(next.enabled);
+        setEnabled(next.enabled && current !== 'denied');
         setTime(next.time);
         setPermission(current);
         setLoadedFor(userId);

@@ -42,7 +42,15 @@ export function NoPlanState({ levelUnavailable = false }: NoPlanStateProps): Rea
       <EmptyState
         icon={<CalendarPlus size={sizes.iconHero} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />}
         title="Você ainda não tem um plano ativo"
-        description="Seu plano ainda não está disponível. Avisaremos quando houver."
+        description="Seu plano ainda não está disponível para o seu nível. Você pode mudar o nível nas Configurações do plano."
+        action={
+          <Button
+            label="Configurações do plano"
+            onPress={() => {
+              router.push('/plan/settings');
+            }}
+          />
+        }
       />
     );
   }
