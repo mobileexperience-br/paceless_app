@@ -786,3 +786,37 @@ Itens 1 a 15 do pedido de rodada 4 tratados no código. Sem mudança de banco ne
 - Configurações do plano: rolagem chega à barra, com paddingBottom da altura da barra de abas.
 - Paywall: `useOfferings` não chama RevenueCat com a flag desligada. `EXPO_PUBLIC_PAYWALL_ENABLED` não existe no ambiente EAS `preview` (ausente = desligado).
 - Login Apple: falha "provider not enabled" é configuração do Supabase, fora do código.
+
+## Rodada 5 (loop QA): tabela consolidada de achados
+
+Aparelho exclusivo (qa1 e uma conta descartável criada por SQL), backend parcial e revisão estática. Nenhum blocker. O K-01 passa no aparelho (play inicia corrida de qualquer aba, sessão guiada quando há sessão hoje, Nutrição fora da barra). O OTA respondeu "No update available", então não deu para confirmar a versão do bundle.
+
+### Novos
+
+| id | severidade | status |
+|----|-----------|--------|
+| C4-SAVE-SAMPLES-NO-TIMEOUT envio de amostras de FC sem timeout prende "Salvando treino..." | major | aberto |
+| C4-NO-TIMEOUT-CRITICAL-REQUESTS generate-plan, fetch do perfil, saves do onboarding/configurações e delete-account sem timeout | major | aberto |
+| C4-PROFILE-REFRESH-STALE-CACHE refresh do perfil publica cache antigo e desfaz a edição | major | aberto |
+| D5-SETTINGS-RESET-LOSES-PROGRESS salvar configurações no meio da semana descarta a semana e as sessões concluídas sem aviso | major | aberto |
+| C4-DISCARD-DURING-FINISH seta do topo e Descartar ativos durante o finish | minor | aberto |
+| C4-WEEKSTATUS-RACE-AND-STALE usePlanWeekStatus sem descarte de resposta antiga e sem reload no AppState active | minor | aberto |
+| C4-ACTIVITIES-FLUSH-BLOCKS-LIST flush da fila no caminho crítico da lista; exceção deixa spinner eterno | minor | aberto |
+| D5-SUMMARY-PACE-LABEL-TRUNC rótulo "Ritmo médio (mi..." truncado no resumo | minor | aberto |
+| D5-GUIDED-TITLE-DIM título "Corrida" cinza no treino guiado (K-04c) | minor | aberto |
+| D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG play continua girando com o diálogo offline aberto | minor | aberto |
+| D5-SYNC-BANNER-LATENCY banner do resumo leva ~40 s para virar "Treino salvo" | minor | aberto |
+
+### Reabertos / ainda abertos
+
+- R2-OFFLINE-COLD-START (parcial: D5-HOME-OFFLINE-COLD-FALSE-STATE, Início mostra "Nenhum treino nesta semana" por 12 a 25 s antes do erro).
+- C-QUEUED-UNLINKED-SHOWN-AS-LINKED (parcial: C4-QUEUED-UNLINKED-LOST-ON-FLUSH-RACE, quando outro chamador faz o flush).
+- D-FORM-FEEDBACK, D-FONT13, D-TERMS-PLACEHOLDERS (major, conteúdo), R2-NOTIF-DENIED-TOGGLE-ON, D-K04, D-GUIDED-SHORT-COMPLETES, R3-PLAN-GENERATION-DAYS, R3-WORKOUT-UX-MISC (layout pula; tempo ativo 1 s maior que o total).
+- Backend: B3-03 (major), B3-13 (major, webhook e push respondem 500 sem secrets), B3-04, B3-05 (5 s / 500 km aceito), B3-11, B3-14, B3-15 (comparar histórico de migrations).
+- Corrigidos confirmados: D-ONB-BACK-HEADER, D-ATIV-OFFLINE-ZEROS, D-OFFLINE-SYNC-BANNER (lento), R2-EFFORT-UNSAVED-ON-CONCLUDE, D-K05, C-START-LOCK, B3-01, B3-02, B3-06, B3-07.
+
+### Descartados / infra
+
+- D5-A11Y-STALE-DIALOG-TREE: só indício pelo uiautomator, sem TalkBack.
+- C4-FAB-TOP-EDGE-ANDROID: hipótese não confirmada no aparelho; repetir na próxima rodada.
+- C-D-SIGNUP-EMAIL: cadastro devolveu 400 email_address_invalid para qa+cad0311@paceless.app (infra de e-mail/SMTP pendente; a mensagem do app é genérica). Login Apple: configuração do Supabase.
