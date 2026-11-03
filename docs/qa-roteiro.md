@@ -938,3 +938,29 @@ Novos / ainda abertos:
 | B-INFRA-ADVISORS (reconfirmado) | info | leaked password protection off; 6 RPCs SECURITY DEFINER executáveis por `authenticated` (intencional); `device_credentials` com RLS sem política; 6 índices sem uso | get_advisors |
 
 Logs (api/postgres/edge) sem 5xx nem erro novo desde 12:00Z. Não coberto: concorrência real, `delete-account` real, upload de avatar, push.
+
+## Rodada 7 — consolidação do orquestrador (A + B + C)
+
+Frente A parcial: a partir de ~11:14 outro agente (r6) usou o mesmo aparelho. Tudo depois disso foi descartado. Isso é um problema de processo, não um bug do app.
+
+| id | severidade | status |
+|----|-----------|--------|
+| R7-SETTINGS-INELIGIBLE-LEVEL | major | aberto |
+| R7-SETTINGS-DIRTY-AFTER-SAVE | major | aberto |
+| C6-SIGNOUT-DISCARDS-UNSYNCED-DATA | major | aberto |
+| C6-RESET-PASSWORD-NO-SET-SCREEN | major | aberto |
+| C6-SETTINGS-409-DOWNGRADE-GENERIC-ERROR | minor | aberto |
+| C6-AUTH-SUBMIT-NO-REENTRY-GUARD | minor | aberto |
+| R7-GPS-ON-DURING-RESUME-DIALOG | minor | aberto |
+| R7-LOGIN-STALE-VALIDATION | minor | aberto |
+| C6-PLAN-SESSION-NO-FOOTER-FOR-PAST-OR-CANCELLED | minor | aberto |
+| C6-REMINDER-SYNC-RERUN-ON-EVERY-PROFILE-REFRESH | minor | aberto |
+| R7-ACTIVITY-ROW-INCONSISTENT-DISTANCE | minor | aberto |
+| R7-PLAN-READY-LAYOUT | minor | aberto |
+| R7-HOME-OFFLINE-TRIPLE-ERROR | minor | reaberto como R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL (não é novo) |
+| D-GUIDED-SHORT-COMPLETES, R3-OFFLINE-NO-RETRY-BUTTON, R2-NOTIF-DENIED-TOGGLE-ON, R2-HOME-NEXT-SESSION, R2-OFFLINE-COLD-START | — | reconfirmados abertos |
+| R5-CHECKS-GAPS, R5-TRANSITION-FUTURE-DATE, B-03, B-INFRA-ADVISORS | — | reconfirmados abertos (backend) |
+| R6-PLAN-STARTS-NEXT-WEEK | — | duplicado de R3-PLAN-GENERATION-DAYS |
+| R7-DEVICE-CONTENTION, R6-QA-LOGIN-QA1-QA2 | — | processo/contas, fora do app |
+
+Corrigidos e confirmados no aparelho: K-01 (play central), D-ONB-BACK-HEADER, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG.
