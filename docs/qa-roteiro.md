@@ -1209,3 +1209,32 @@ Notas: cadastro por e-mail com domínios `paceless.test`/`paceless.app` volta 40
 | C9-ELAPSED-DISPLAY-LAGS-ACTIVE-TIME | minor | corrigido | Tempo ativo mostrado sem clamp; total exibido é `max(total, ativo)`, então nunca fica menor que o ativo |
 | R10-PLAY-CENTRAL (K-01) | blocker | já estava implementado | Barra Início, Plano, play, Atividades, Perfil; play usa `startWorkout()`. Sem mudança nesta rodada |
 | A-INFRA-APPLE-PROVIDER | infra | fora do código | "provider not enabled": habilitar o provedor Apple no Supabase |
+
+## Rodada 11 — achados consolidados
+
+| id | severidade | status | nota |
+|---|---|---|---|
+| R11-HC-MANAGE-PERMS-CRASH | major | aberto | `openHubSettings()` sem try/catch; ActivityNotFoundException derruba o React host em aparelho sem Health Connect |
+| R11-DEEPLINK-STARTS-WORKOUT | major | aberto | `paceless://workout/<id>` inicia corrida livre com GPS sem toque do usuário |
+| R11-RESUME-COUNTS-DEAD-TIME | minor | aberto | Treino guiado retomado conta o tempo em que o app esteve morto como ativo |
+| R11-SIGNUP-NO-FIELD-ERROR-STATE | minor | aberto | Cadastro não destaca o campo com erro (Login destaca) |
+| R11-SUMMARY-CONCLUIR-BELOW-FOLD | minor | aberto | Resumo: Salvar/Pular/Concluir fora da tela sem indício de rolagem |
+| R11-WORKOUT-LAYOUT-JUMP | minor | aberto | Rótulo PAUSADO / Sinal fraco desloca o layout ~50 px |
+| R11-LONG-NAME-HOME-WRAP | minor | aberto | Saudação com nome longo ocupa 3 linhas |
+| B11-GENERATE-PLAN-BODY-NOT-VALIDATED | minor | aberto | Body não-objeto e `force`/`startDate` com tipo errado não dão 400 |
+| C10-HR-FINISH-BEFORE-SAVE | minor | aberto | `heartRate.finish()` antes de etapas que podem falhar |
+| C10-PROGRESS-SUMMARY-RACE | minor | aberto | `useProgressSummary` sem guarda de requisição mais recente |
+| C10-GENERATE-PLAN-8S-TIMEOUT | minor | aberto | Timeout de 8 s para generate-plan gera falso "Sem conexão" |
+| C10-AVATAR-OLD-FILE-REMOVE-FAILS-WHOLE-FLOW | minor | aberto | Falha ao apagar arquivo antigo aborta o fluxo e não faz refresh |
+| C10-PUSH-SECRET-COMPARE | minor | aberto | Comparação de segredo não constante; JSON inválido no webhook dá 500 |
+| R11-NO-ACHIEVEMENT-FEEDBACK | minor | decisão de produto (Pedro) | Feature nova, não bug |
+| R11-HELP-NO-CONTACT | minor | pendente Pedro | Precisa do e-mail de suporte |
+| R11-INELIGIBLE-PROMISE | minor | pendente Pedro | Copy promete aviso inexistente |
+| C10-TZ-CLIENT-VS-SERVER-TODAY | minor | decisão de produto | Produto só Brasil? documentar em decisoes-provisorias |
+| C10-HEALTH-IMPORT-CROSS-SOURCE-DUPES | minor | decisão de produto | Dedupe hub x hub |
+| B11-DELETE-ACTIVITY-LEAVES-SESSION-COMPLETED | minor | decisão de produto | Manter ou reverter sessão |
+| B11-QA-ACCOUNT-PASSWORDS-DIVERGE | info | processo | qa1/qa4-6 usam outra senha |
+| R11-OFFLINE-LONG-LOADING | minor | duplicado | R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL |
+| B-03 / advisors / plans NOT VALID | - | duplicado/infra | B5-WEBHOOK-JWT-GATE e infra já registrados |
+
+Reconfirmados abertos: D-GUIDED-SHORT-COMPLETES, R7-GPS-ON-DURING-RESUME-DIALOG, R6-GPS-WARNING-OVERLAP, R6-GPS-DRIFT-STATIONARY, R6-HOME-RETRY-PARTIAL, R2-OFFLINE-COLD-START, D-FONT13, D-TERMS-PLACEHOLDERS.
