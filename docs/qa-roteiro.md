@@ -1439,3 +1439,53 @@ Ler os logs do Supabase das últimas horas (`query_logs`) e tratar cada erro de 
 ### Registro por rodada
 
 Cada rodada acrescenta aqui: achados novos (com lente), reconfirmados, corrigidos com print antes/depois, erros de produção lidos e não coberto.
+
+## QA noturno — Rodada 1: achados consolidados (A + B + C)
+
+K-01 confirmado no aparelho: o play central inicia a corrida de qualquer aba e a barra está como decidido. N-RESUME-OVER-ONBOARDING passou no aparelho. tsc, eslint e npm test (89/89) estão limpos. Cadastro: 1 tentativa deu 400 de e-mail inválido (K-03, infraestrutura).
+
+### Novos
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| NR1-PLAY-HITSLOP-OVERLAP | major | aberto | `components/navigation/PlayTabBar.tsx:71`: o FAB fica levantado (`marginTop: -sizes.fabLift`) e tem `hitSlop` com `top`. A área de toque invade o conteúdo acima, e tocar no último item da lista inicia uma corrida (F-02). |
+| NR1-SETTINGS-CONFIRM-DESTRUCTIVE | minor | aberto | O "Salvar" do diálogo "Refazer o plano?" usa estilo destrutivo, e o texto não diz que as atividades feitas permanecem (F-04). |
+| NR1-SHORT-SESSION-REASON | minor | aberto | Uma sessão guiada curta salva a atividade, mas a sessão fica `in_progress`. O resumo não diz o motivo (mínimo de duração), e duas atividades acabam ligadas à mesma sessão (F-06). |
+| NR1-GPS-NOTICE-NO-SETTINGS | minor | aberto | O aviso de localização negada não tem o botão "Abrir configurações" (F-08; o corte do anel segue em R6-GPS-WARNING-OVERLAP). |
+| NR1-ONB-ERROR-CUTS-CARD | minor | aberto | No onboarding 4/4, a mensagem de erro de rede corta o card "Avançado" (F-10). |
+| NR1-UI-POLISH | minor | aberto | Itens de polimento (F-14): "Seu plano começa em ..." aparece 3 vezes no Início; "Configurações do plano" fica no fim da aba Plano; o seletor de tipo mostra chevron e a folha encosta na borda; o check e o switch têm pouco contraste no tema claro; "Musculação" encosta na borda das abas; a lista termina com corte seco. |
+| NB1-REPEAT-INFINITY | minor | aberto | `repeat_plan_week('infinity')` devolve o erro cru 22008. Faltou `isfinite` aqui (sobra da correção B12-RPC-RAW-ERRORS). |
+| NB1-UNBOUNDED-ROUTE-SPLITS | minor | aberto | `activities.route`, `splits` e `source_name` não têm teto de tamanho. |
+| NB1-CLIENT-WRITABLE-COLUMNS | minor | aberto | O cliente consegue fazer UPDATE em `profiles.onboarding_completed_at` e INSERT em `activities.created_at`. |
+| NC1-FORCED-SIGNOUT-NO-CLEANUP | minor | aberto | Um SIGNED_OUT que não vem do botão Sair não cancela lembretes nem push e não limpa caches (`providers/SessionProvider.tsx`). |
+| NC1-SIGNOUT-ORDER | minor | aberto | `signOut()` remove o push e os lembretes antes de `auth.signOut`. Se o signOut falha, o usuário continua logado sem lembretes. |
+| NC1-EFFORT-EXIT-BLOCKS | minor | aberto | Offline, o "Concluir" do resumo espera até 10 s sem feedback (`hooks/useSummaryExit.ts`). |
+| NC1-ACTIVITIES-HIDES-QUEUED | minor | aberto | Com erro de carga, `useActivities` devolve `[]` e esconde as corridas que estão na fila local. |
+| NC1-RATE-LIMIT-COPY | minor | aberto | O 429 `rate_limited` do generate-plan aparece como erro genérico nas Configurações do plano. |
+| NC1-OFFLINE-START-STACKED | minor | aberto | Offline, o diálogo de corrida livre roda fora da trava `startInFlight` (dá para empilhar diálogos) e ignora a sessão de hoje que está em cache. |
+
+### A confirmar (não contam como novos)
+
+- NR1-A11Y-GUIDED-UNDERLAY (F-05): no treino guiado, o uiautomator mostra a tela de baixo. Falta confirmar com TalkBack.
+- NR1-AVATAR-CROP (F-12): o recorte parece 4:3, mas `lib/avatar.ts` já usa `aspect: [1, 1]`. Falta reproduzir.
+- NR1-ONB-DEFAULT-DAYS (F-15): o passo 2 grava `training_days` padrão antes de o usuário escolher. Falta conferir no código.
+
+### Reconfirmados abertos (duplicados)
+
+- D-FONT13 (F-01; inclui o ponto decimal "0.01" com fonte 1.3).
+- D-PLAN-SETTINGS / B-12 (F-03, B-PLAN-IDLE-DAYS, B-DAYS-VS-SESSIONS; regra de início aguarda o Pedro).
+- B-19 (upgrade volta para a semana 1).
+- R2-NOTIF-DENIED-TOGGLE-ON (F-07: no aparelho continua ligado; a correção da R12 não está visível, conferir a OTA).
+- R6-GPS-WARNING-OVERLAP.
+- R2-OFFLINE-COLD-START (F-09).
+- R11-SUMMARY-CONCLUIR-BELOW-FOLD (F-11).
+- R6-GPS-DRIFT-STATIONARY.
+
+### Descartados / fora de escopo
+
+- B-WEBHOOK-VERIFY-JWT (= B5-WEBHOOK-JWT-GATE / B-03, deploy).
+- B-09 e B-10 (já registrados).
+- B-QA-ACCOUNTS e F-15 senhas (= B11-QA-ACCOUNT-PASSWORDS-DIVERGE).
+- B-AUTH-LOGS e F-13 (K-03: o Auth recusa `.test` e `@paceless.app` no cadastro).
+- B-DUP-ACTIVITY-NO-ID (o cliente sempre manda id; aceitável).
+- K-02 (Apple, configuração).
