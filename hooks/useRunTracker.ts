@@ -4,15 +4,8 @@ import type { RoutePoint } from '@/lib/geo';
 import type { Split } from '@/lib/splits';
 import { drainFixes, subscribeFixes } from '@/lib/trackBuffer';
 import {
-  applyFix,
-  averagePaceFor,
-  createTrack,
-  currentPace,
-  signalFor,
-  trackSplits,
-  type GpsSignal,
-  type LastFix,
-  type TrackState,
+  applyFix, averagePaceFor, createTrack, currentPace, isFreshFix, signalFor, trackSplits,
+  type GpsSignal, type LastFix, type TrackState,
 } from '@/lib/trackProcessor';
 import {
   isForegroundPermissionGranted,
@@ -76,6 +69,7 @@ export function useRunTracker({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const activeRef = useRef<boolean>(active);
   const rebaseRef = useRef<boolean>(restored !== null);
+  const activatedAtRef = useRef<number>(0);
   const trackRef = useRef<TrackState>(track);
   const mountedRef = useRef<boolean>(true);
   const sessionRef = useRef<number>(0);
@@ -99,7 +93,10 @@ export function useRunTracker({
 
   useEffect(() => {
     activeRef.current = active;
-    if (active) rebaseRef.current = true;
+    if (active) {
+      rebaseRef.current = true;
+      activatedAtRef.current = Date.now();
+    }
   }, [active]);
 
   useEffect(() => {
@@ -113,7 +110,7 @@ export function useRunTracker({
   }, [active]);
 
   const consume = useCallback(async (): Promise<void> => {
-    const fixes = await drainFixes();
+    const fixes = (await drainFixes()).filter((fix) => isFreshFix(fix, activatedAtRef.current));
     if (!mountedRef.current || fixes.length === 0) return;
     const newest = fixes[fixes.length - 1];
     if (newest) setLastFix({ timestamp: newest.timestamp, accuracy: newest.accuracy });

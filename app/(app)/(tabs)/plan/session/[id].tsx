@@ -152,7 +152,9 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
         ) : null}
         {!isCompleted && isRun && !startable && !upcoming ? (
           <Text variant="caption" color={colors.textSecondary} center>
-            Esta sessão não está mais disponível.
+            {state === 'pending'
+              ? `Libera em ${formatLongDate(session.date).toLowerCase()}`
+              : 'Esta sessão não está mais disponível.'}
           </Text>
         ) : null}
         {!isCompleted && !isRun ? (

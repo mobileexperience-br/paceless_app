@@ -20,7 +20,7 @@ function titleOf(status: PlanWeekStatus): string {
 }
 
 function summaryOf(status: PlanWeekStatus): string {
-  const base = `${String(status.completed)} de ${String(status.eligible)} treinos concluídos`;
+  const base = `${String(status.completed)} de ${String(status.eligible)} corridas concluídas`;
   if (status.adherence === null) return base;
   return `${base} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }

@@ -1,4 +1,4 @@
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 
 const ENTITLEMENT = 'premium';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,6 +10,7 @@ interface RevenueCatEvent {
   transferred_to?: string[];
   entitlement_ids?: string[] | null;
   expiration_at_ms?: number | null;
+  event_timestamp_ms?: number | null;
 }
 
 interface WebhookPayload {
@@ -26,6 +27,7 @@ interface Entitlement {
   userId: string;
   expiresAtMs: number | null;
   isActive: boolean;
+  eventMs: number;
 }
 
 function respond(status: number, body: Record<string, unknown>): Response {
@@ -42,7 +44,7 @@ function isActive(type: string | undefined, expiresAtMs: number | null): boolean
   return expiresAtMs === null || expiresAtMs > Date.now();
 }
 
-async function fetchEntitlement(userId: string): Promise<Entitlement | null> {
+async function fetchEntitlement(userId: string, eventMs: number): Promise<Entitlement | null> {
   const secret = Deno.env.get('REVENUECAT_SECRET_KEY');
   if (!secret) {
     return null;
@@ -57,10 +59,10 @@ async function fetchEntitlement(userId: string): Promise<Entitlement | null> {
   const body = (await response.json()) as SubscriberResponse;
   const info = body.subscriber?.entitlements?.[ENTITLEMENT];
   if (!info) {
-    return { userId, expiresAtMs: null, isActive: false };
+    return { userId, expiresAtMs: null, isActive: false, eventMs };
   }
   const expiresAtMs = info.expires_date ? Date.parse(info.expires_date) : null;
-  return { userId, expiresAtMs, isActive: isActive(undefined, expiresAtMs) };
+  return { userId, expiresAtMs, isActive: isActive(undefined, expiresAtMs), eventMs };
 }
 
 async function resolveEntitlements(event: RevenueCatEvent): Promise<Entitlement[]> {
@@ -68,7 +70,8 @@ async function resolveEntitlements(event: RevenueCatEvent): Promise<Entitlement[
     const targets = [...(event.transferred_from ?? []), ...(event.transferred_to ?? [])].filter(
       (id) => UUID_PATTERN.test(id),
     );
-    const results = await Promise.all(targets.map(fetchEntitlement));
+    const eventMs = event.event_timestamp_ms ?? Date.now();
+    const results = await Promise.all(targets.map((id) => fetchEntitlement(id, eventMs)));
     if (results.some((item) => item === null)) {
       throw new Error('Entitlement lookup failed');
     }
@@ -82,7 +85,31 @@ async function resolveEntitlements(event: RevenueCatEvent): Promise<Entitlement[
     return [];
   }
   const expiresAtMs = event.expiration_at_ms ?? null;
-  return [{ userId, expiresAtMs, isActive: isActive(event.type, expiresAtMs) }];
+  const eventMs = event.event_timestamp_ms ?? Date.now();
+  return [{ userId, expiresAtMs, isActive: isActive(event.type, expiresAtMs), eventMs }];
+}
+
+async function saveEntitlement(client: SupabaseClient, item: Entitlement): Promise<void> {
+  const fields = {
+    is_active: item.isActive,
+    expires_at: item.expiresAtMs === null ? null : new Date(item.expiresAtMs).toISOString(),
+    updated_at: new Date().toISOString(),
+    event_timestamp_ms: item.eventMs,
+  };
+  const { error: updateError } = await client
+    .from('subscriptions')
+    .update(fields)
+    .eq('user_id', item.userId)
+    .eq('entitlement', ENTITLEMENT)
+    .or(`event_timestamp_ms.is.null,event_timestamp_ms.lt.${String(item.eventMs)}`);
+  if (updateError) throw updateError;
+  const { error: insertError } = await client
+    .from('subscriptions')
+    .upsert(
+      { user_id: item.userId, entitlement: ENTITLEMENT, ...fields },
+      { onConflict: 'user_id,entitlement', ignoreDuplicates: true },
+    );
+  if (insertError) throw insertError;
 }
 
 async function handle(request: Request): Promise<Response> {
@@ -114,17 +141,11 @@ async function handle(request: Request): Promise<Response> {
   const adminClient = createClient(url, serviceRoleKey, {
     auth: { persistSession: false },
   });
-  const rows = entitlements.map((item) => ({
-    user_id: item.userId,
-    entitlement: ENTITLEMENT,
-    is_active: item.isActive,
-    expires_at: item.expiresAtMs === null ? null : new Date(item.expiresAtMs).toISOString(),
-    updated_at: new Date().toISOString(),
-  }));
-  const { error } = await adminClient
-    .from('subscriptions')
-    .upsert(rows, { onConflict: 'user_id,entitlement' });
-  if (error) {
+  try {
+    for (const item of entitlements) {
+      await saveEntitlement(adminClient, item);
+    }
+  } catch {
     return respond(500, { error: 'Could not save subscription' });
   }
 

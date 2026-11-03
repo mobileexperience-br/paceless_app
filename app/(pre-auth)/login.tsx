@@ -128,14 +128,20 @@ export default function LoginScreen(): ReactElement {
               provider="apple"
               disabled={social.busy}
               pending={social.provider === 'apple'}
-              onPress={() => { void social.signInWithApple(); }}
+              onPress={() => {
+                setError(null);
+                void social.signInWithApple();
+              }}
             />
           ) : null}
           <SocialButton
             provider="google"
             disabled={social.busy}
             pending={social.provider === 'google'}
-            onPress={() => { void social.signInWithGoogle(); }}
+            onPress={() => {
+              setError(null);
+              void social.signInWithGoogle();
+            }}
           />
         </View>
 

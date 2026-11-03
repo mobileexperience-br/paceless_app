@@ -73,7 +73,6 @@ export function useFinishWorkout({
     pause();
     try {
       const snapshot = await tracker.stop();
-      closeSync();
       const hr = heartRate.finish();
       if (seconds < MIN_SAVE_SECONDS) {
         track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
@@ -99,6 +98,7 @@ export function useFinishWorkout({
         perceived_effort: null,
       };
       const status = await save(draft, hr?.samples ?? []);
+      closeSync();
       if (status !== 'failed') {
         track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
         await clearSession();
@@ -122,6 +122,7 @@ export function useFinishWorkout({
       }
       return status;
     } catch {
+      tracker.retryTracking();
       return 'error';
     }
   };

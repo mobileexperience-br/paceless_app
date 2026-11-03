@@ -1013,3 +1013,27 @@ Frente A: outro agente usou o mesmo aparelho entre 11:17 e 11:40 (processo). Res
 | R7-ENV-DEVICE-SHARED-WITH-OTHER-AGENT, R7-QA-CREDENTIALS-DOC | — | processo/contas (B5-QA-DOC), fora do app |
 
 Corrigidos e confirmados no aparelho: K-01 (play central em Atividades e Perfil, toque triplo abre uma tela), R6-REPEAT-NO-CONFIRM, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D-ATIV-OFFLINE-ZEROS.
+
+## Rodada 8 — correções implementadas (implementador, fix/device-qa)
+
+| id | severidade | status | onde |
+|----|-----------|--------|------|
+| C-FUTURE-SESSION-STARTABLE-CLIENT | major | corrigido | `lib/planProgress.ts` (`canStartSession` exige data até hoje; `nextSession` inalterado), `plan/session/[id].tsx` ("Libera em <data>"), testes em `lib/planProgress.test.ts` |
+| R5-TRANSITION-FUTURE-DATE | minor | corrigido | migration `20261103170000_transition_future_guard.sql`. A migration `20261103140000` tinha a checagem, mas a `20261103130000` (aplicada depois no remoto) sobrescreveu a função sem ela. Verificado no remoto. |
+| R7-GPS-STALE-FIRST-FIX | minor | corrigido | `lib/trackProcessor.ts` (`isFreshFix`), `hooks/useRunTracker.ts` (filtro antes de `applyFix`), testes em `lib/trackProcessor.test.ts` |
+| C-QUEUE-COLD-START-LEFTOVERS | minor | corrigido | `hooks/useQueueFlush.ts` (flush na montagem; timer enquanto houver esforços ou amostras de FC pendentes) |
+| C-WEBHOOK-NO-EVENT-ORDERING | minor | corrigido | migration `20261103180000_subscriptions_event_timestamp.sql`, `supabase/functions/revenuecat-webhook/index.ts` (update condicional + insert com `ignoreDuplicates`). Função publicada. |
+| R7-HOME-STRENGTH-SESSION-IGNORED | minor | corrigido no cliente (DP-86) | `components/home/TodayCard.tsx` ("Musculação hoje"), `WeekProgressCard.tsx` e `plan/WeekStatusCard.tsx` (rótulo "corridas concluídas") |
+| R7-LOGIN-ERROR-PERSISTS-AFTER-GOOGLE-CANCEL | minor | corrigido | `app/(pre-auth)/login.tsx` (limpa o erro ao iniciar Google/Apple) |
+| C-FINISH-ERROR-LEAVES-TRACKER-STOPPED | minor | corrigido | `hooks/useFinishWorkout.ts` (no `catch`, `tracker.retryTracking()`; `closeSync()` só depois do `save`) |
+
+Pendências abertas nesta rodada:
+
+| id | severidade | status |
+|----|-----------|--------|
+| R8-SERVER-STRENGTH-COUNT | major (decisão) | aberto. `get_plan_week_status` conta musculação em `eligible`/`completed` (fechamento e avanço), mas o cliente mostra só corridas (DP-86). Pode travar o avanço com musculação pendente. Precisa de decisão do Pedro antes de mudar o servidor. |
+| R8-HISTORY-COUNTS-STRENGTH | minor | aberto. Histórico de tentativas anteriores ("Tentativas anteriores") mostra contagem do servidor, que inclui musculação. Depende de R8-SERVER-STRENGTH-COUNT. |
+| R8-MIGRATION-ORDER-DRIFT | info (infra) | aberto. Migrations locais `20261103130000` e `20261103140000` foram aplicadas no remoto fora da ordem do nome, e a primeira sobrescreveu a segunda. A correção foi feita em `20261103170000`. Não reordenar arquivos aplicados. |
+| B-03 | major (deploy) | não tratado nesta rodada. `revenuecat-webhook` foi republicada com o código novo; o erro "Function is not configured" depende dos secrets do projeto. |
+| Apple (DP-85) | — | fora do código (provedor desligado no Supabase). |
+| Cadastro por e-mail (429) | infra | não tentado nesta rodada. |

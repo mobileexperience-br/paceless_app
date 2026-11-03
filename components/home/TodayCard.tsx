@@ -103,9 +103,12 @@ function todayViewOf(plan: ActivePlan | null, today: string, startsOn: string | 
   }
   const finished = todayRuns.at(0);
   if (finished) {
+    const strength = todaySessions(plan, today).find(
+      (session) => !isRunSession(session) && session.weekNumber === plan.currentWeek && stateOn(session, today) === 'today',
+    );
     return {
       title: 'Treino de hoje concluído',
-      detail: sessionDetail(finished),
+      detail: strength ? `Musculação hoje: ${strength.workout.title}` : sessionDetail(finished),
       route: `/plan/session/${finished.id}`,
       icon: CalendarCheck,
     };
