@@ -38,10 +38,23 @@ async function cachedOrFailed(userId: string): Promise<LoadedRow> {
   return cached ? { row: cached, failed: false } : { row: null, failed: true };
 }
 
-async function fetchProfile(userId: string): Promise<LoadedRow> {
+const RETRY_AFTER_LOGIN_MS = 800;
+const UNAUTHORIZED = 401;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function fetchProfile(userId: string, canRetry = true): Promise<LoadedRow> {
   if (!supabase) return await cachedOrFailed(userId);
   try {
     const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (result.error && result.status === UNAUTHORIZED && canRetry) {
+      await wait(RETRY_AFTER_LOGIN_MS);
+      return await fetchProfile(userId, false);
+    }
     if (result.error) return await cachedOrFailed(userId);
     const row = parseProfileRow(result.data);
     if (row) void storeProfileCache(userId, row);

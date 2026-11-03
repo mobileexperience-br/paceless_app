@@ -15,6 +15,7 @@ import {
   currentWeekNumber,
   currentWeekRunCounts,
   findWeek,
+  hasNextWeek,
   isPlanLocked,
   nextSession,
 } from '@/lib/planProgress';
@@ -82,7 +83,12 @@ export default function PlanScreen(): ReactElement {
           />
         ) : null}
 
-        <NextSessionCard session={next} isToday={isToday} locked={isPlanLocked(plan)} />
+        <NextSessionCard
+          session={next}
+          isToday={isToday}
+          locked={isPlanLocked(plan) && !hasNextWeek(plan)}
+          advance={hasNextWeek(plan)}
+        />
 
         <Text variant="title3" style={styles.sectionTitle}>
           Semanas

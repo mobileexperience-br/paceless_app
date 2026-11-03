@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
 import {
+  hasNextWeek,
   isPlanLocked,
   isRunSession,
   nextSession,
@@ -26,6 +27,13 @@ const lockedView: TodayView = {
   title: 'Continue no Premium',
   detail: 'Assine para liberar as próximas semanas do plano.',
   route: '/plan-paywall',
+  icon: CalendarCheck,
+};
+
+const advanceView: TodayView = {
+  title: 'Semana concluída, avance',
+  detail: 'Avance para a próxima semana do plano.',
+  route: '/plan',
   icon: CalendarCheck,
 };
 
@@ -85,6 +93,7 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
       icon: Moon,
     };
   }
+  if (hasNextWeek(plan)) return advanceView;
   if (isPlanLocked(plan)) return lockedView;
   return {
     title: 'Plano concluído',

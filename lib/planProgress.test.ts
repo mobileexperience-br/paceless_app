@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { planProgress, sessionState, weekDays } from './planProgress.ts';
+import { hasNextWeek, nextSession, planProgress, sessionState, weekDays } from './planProgress.ts';
 import type { ActivePlan, PlanSession, PlanWeek, UserPlanWorkoutStatus } from '@/types/training';
 
 const today = '2026-11-02';
@@ -75,5 +75,50 @@ describe('progresso do plano', () => {
     ];
     const plan = { weeks } as unknown as ActivePlan;
     assert.deepEqual(planProgress(plan), { done: 1, total: 2 });
+  });
+});
+
+describe('proxima sessao', () => {
+  const planWith = (sessions: PlanSession[], nextWeek = false): ActivePlan => {
+    const weeks: PlanWeek[] = [{ weekNumber: 1, sessions } as unknown as PlanWeek];
+    if (nextWeek) weeks.push({ weekNumber: 2, sessions: [] } as unknown as PlanWeek);
+    return {
+      weeks,
+      currentWeek: 1,
+      currentAttempt: 1,
+      fullWeeks: 2,
+      tier: 'premium',
+    } as unknown as ActivePlan;
+  };
+
+  it('corrida perdida da semana atual vira a proxima sessao', () => {
+    const plan = planWith([session('2026-11-01', 'scheduled', 'missed')]);
+    assert.equal(nextSession(plan, today)?.id, 'missed');
+  });
+
+  it('corrida interrompida da semana atual vira a proxima sessao', () => {
+    const plan = planWith([session('2026-11-01', 'interrupted', 'int')]);
+    assert.equal(nextSession(plan, today)?.id, 'int');
+  });
+
+  it('pula concluidas e musculacao perdida', () => {
+    const plan = planWith([
+      session('2026-11-01', 'completed', 'done'),
+      session('2026-11-01', 'scheduled', 'str', 'strength'),
+      session('2026-11-04', 'scheduled', 'later'),
+    ]);
+    assert.equal(nextSession(plan, today)?.id, 'later');
+  });
+
+  it('semana atual encerrada sem proxima sessao, com semanas seguintes', () => {
+    const plan = planWith([session('2026-11-01', 'completed', 'done')], true);
+    assert.equal(nextSession(plan, today), null);
+    assert.equal(hasNextWeek(plan), true);
+  });
+
+  it('sem semana seguinte, o plano so termina quando nao ha sessao', () => {
+    const plan = planWith([session('2026-11-01', 'completed', 'done')]);
+    assert.equal(nextSession(plan, today), null);
+    assert.equal(hasNextWeek(plan), false);
   });
 });

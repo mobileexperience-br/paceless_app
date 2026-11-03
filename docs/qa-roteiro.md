@@ -687,3 +687,26 @@ Fora do código (pendências do usuário): aplicar `20261102090000_plan_week_gua
 ## Paywall desligado por flag (leia antes de testar)
 
 O paywall está desligado (`EXPO_PUBLIC_PAYWALL_ENABLED` ausente). Não registre como bug a falta de paywall nem de planos de assinatura; compra e restauração não são testáveis. Detalhes e o que conta como bug: `docs/feature-flags.md`.
+
+## Rodada 3: implementação (registro do implementador)
+
+| Item | Status | Onde |
+|---|---|---|
+| K-01 play central | já estava implementado e verificado na rodada 2 (DP-46); sem mudança | `components/navigation/PlayTabBar.tsx` |
+| 1. deploy | feito: `delete-account`, `revenuecat-webhook` e `push` implantados pelo CLI com `--use-api`; migração `transition_session_lock` aplicada no remoto. `plan_week_guards` já existe no remoto com o nome `plan_week_guards` (versão 20261103092159), então não foi reaplicada | `supabase/functions/*`, `supabase/migrations/20261103000000_transition_session_lock.sql` |
+| 2. Voltar de settings | feito (`unstable_settings.initialRouteName = 'index'`) | `app/(app)/(tabs)/plan/_layout.tsx` |
+| 3. próxima sessão e "Semana concluída, avance" | feito, com testes | `lib/planProgress.ts`, `components/home/TodayCard.tsx`, `components/plan/NextSessionCard.tsx` |
+| 4. flush global da fila | feito | `hooks/useQueueFlush.ts`, `app/(app)/_layout.tsx` |
+| 5. 401 logo após login | feito: uma nova tentativa após 800 ms | `hooks/useProfile.ts` |
+| 7. filtro de esforço | feito | `lib/perceivedEffort.ts` |
+| 8. sent_unlinked e saved_unlinked | já estava no código | `lib/activityQueue.ts`, `hooks/useSaveActivity.ts` |
+| 9. Voltar do hardware no resumo | feito, pelo mesmo `useSummaryExit`; `gestureEnabled: false` já estava no layout | `hooks/useSummaryExit.ts` |
+| 10. perfil atualizado na conclusão | feito | `hooks/useCompleteOnboarding.ts` |
+| 12. directResume só na mesma sessão | feito | `hooks/useStartWorkout.ts` |
+| 13. indicador no play | feito | `components/navigation/PlayTabBar.tsx` |
+| 14. erro offline citando conexão | feito no gerador de plano; "Tentar novamente" já existia em Início e Atividades | `hooks/useGeneratePlan.ts` |
+| 15. rótulo Retomar e tema do Descartar | feito (rótulo e tema). Salto de layout ao pausar não feito | `components/workout/workoutDialogs.tsx` |
+
+Não feito nesta rodada: 6 (controles do treino guiado), 11 (ver nota abaixo), 16 e 17 (copy e regras de lembrete e geração), e os itens 15 e 16 restantes.
+
+Nota do item 11: a ordem atual (desregistrar o push antes do `auth.signOut`) é intencional, do commit a056269. O delete em `push_tokens` depende da sessão (RLS); chamando `signOut` antes, o desregistro falharia e o aparelho continuaria recebendo push da conta antiga. Mantido; precisa de decisão.

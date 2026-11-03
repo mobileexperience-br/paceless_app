@@ -33,6 +33,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Continuar',
           destructive: true,
+          tone: 'dark',
         }).then((confirmed) => {
           if (confirmed) onConfirm();
         });
@@ -53,7 +54,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
         const resume = await confirm({
           title: 'Retomar treino?',
           message: 'Você tem um treino em andamento que foi interrompido.',
-          confirmLabel: 'Iniciar treino',
+          confirmLabel: 'Retomar treino',
           cancelLabel: 'Descartar',
         });
         if (resume) return true;
@@ -63,6 +64,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Voltar',
           destructive: true,
+          tone: 'dark',
         });
         return !discard;
       },

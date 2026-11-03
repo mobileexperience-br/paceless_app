@@ -13,9 +13,10 @@ interface NextSessionCardProps {
   session: PlanSession | null;
   isToday: boolean;
   locked: boolean;
+  advance: boolean;
 }
 
-export function NextSessionCard({ session, isToday, locked }: NextSessionCardProps): ReactElement {
+export function NextSessionCard({ session, isToday, locked, advance }: NextSessionCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -37,11 +38,15 @@ export function NextSessionCard({ session, isToday, locked }: NextSessionCardPro
               <CalendarCheck size={sizes.iconLg} color={colors.onPrimary} strokeWidth={sizes.iconStroke} />
             </IconBadge>
             <View style={styles.texts}>
-              <Text variant="bodyStrong">{locked ? 'Continue no Premium' : 'Plano concluído'}</Text>
+              <Text variant="bodyStrong">
+                {advance ? 'Semana concluída, avance' : locked ? 'Continue no Premium' : 'Plano concluído'}
+              </Text>
               <Text variant="caption" color={colors.textSecondary}>
-                {locked
-                  ? 'Assine para liberar as próximas semanas do plano.'
-                  : 'Gere um novo plano nas configurações.'}
+                {advance
+                  ? 'Avance para a próxima semana do plano.'
+                  : locked
+                    ? 'Assine para liberar as próximas semanas do plano.'
+                    : 'Gere um novo plano nas configurações.'}
               </Text>
             </View>
           </View>

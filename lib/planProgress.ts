@@ -69,13 +69,11 @@ export function isRunSession(session: PlanSession): boolean {
 }
 
 export function nextSession(plan: ActivePlan, today: string): PlanSession | null {
-  return (
-    sortedSessions(plan).find((session) => {
-      if (!isRunSession(session) || session.weekNumber > plan.currentWeek) return false;
-      const state = stateOn(session, today);
-      return state === 'today' || state === 'pending' || state === 'in_progress';
-    }) ?? null
-  );
+  return sortedSessions(plan).find((session) => isRunSession(session) && canStartSession(plan, session, today)) ?? null;
+}
+
+export function hasNextWeek(plan: ActivePlan): boolean {
+  return plan.weeks.some((week) => week.weekNumber === plan.currentWeek + 1);
 }
 
 export function startableRunToday(plan: ActivePlan | null, today: string): PlanSession | null {

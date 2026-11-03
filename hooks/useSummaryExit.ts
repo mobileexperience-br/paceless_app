@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useDialog } from '@/hooks/useDialog';
+import { useHardwareBack } from '@/hooks/useHardwareBack';
 import type { PerceivedEffort } from '@/lib/activities';
 import { savePerceivedEffort } from '@/lib/saveEffort';
 
@@ -19,7 +20,7 @@ export function useSummaryExit({
   const router = useRouter();
   const { confirm } = useDialog();
 
-  return async (): Promise<void> => {
+  const exit = async (): Promise<void> => {
     if (failed) {
       const discard = await confirm({
         title: 'Descartar treino?',
@@ -37,4 +38,7 @@ export function useSummaryExit({
     router.dismissAll();
     router.replace('/');
   };
+
+  useHardwareBack(() => void exit());
+  return exit;
 }

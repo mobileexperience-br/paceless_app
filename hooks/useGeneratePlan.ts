@@ -26,6 +26,7 @@ export interface UseGeneratePlan {
 }
 
 const regenerationError = 'Não foi possível atualizar seu plano. Tente novamente.';
+const connectionError = 'Sem conexão. Verifique sua internet e tente novamente.';
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
 const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
 
@@ -74,7 +75,7 @@ export function useGeneratePlan(): UseGeneratePlan {
       }
       return resultFor(await errorCodeOf(response.error));
     } catch {
-      return failedResult;
+      return { error: connectionError, code: 'failed', summary: null };
     } finally {
       setGenerating(false);
     }
