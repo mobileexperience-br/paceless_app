@@ -545,3 +545,69 @@ Status por item do pedido de correção. "Aparelho" = ainda precisa de validaç�
 
 Mudanças não pedidas (para revisão): botão de Início vira "Corrida livre" quando não há corrida startável hoje; "Sem corrida hoje" é o título quando há musculação pendente hoje; a mínima de 100 m vale também para o ritmo médio (antes 200 m); `withRunCounts` em `lib/planWeekStatusParser.ts` recalcula eligible/completed/aderência no cliente, mas `minimum` e `canAdvance` seguem do servidor.
 
+
+## Rodada 3 — Frente B (backend, remoto)
+
+Novos achados:
+
+| ID | Severidade | Descrição | Evidência |
+|---|---|---|---|
+| B-19 | major | Upgrade free para premium com a semana 2 em andamento volta `current_week` para 1 (`replace_generated_plan` fixa `current_week = 1`); a regra do "locked" na semana 2 leva exatamente ao momento da compra | qa2: plano free com `current_week=2` apos `generate-plan` com assinatura ativa: novo plano `current_week=1`, `current_week_started_on=2026-11-02` |
+| B-20 | major | Assinatura que expira ou fica inativa faz o proximo `generate-plan` (sem `force`) trocar o plano full por free e zerar progresso, sem confirmacao | qa2: `subscriptions.is_active=false` e POST `{}` retorna `generated` tier free |
+| B-21 | minor | `avg_pace_seconds_per_km` aceita valor negativo | rollback: insert com `-3` aceito |
+| B-22 | minor | `profiles.name` sem limite de tamanho (100 mil caracteres aceitos) e `avatar_path` aceita caminho de outra pasta | rollback: update aceito |
+| B-23 | minor | `activity_samples_user_id_fkey` sem indice (advisor de performance) | get_advisors performance |
+| B-24 | minor | Nome do plano fixo "Rumo aos 5 km" para qualquer objetivo (race, fitness, weight_loss) | `copy.ts` planName; plano da qa2 com goal=race |
+| B-25 | minor | `generate-plan` com corpo JSON invalido e tratado como corpo vazio (200 em vez de 400) | curl `{not json` retorna 200 `unchanged` |
+| B-26 | minor | Semana do plano tem 4 sessoes para `sessions_per_week=3` (forca soma), com 2 sessoes no mesmo dia; minimo de 2/3 vira 3 de 4 | qa1: semanas 1 e 2 com 4 sessoes, 2 na segunda |
+| B-27 | minor | Nao ha indice unico impedindo duas sessoes `in_progress` por usuario; `transition_plan_session` trava so a linha da sessao, entao duas chamadas simultaneas em sessoes diferentes podem deixar as duas em andamento (nao reproduzido: o MCP usa uma conexao) | indexes de `user_plan_workouts` |
+| B-28 | minor (doc) | `qa4@paceless.app` nao existe (login 400 invalid_credentials); so qa1 a qa3 | POST /auth/v1/token |
+| B-29 | minor | Vincular atividade a sessao futura (agendada para amanha) conclui a sessao | rollback qa2: insert com `user_plan_workout_id` da sessao de 11-03 marca `completed` (relacionado a A-START-FUTURE-SESSION) |
+
+Reverificados (estado no remoto): B-01 segue aberto (`repeat_plan_week(null)` em semana aberta retorna sucesso e cria tentativa 2; `get_plan_week_status(null)` devolve `closed` nulo; `advance_plan_week(null)` e recusada por `below_minimum`, nao por guarda); B-02 aberto (404); B-03 aberto (push 500 "Function is not configured", `verify_jwt=false`, implantado de outro worktree); B-04, B-06, B-08, B-10 (grants; leaked password segue desligado), B-13, B-17 corrigidos; B-07 corrigido exceto B-29; B-09 aberto (`plans_goal_check`, `plans_level_check` NOT VALID); B-11 corrigido no remoto (cooldown: segundo force em 60 s retorna 429), mas limite fraco (~1 plano/min); B-16 corrigido para novas linhas (checks NOT VALID; started_at futuro alem de 1 dia recusado); B-05 ainda aberto no remoto (delete-account v3 sem chamada ao RevenueCat; ao implantar o codigo novo, e preciso antes criar `REVENUECAT_SECRET_KEY`, senao a exclusao de conta passa a retornar 502); B-18 confirmado (`training_days {1,1,1}` com `days_per_week=two` aceito).
+
+Passaram: RLS cruzada qa1/qa2 em todas as tabelas (select/update/delete/insert), grants de coluna, `transition_plan_session` (transicoes validas e invalidas, inexistente, outra conta, nulos, repeticao idempotente, supersede), duplicata de id e de `external_id`, conquista na primeira atividade e nao concedida a importada (DP-30), conquista mantida ao apagar atividade (DP-33), `register_push_token` (vazio, invalido, plataforma), `generate-plan` (401, 405, 422 `profile_incomplete`/`level_not_supported`, 400 data invalida, idempotente, upgrade), `delete-account` (cascata completa, avatar, planos proprios), bucket `avatars` so `image/jpeg` ate 2 MB.
+
+Nao coberto: concorrencia real (MCP com conexao unica), `advance_plan_week` em semana encerrada e na ultima semana, `revenuecat-webhook` (nao implantado), upload real de avatar, push.
+
+## Rodada 3 (loop QA): tabela consolidada de achados
+
+Frentes: aparelho (qa3, cobertura parcial da Frente A), backend (remoto) e código. Nenhum blocker novo.
+
+### Novos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| C-RESUME-DISCARD-OFFLINE | major | aberto | `loadResumableSession` descarta o treino salvo quando `currentUserId()` devolve null (refresh de token sem rede); null deve ser "indeterminado", não "outra conta" |
+| B-19 | major | aberto | Upgrade free para premium na semana 2 volta `current_week` para 1 |
+| B-20 | major | aberto | Assinatura inativa faz `generate-plan` sem `force` trocar o plano full pelo free e zerar o progresso |
+| C-HOME-RESUME-DIALOG-STACK | minor | aberto | Retomada na abertura (useResumeWorkout) e no play (useStartWorkout) podem empilhar dois diálogos e dois `/workout/atual` |
+| C-PAYWALL-CLOSE-TWICE | minor | aberto | Laço de `completeUpgrade` chama `close()` depois de o usuário já ter fechado; repete em erros não transitórios |
+| C-QUEUE-READ-FAIL-WIPE | minor | aberto | `readQueue` devolve [] em erro de leitura e a escrita seguinte apaga atividades pendentes |
+| C-ACTIVITY-DROP-SILENT | minor | aberto | Atividade descartada após 3 rejeições sem aviso; fallback sem vínculo só para 42501 |
+| A-LOCK-NOT-RESTORED | minor | aberto | Treino travado volta destravado após retomar |
+| B-29 | minor | aberto | Atividade vinculada a sessão futura conclui a sessão |
+| B-21 | minor | aberto | `avg_pace_seconds_per_km` aceita negativo |
+| B-22 | minor | aberto | `profiles.name` sem limite e `avatar_path` aceita pasta de outro usuário |
+| B-23 | minor | aberto | FK `activity_samples_user_id_fkey` sem índice |
+| B-24 | minor | aberto | Nome do plano fixo "Rumo aos 5 km" para qualquer objetivo |
+| B-25 | minor | aberto | `generate-plan` com JSON inválido retorna 200 em vez de 400 |
+| B-27 | minor | aberto | Sem índice único para uma sessão `in_progress` por usuário |
+| A-INFRA-PAYWALL-OFFERINGS | minor (infra) | aberto, fora do código | Produtos do Play Store não cadastrados no RevenueCat |
+
+### Reabertos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| A-ONB-BACK | major | reaberto | Seta Voltar do header no onboarding não responde no aparelho; o código já tem `pointerEvents="none"` no rótulo central, então a causa ainda não está fechada |
+| A-RESUME-STALE-DIALOG | major | reaberto | Diálogo "Retomar treino?" continua sobre o treino até um segundo toque |
+| A-LOCK-UNLOCK | major | reaberto (pendente toque manual) | Segurar o cadeado não destrava com toques injetados por adb |
+| B-01 | major | aberto (deploy) | Migração `20261102090000_plan_week_guards.sql` não aplicada no remoto |
+| B-02, B-03, B-05, B-09, B-10, B-18 | ver rodadas anteriores | aberto (deploy/config) | Reverificados no remoto, sem mudança |
+
+### Descartados
+
+- C-FAZER-DE-NOVO-BYPASS: falso positivo, o botão já chama `startWorkout(undefined, { freeRun: true })`.
+- A-EXTRA-RESUME-PROMPT: sem repro limpa (toques às cegas no meio); repetir na rodada 4.
+- B-26: regra de produto (sessão de força somada), decisão do Pedro, não bug.
+- B-28 e A-QA-ACCOUNT-CONTENTION: processo de QA. qa4 não existe; usar uma conta por agente.
