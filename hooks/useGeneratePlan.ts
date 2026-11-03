@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { templateVersionLabel } from '@/lib/analyticsRules';
 import { isRecord } from '@/lib/activities';
+import { errorCodeOf } from '@/lib/functionErrorCode';
 import { localToday } from '@/lib/planDates';
 import { supabase } from '@/lib/supabase';
 
@@ -29,23 +30,6 @@ const incompleteProfileError = 'Complete as configurações do plano para gerar 
 const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
 
 const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };
-
-interface JsonReadable {
-  json: () => Promise<unknown>;
-}
-
-function isJsonReadable(value: unknown): value is JsonReadable {
-  return typeof value === 'object' && value !== null && 'json' in value && typeof value.json === 'function';
-}
-
-async function errorCodeOf(error: unknown): Promise<string | null> {
-  if (typeof error !== 'object' || error === null || !('context' in error)) return null;
-  const { context } = error;
-  if (!isJsonReadable(context)) return null;
-  const body: unknown = await context.json().catch(() => null);
-  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
-  return typeof body.error === 'string' ? body.error : null;
-}
 
 function resultFor(code: string | null): GeneratePlanResult {
   if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported', summary: null };
