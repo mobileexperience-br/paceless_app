@@ -1367,3 +1367,13 @@ O que falta antes de entregar:
 - Migrations (todas aplicadas, conferido em `list_migrations`): da `transition_session_lock` até `plan_resume_from_today` (R8), `replace_plan_force_cooldown` (R9), `handle_new_user_name_length` (R10), `link_completion_guards` e `activity_and_input_guards` (R12).
 - Edge Functions publicadas: `generate-plan` (R9 a R11, com `isValidBody` e 429 `rate_limited`), `revenuecat-webhook` (ordem de eventos, R8). Não publicadas: `push` e `revenuecat-webhook` com `timingSafeEqual` (C10), `delete-account` novo.
 - OTAs no canal `preview`: rodadas 1 a 7 e a usada na verificação da Rodada 12 (correções R11 vistas no aparelho). Correções da Rodada 12 sem OTA registrada.
+
+## Próximo ciclo: foco em layout e usabilidade (03/11)
+
+Prioridade desta leva, além da regressão normal:
+- Toda tela do app, em modo claro e escuro, com print e checagem visual (corte, sobreposição, alinhamento, contraste, barra de status e barra de navegação).
+- Fonte do sistema grande (font_scale 1.3) em todas as telas.
+- Estados: lista vazia, lista cheia, textos longos (nome grande), carregamento, erro, sem internet.
+- Treino: em execução e pausado, guiado e livre, resumo com botões visíveis sem rolar.
+- Pendências conhecidas para corrigir: aviso de GPS cortado com treino pausado; Salvar/Concluir do resumo fora da tela; GPS ligado durante "Retomar treino?"; abertura sem internet; deriva do GPS parado; diálogos com tema misturado; corte com fonte 1.3; sessão de força sem como iniciar; "0 min" em treinos curtos.
+- O paywall continua desligado por flag (docs/feature-flags.md).
