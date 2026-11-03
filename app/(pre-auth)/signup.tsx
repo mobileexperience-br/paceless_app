@@ -1,15 +1,7 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  Button,
-  Input,
-  Screen,
-  ScreenHeader,
-  SignInOverlay,
-  SocialButton,
-  Text,
-} from '@/components';
+import { Button, Input, Screen, ScreenHeader, SignInOverlay, SocialButton, Text } from '@/components';
 import { FooterLink } from '@/components/FooterLink';
 import { InlineError } from '@/components/InlineError';
 import type { InputRef } from '@/components/Input';
@@ -79,7 +71,8 @@ export default function SignUpScreen(): ReactElement {
 
         <View style={styles.form}>
           <Input
-            label="Nome completo" error={error !== null}
+            label="Nome completo"
+            error={error !== null}
             autoComplete="name"
             textContentType="name"
             autoCapitalize="words"
@@ -91,7 +84,8 @@ export default function SignUpScreen(): ReactElement {
             onSubmitEditing={() => { emailRef.current?.focus(); }}
           />
           <Input
-            label="E-mail" error={error !== null}
+            label="E-mail"
+            error={error !== null}
             inputRef={emailRef}
             autoCapitalize="none"
             autoComplete="email"
@@ -104,7 +98,8 @@ export default function SignUpScreen(): ReactElement {
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
           <Input
-            label="Senha" error={error !== null}
+            label="Senha"
+            error={error !== null}
             helper="Mínimo de 6 caracteres"
             inputRef={passwordRef}
             autoCapitalize="none"

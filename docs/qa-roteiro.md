@@ -1264,3 +1264,13 @@ Play central (K-01): o código já estava assim (barra Início, Plano, play, Ati
 Login Apple: falha `provider not enabled` é configuração do Supabase (provider Apple desabilitado), fora do código.
 
 Cadastro 429: infraestrutura (rate limit de e-mail do Supabase; SMTP próprio pendente), não bug do app.
+
+## Rodada 11: revisão do review (implementador, fix/device-qa)
+
+| Achado do review | Correção |
+|---|---|
+| `useGeneratePlan`: timeout ou erro no `generate-plan` virava "ok" com o plano antigo, mesmo em regeneração forçada | Antes da chamada, o hook guarda o `userPlanId` do plano ativo. Em timeout ou erro, só há sucesso se existir plano e o id mudou (ou não havia plano antes). Caso contrário, mostra "Sem conexão". Trade-off: a leitura do plano anterior roda antes da chamada e pode somar até 8 s em rede ruim. Se a leitura falhar, não há fallback de sucesso. |
+| `restoreStopwatch`: branch `taskRunning` removido, cronômetro congelado mesmo com a tarefa de GPS ativa | Restaurado. Com a tarefa de GPS rodando, o cronômetro segue do `startedAt` original (`isTrackingTaskRunning`). Sem tarefa, o tempo com o app morto não conta. |
+| `signup.tsx`: `error={...}` na mesma linha de `label` | Um prop por linha. Para manter o arquivo em 200 linhas (limite do lint), o import de `@/components` ficou em uma linha. |
+| `reserveWorkoutOpen` (janela de 5 s): atraso de render ou travamento de JS maior que 5 s devolve um início legítimo para `/` | Sem mudança de código (risco baixo). Registrado aqui como limitação conhecida. Se aparecer no aparelho, trocar por confirmação de montagem da rota. |
+| Deploy pendente de `push` e `revenuecat-webhook` (C10-PUSH-SECRET-COMPARE) | Não bloqueante e fora deste ajuste. Continua pendente. |
