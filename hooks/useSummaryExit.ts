@@ -36,9 +36,7 @@ export function useSummaryExit({
       await discardSession();
     }
     const pendingEffort = unsavedEffort.current;
-    if (activityId !== null && pendingEffort !== null) {
-      void savePerceivedEffort(activityId, pendingEffort).catch(() => undefined);
-    }
+    if (activityId !== null && pendingEffort !== null) await savePerceivedEffort(activityId, pendingEffort);
     router.dismissAll();
     router.replace('/');
     return true;

@@ -145,7 +145,7 @@ Revisão estática dirigida (arquivos em `hooks/`, `lib/`, `app/`):
 
 | ID | Frente | Caso | Severidade | Descrição | Evidência | Status |
 |---|---|---|---|---|---|---|
-| K-01 | A | — | blocker | Play central só abre Atividades | — | aberto (corrigir rodada 1) |
+| K-01 | A | — | blocker | Play central não iniciava corrida (toque na parte elevada caía fora da barra) | — | corrigido r13 (DP-113); validar no aparelho |
 | K-02 | A | A22 | alta (infra) | Apple "provider not enabled" | — | aberto (config Supabase) |
 | K-03 | A | A01 | alta (infra) | Cadastro 429 (rate limit de e-mail) | — | aberto (SMTP próprio) |
 | D-01 | A | todos | blocker (build) | APK preview fecha na inicialização: chave Test Store do RevenueCat (`test_`) embutida no release | logcat FATAL em SimulatedStoreErrorDialogActivity | aberto (build/OTA com chave de produção) |

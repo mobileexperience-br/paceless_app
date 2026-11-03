@@ -40,7 +40,7 @@ const regenerationError = 'Não foi possível atualizar seu plano. Tente novamen
 const connectionError = 'Sem conexão. Verifique sua internet e tente novamente.';
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
 const rateLimitedError = 'Você mudou o plano há pouco. A configuração foi salva; aguarde alguns minutos e tente de novo.';
-const levelNotSupportedError ='Seu plano ainda não está disponível para o seu nível.';
+const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
 const downgradeConfirmError = 'Confirme a redução do plano para continuar.';
 
 const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };

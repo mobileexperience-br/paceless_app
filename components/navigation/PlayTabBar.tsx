@@ -62,25 +62,23 @@ function StartButton(): ReactElement {
   const styles = useThemedStyles(makeStyles);
   const { starting, startWorkout } = useStartWorkout();
   return (
-    <View style={styles.fabSlot}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Iniciar treino"
-        accessibilityState={{ disabled: starting, busy: starting }}
-        disabled={starting}
-        hitSlop={{ bottom: sizes.hitSlop }}
-        onPress={() => {
-          void startWorkout();
-        }}
-        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
-      >
-        {starting ? (
-          <ActivityIndicator size="small" color={colors.onPrimary} />
-        ) : (
-          <Play size={sizes.iconXl} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
-        )}
-      </Pressable>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Iniciar treino"
+      accessibilityState={{ disabled: starting, busy: starting }}
+      disabled={starting}
+      hitSlop={{ bottom: sizes.hitSlop }}
+      onPress={() => {
+        void startWorkout();
+      }}
+      style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+    >
+      {starting ? (
+        <ActivityIndicator size="small" color={colors.onPrimary} />
+      ) : (
+        <Play size={sizes.iconXl} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
+      )}
+    </Pressable>
   );
 }
 
@@ -88,23 +86,33 @@ export function PlayTabBar(props: TabBarProps): ReactElement {
   const styles = useThemedStyles(makeStyles);
   const bottomInset = Math.max(props.insets.bottom, spacing.sm);
   const contentHeight = Math.max(layout.tabBarHeight, sizes.fab + sizes.fabLift);
+  const barHeight = contentHeight + bottomInset;
 
   return (
-    <View style={[styles.bar, { height: contentHeight + bottomInset, paddingBottom: bottomInset }]}>
-      {LEFT_ROUTES.map((name) => (
-        <TabItem key={name} props={props} name={name} />
-      ))}
+    <View style={[styles.container, { height: barHeight + sizes.fabLift }]}>
+      <View style={[styles.row, { top: sizes.fabLift, height: barHeight, paddingBottom: bottomInset }]}>
+        {LEFT_ROUTES.map((name) => (
+          <TabItem key={name} props={props} name={name} />
+        ))}
+        <View style={styles.fabSlot} />
+        {RIGHT_ROUTES.map((name) => (
+          <TabItem key={name} props={props} name={name} />
+        ))}
+      </View>
       <StartButton />
-      {RIGHT_ROUTES.map((name) => (
-        <TabItem key={name} props={props} name={name} />
-      ))}
     </View>
   );
 }
 
 const makeStyles = createStyles((colors) =>
   StyleSheet.create({
-    bar: {
+    container: {
+      position: 'relative',
+    },
+    row: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
       flexDirection: 'row',
       backgroundColor: colors.surface,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -122,13 +130,14 @@ const makeStyles = createStyles((colors) =>
     },
     fabSlot: {
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'flex-start',
     },
     fab: {
+      position: 'absolute',
+      top: 0,
+      left: '50%',
+      marginLeft: -sizes.fab / 2,
       width: sizes.fab,
       height: sizes.fab,
-      marginTop: -sizes.fabLift,
       borderRadius: radius.full,
       backgroundColor: colors.primary,
       alignItems: 'center',
