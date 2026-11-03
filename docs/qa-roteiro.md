@@ -1489,3 +1489,24 @@ K-01 confirmado no aparelho: o play central inicia a corrida de qualquer aba e a
 - B-AUTH-LOGS e F-13 (K-03: o Auth recusa `.test` e `@paceless.app` no cadastro).
 - B-DUP-ACTIVITY-NO-ID (o cliente sempre manda id; aceitável).
 - K-02 (Apple, configuração).
+
+## Noite, rodada 1 — Frente B (backend, remoto, 03/11)
+
+Tudo em transação com rollback, exceto chamadas HTTP. Contas usadas: qa+r8c, qa+r11b, qa+r12b, qa+r6b (removida no teste de `delete-account`). qa1 a qa4 foram resetadas em paralelo pela frente A durante a rodada, por isso não foram usadas.
+
+Confirmados corrigidos (regressão ok): NB1-REPEAT-INFINITY (`infinity`/`-infinity`/data fora da janela dão `invalid_today` em status, progresso, avançar e repetir); NB1-UNBOUNDED-ROUTE-SPLITS (route <= 20000, splits <= 1000, ambos `NOT VALID`); plausibilidade de atividade (fim futuro, início < 2000, duração fora da janela, pace impossível, FC 999, FC média > máxima, tipo inválido); nome longo, `training_days` repetido, timezone inválido/longo (`notification_settings`), `register_push_token` (plataforma, token, device_id); escrita direta em user_plan_workouts, user_plans, subscriptions, user_achievements, plans: negada; push_tokens com user_id alheio: RLS. `transition_plan_session`: válidas, inválidas, repetição idempotente, sessão alheia `session_not_found`, futura `session_not_current`. Avançar/repetir semana aberta recusa; repetir semana fechada zera tentativa; plano gratuito `locked` na semana 2. `generate-plan`: 401 sem token e com anon key, 405, 204, 400 corpo/data inválidos, 422 `profile_incomplete`, 422 `level_not_supported` (intermediário/avançado), `unchanged` na 2ª chamada, 429 `rate_limited` com `force` em menos de 60 s; as 8 combinações meta x nível elegíveis geram plano (200). `delete-account`: 401 sem token e com anon key, 405, remoção real com cascata completa (auth.users, profiles, user_plans, plans, avatar, sessions), 2ª chamada com o mesmo token 401, login depois 400.
+
+Novos / ainda abertos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| B13-NO-PER-USER-ACTIVITY-QUOTA | minor | Sem teto de atividades por usuário: 3000 inserts de uma vez são aceitos (custo/abuso) | `insert into activities(user_id,type,started_at,ended_at,duration_seconds) select auth.uid(),'run',now()-interval '30 day'+make_interval(mins=>g),now()-interval '30 day'+make_interval(mins=>g,secs=>30),30 from generate_series(1,3000) g;` como qa+r8c em rollback: `rows=3000` |
+| B13-GENERATE-PLAN-BODY-UNBOUNDED | minor | `generate-plan` lê e valida corpo de 3 MB sem limite (chega a `profile_incomplete`) | `curl -X POST .../generate-plan -d '{"x":"aaaa...3MB"}'` com JWT de qa+r12b: 422 `profile_incomplete` em vez de 413/400 |
+| B13-REPLACE-PLAN-CARRIES-SHORT-COMPLETION | minor | `replace_generated_plan` copia `completed` + `activity_id` da sessão do mesmo dia do plano anterior sem reaplicar DP-107; atividade de 11 s (legada) conclui a sessão do plano novo e `activities.user_plan_workout_id` segue apontando para a sessão do plano cancelado | qa+r11b: `generate-plan {"force":true}`; sessão bb01f103 `completed` com atividade 6fce04d8 (11 s) |
+| B13-TRANSITION-TZ-HARDCODED | info | `transition_plan_session` usa `America/Sao_Paulo` fixo para "hoje"; usuário em outro fuso (ex.: Lisboa depois das 21h BRT) recebe `session_not_current` para a sessão do dia dele | ler `pg_get_functiondef('public.transition_plan_session'::regproc)` |
+| NB1-CLIENT-WRITABLE-COLUMNS (reconfirmado parcial) | minor | Cliente ainda grava `profiles.onboarding_completed_at` (ex.: voltar a `null`) | `update profiles set onboarding_completed_at=null where id=auth.uid()` retorna 1 linha |
+| R6-PLAN-STARTS-NEXT-WEEK (reconfirmado) | info | Plano gerado numa terça (qa+r8b) começa só na segunda seguinte (`current_week_started_on=2026-11-09`) | `select ... from user_plans` de qa+r8b |
+| B-03 (reconfirmado) | major (deploy) | `push` e `revenuecat-webhook` respondem 500 "Function is not configured" | `curl -X POST .../functions/v1/push` com anon key |
+| B-INFRA-ADVISORS (reconfirmado) | info | Leaked password protection off; 6 RPCs SECURITY DEFINER executáveis por `authenticated` (intencional); `device_credentials` com RLS sem política; 5 índices sem uso | `get_advisors` |
+
+Logs (postgres e edge) sem erro 5xx nem ERROR/FATAL desde 21:50Z. Não coberto: concorrência real de transações simultâneas, upload de avatar real, push, RevenueCat.
