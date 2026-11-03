@@ -100,7 +100,7 @@ export function SlideToFinish({ disabled, onFinish }: SlideToFinishProps): React
       style={[styles.track, disabled && styles.disabled]}
       accessible
       accessibilityRole="button"
-      accessibilityLabel="Deslize para finalizar"
+      accessibilityLabel="Finalizar treino"
       accessibilityState={{ disabled }}
       accessibilityActions={[{ name: 'activate', label: 'Finalizar treino' }]}
       onAccessibilityAction={(event) => {

@@ -52,7 +52,7 @@ export default function ActivitiesScreen(): ReactElement {
 
   const header = (
     <HistoryHeader
-      weekStats={stats}
+      weekStats={error === null ? stats : null}
       total={error === null ? (summary?.total ?? null) : null}
       showError={error !== null && activities.length > 0}
     />

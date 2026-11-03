@@ -5,6 +5,7 @@ import { isRecord } from '@/lib/activities';
 import { errorCodeOf } from '@/lib/functionErrorCode';
 import { localToday } from '@/lib/planDates';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 
 export type GenerateCode = 'ok' | 'level_not_supported' | 'profile_incomplete' | 'rate_limited' | 'failed';
 
@@ -26,6 +27,7 @@ export interface UseGeneratePlan {
 }
 
 const regenerationError = 'Não foi possível atualizar seu plano. Tente novamente.';
+const connectionError = 'Sem conexão. Verifique sua internet e tente novamente.';
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
 const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
 
@@ -61,9 +63,11 @@ export function useGeneratePlan(): UseGeneratePlan {
     if (!supabase) return failedResult;
     setGenerating(true);
     try {
-      const response = await supabase.functions.invoke('generate-plan', {
-        body: { startDate: localToday(), force },
-      });
+      const response = await withTimeout(
+        supabase.functions.invoke('generate-plan', {
+          body: { startDate: localToday(), force },
+        }),
+      );
       if (!response.error) {
         const body: unknown = response.data;
         const summary = generatedSummary(body);
@@ -74,7 +78,7 @@ export function useGeneratePlan(): UseGeneratePlan {
       }
       return resultFor(await errorCodeOf(response.error));
     } catch {
-      return failedResult;
+      return { error: connectionError, code: 'failed', summary: null };
     } finally {
       setGenerating(false);
     }

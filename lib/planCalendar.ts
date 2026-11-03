@@ -47,6 +47,13 @@ export function mondayOf(date: string): string {
   return addDays(date, -isoWeekday);
 }
 
+export function firstSessionDate(today: string, trainingDays: readonly number[]): string | null {
+  const firstDay = Math.min(...trainingDays);
+  if (!Number.isFinite(firstDay)) return null;
+  const thisWeek = addDays(mondayOf(today), firstDay - 1);
+  return thisWeek < today ? addDays(thisWeek, 7) : thisWeek;
+}
+
 export function weekdayName(date: string): string {
   const isoWeekday = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
   return weekdayNames[isoWeekday] ?? '';

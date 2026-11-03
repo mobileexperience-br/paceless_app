@@ -52,7 +52,7 @@ export function advanceSplits(
 export function withPartialSplit(
   progress: SplitProgress,
   distanceMeters: number,
-  movingMs: number,
+  elapsedMs: number,
   splitMeters: number,
 ): Split[] {
   const partialMeters = distanceMeters - progress.splits.length * splitMeters;
@@ -62,7 +62,7 @@ export function withPartialSplit(
     {
       index: progress.splits.length + 1,
       meters: Math.round(partialMeters),
-      seconds: Math.round((movingMs - progress.splitStartMs) / MS_PER_SECOND),
+      seconds: Math.round((elapsedMs - progress.splitStartMs) / MS_PER_SECOND),
     },
   ];
 }

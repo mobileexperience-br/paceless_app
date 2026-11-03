@@ -11,7 +11,17 @@ import { WeekStatusCard } from '@/components/plan/WeekStatusCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { localToday } from '@/lib/planDates';
-import { currentWeekNumber, findWeek, isPlanLocked, nextSession } from '@/lib/planProgress';
+import {
+  currentWeekNumber,
+  currentWeekRunCounts,
+  findWeek,
+  hasNextWeek,
+  isPlanLocked,
+  nextSession,
+  planStartsOn,
+} from '@/lib/planProgress';
+import { withRunCounts } from '@/lib/planWeekStatusParser';
+import { useDialog } from '@/hooks/useDialog';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -21,10 +31,21 @@ export default function PlanScreen(): ReactElement {
   const router = useRouter();
   const { plan, loading, error, reload } = useActivePlan();
   const week = usePlanWeekStatus();
+  const { confirm } = useDialog();
   const today = localToday();
 
   const afterWeekAction = (action: () => Promise<void>): void => {
     void action().then(() => reload());
+  };
+
+  const confirmRepeat = async (weekNumber: number): Promise<void> => {
+    const repeat = await confirm({
+      title: `Repetir a semana ${String(weekNumber)}?`,
+      message: 'Você vai refazer esta semana do começo. O histórico de treinos continua salvo.',
+      confirmLabel: 'Repetir semana',
+      cancelLabel: 'Cancelar',
+    });
+    if (repeat) afterWeekAction(week.repeat);
   };
 
   if (plan === null) {
@@ -44,9 +65,10 @@ export default function PlanScreen(): ReactElement {
   const currentWeek = findWeek(plan, weekNumber);
   const next = nextSession(plan, today);
   const isToday = next?.date === today;
+  const startsOn = planStartsOn(plan, today);
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenTitle title="Plano" />
       <View style={styles.body}>
         <PlanHero
@@ -56,18 +78,20 @@ export default function PlanScreen(): ReactElement {
           weekTitle={currentWeek?.title ?? ''}
           done={currentWeek?.done ?? 0}
           total={currentWeek?.total ?? 0}
+          startsOn={startsOn}
+          attempt={week.status?.currentAttempt ?? 1}
         />
 
-        {week.status !== null ? (
+        {week.status !== null && startsOn === null ? (
           <WeekStatusCard
-            status={week.status}
+            status={withRunCounts(week.status, currentWeekRunCounts(plan))}
             busy={week.busy}
             error={week.error}
             onAdvance={() => {
               afterWeekAction(week.advance);
             }}
             onRepeat={() => {
-              afterWeekAction(week.repeat);
+              void confirmRepeat(weekNumber);
             }}
             onUnlock={() => {
               router.push('/plan-paywall');
@@ -75,7 +99,12 @@ export default function PlanScreen(): ReactElement {
           />
         ) : null}
 
-        <NextSessionCard session={next} isToday={isToday} locked={isPlanLocked(plan)} />
+        <NextSessionCard
+          session={next}
+          isToday={isToday}
+          locked={isPlanLocked(plan) && !hasNextWeek(plan)}
+          advance={hasNextWeek(plan)}
+        />
 
         <Text variant="title3" style={styles.sectionTitle}>
           Semanas

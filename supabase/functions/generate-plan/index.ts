@@ -5,6 +5,8 @@ import { dayMs, isValidDate, parseDate, todayInSaoPaulo } from '../_shared/plan/
 import { forceCooldownActive } from '../_shared/plan/cooldown.ts';
 import { fieldsOf, parseActivePlan, parseProfile, type ActivePlan, type ProfileSettings } from '../_shared/plan/rows.ts';
 import { eligibleLevels, type EligibleLevel, type GeneratedPlan, type Tier } from '../_shared/plan/types.ts';
+import { INVALID_BODY, readBody } from '../_shared/plan/body.ts';
+import { isTierOnlyDowngrade } from '../_shared/plan/downgrade.ts';
 
 const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -44,10 +46,6 @@ function unwrap<T>(result: { data: T | null; error: unknown }): T | null {
 function isWithinReach(startDate: string): boolean {
   if (!isValidDate(startDate)) return false;
   return Math.abs(parseDate(startDate) - parseDate(todayInSaoPaulo())) <= dayMs;
-}
-
-async function readBody(request: Request): Promise<unknown> {
-  return request.json().catch(() => null);
 }
 
 function startDateFrom(body: unknown): string | null {
@@ -125,6 +123,9 @@ async function handle(request: Request): Promise<Response> {
   }
 
   const body = await readBody(request);
+  if (body === INVALID_BODY) {
+    return respond(400, { error: 'invalid_body' });
+  }
   const startDate = startDateFrom(body);
   if (startDate === null) {
     return respond(400, { error: 'invalid_start_date' });
@@ -153,6 +154,10 @@ async function handle(request: Request): Promise<Response> {
   const plan = buildPlan({ ...profile, level, tier, startDate: planStart });
   const weeks = plan.weeks.length;
   const fullWeeks = plan.full_weeks;
+
+  if (!force && isTierOnlyDowngrade({ active, profile, level, tier, startDate: planStart })) {
+    return respond(409, { error: 'downgrade_requires_confirmation', userPlanId: active?.id });
+  }
 
   if (active && active.settingsHash === plan.settings_hash && !force) {
     return unchangedResponse(active.id, tier, weeks, fullWeeks);

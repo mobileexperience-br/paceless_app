@@ -4,10 +4,14 @@ import { useGeneratePlan } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { draftFromProfile, draftsDiffer, emptyPlanDraft, isPlanDraftComplete, type PlanDraft } from '@/lib/planDraft';
+import { localToday } from '@/lib/planDates';
+import { firstSessionDate } from '@/lib/planCalendar';
+import { planStartsOn } from '@/lib/planProgress';
 import { comboGroup, trainingDaysFor, type TrainingDayComboId } from '@/lib/trainingDayCombos';
 import { offerReminderPermission, syncReminders } from '@/lib/notificationSettings';
 import { registerPushToken } from '@/lib/pushTokens';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import type { ProfileRow } from '@/types/database';
 import type { OnboardingAnswers } from '@/types/onboarding';
 
@@ -20,6 +24,8 @@ export interface UsePlanSettings {
   regenerating: boolean;
   needsRegeneration: boolean;
   missingPlan: boolean;
+  restartsPlan: boolean;
+  nextStart: string | null;
   error: string | null;
   setGoal: (value: OnboardingAnswers['goal']) => void;
   setLevel: (value: OnboardingAnswers['level']) => void;
@@ -46,7 +52,9 @@ export function usePlanSettings(): UsePlanSettings {
   const [needsRegeneration, setNeedsRegeneration] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const missingPlan = !planLoading && plan === null;
-  const canRegenerate = needsRegeneration || missingPlan;
+  const today = localToday();
+  const restartsPlan = plan !== null && planStartsOn(plan, today) === null;
+  const nextStart = draft?.trainingDays ? firstSessionDate(today, trainingDaysFor(draft.trainingDays)) : null;
 
   if (!profileLoading && source?.profile !== profile) {
     const next = draftFromProfile(profile);
@@ -94,7 +102,7 @@ export function usePlanSettings(): UsePlanSettings {
 
   const save = useCallback(async (): Promise<SaveOutcome> => {
     const days = draft?.trainingDays ?? null;
-    if (!draft || days === null || !complete || (!dirty && !canRegenerate)) return 'failed';
+    if (!draft || days === null || !complete) return 'failed';
     if (!supabase || !userId) {
       setError('Serviço não configurado.');
       return 'failed';
@@ -104,17 +112,19 @@ export function usePlanSettings(): UsePlanSettings {
     setError(null);
     let saved = false;
     try {
-      const result = await supabase
-        .from('profiles')
-        .update({
-          goal: draft.goal,
-          level: draft.level,
-          days_per_week: draft.daysPerWeek,
-          training_days: [...trainingDaysFor(days)],
-          strength: draft.strength,
-        })
-        .eq('id', userId)
-        .select('id');
+      const result = await withTimeout(
+        supabase
+          .from('profiles')
+          .update({
+            goal: draft.goal,
+            level: draft.level,
+            days_per_week: draft.daysPerWeek,
+            training_days: [...trainingDaysFor(days)],
+            strength: draft.strength,
+          })
+          .eq('id', userId)
+          .select('id'),
+      );
       const rows: unknown = result.data;
       saved = !result.error && Array.isArray(rows) && rows.length > 0;
     } catch {
@@ -133,7 +143,7 @@ export function usePlanSettings(): UsePlanSettings {
       await syncReminders(userId, trainingDaysFor(days));
     }
     return regenerate();
-  }, [draft, complete, dirty, canRegenerate, userId, refresh, regenerate]);
+  }, [draft, complete, dirty, userId, refresh, regenerate]);
 
   return {
     loading: profileLoading || draft === null,
@@ -144,6 +154,8 @@ export function usePlanSettings(): UsePlanSettings {
     regenerating,
     needsRegeneration,
     missingPlan,
+    restartsPlan,
+    nextStart,
     error,
     setGoal,
     setLevel,

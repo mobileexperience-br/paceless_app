@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
+import { paywallEnabled } from '@/lib/featureFlags';
 import { ensurePurchases } from '@/lib/purchases';
 
 export type PlanId = 'annual' | 'monthly';
@@ -20,7 +21,7 @@ interface UseOfferings {
 }
 
 function initialStatus(): OfferingsStatus {
-  return ensurePurchases() ? 'loading' : 'unavailable';
+  return paywallEnabled && ensurePurchases() ? 'loading' : 'unavailable';
 }
 
 export function useOfferings(): UseOfferings {
@@ -29,7 +30,7 @@ export function useOfferings(): UseOfferings {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!ensurePurchases()) {
+    if (!paywallEnabled || !ensurePurchases()) {
       return;
     }
     let active = true;

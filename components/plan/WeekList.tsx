@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { CalendarDays, CircleCheck, Lock } from 'lucide-react-native';
 import { Card, ListRow } from '@/components';
 import { PremiumLockCard } from '@/components/plan/PremiumLockCard';
+import { addDays, formatDayCaption } from '@/lib/planCalendar';
+import { weekStartDate } from '@/lib/planProgress';
 import { createStyles, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import type { ActivePlan } from '@/types/training';
@@ -13,6 +15,11 @@ interface WeekListProps {
 }
 
 const lockedSubtitle = 'Disponível no Premium';
+
+function weekRangeLabel(plan: ActivePlan, week: ActivePlan['weeks'][number]): string {
+  const start = weekStartDate(plan, week);
+  return `${formatDayCaption(start)} – ${formatDayCaption(addDays(start, 6))}`;
+}
 
 export function WeekList({ plan }: WeekListProps): ReactElement {
   const { colors } = useTheme();
@@ -41,7 +48,7 @@ export function WeekList({ plan }: WeekListProps): ReactElement {
             <ListRow
               key={week.weekNumber}
               title={`Semana ${String(week.weekNumber)}`}
-              subtitle={week.title}
+              subtitle={weekRangeLabel(plan, week)}
               value={`${String(week.done)}/${String(week.total)}`}
               leading={
                 complete ? (

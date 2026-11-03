@@ -43,6 +43,8 @@ interface DialogRequest {
 
 export const DialogContext = createContext<DialogContextValue | null>(null);
 
+const HIDE_SETTLE_MS = 350;
+
 export function DialogProvider({ children }: { children: ReactNode }): ReactElement {
   const queue = useRef<DialogRequest[]>([]);
   const active = useRef<DialogRequest | null>(null);
@@ -73,8 +75,10 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
       if (!closing || active.current !== closing) {
         return;
       }
-      closing.resolve(result);
       showNext();
+      setTimeout(() => {
+        closing.resolve(result);
+      }, HIDE_SETTLE_MS);
     },
     [showNext],
   );

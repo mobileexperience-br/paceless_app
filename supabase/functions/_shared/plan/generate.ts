@@ -46,7 +46,7 @@ export function buildPlan(input: BuildPlanInput): GeneratedPlan {
   const weekCount = input.tier === 'free' ? FREE_WEEKS : PLAN_WEEKS;
   const weeks = Array.from({ length: weekCount }, (_, index) => buildWeek(schedule, index + 1));
   return {
-    name: planName(input.tier),
+    name: planName(input.goal),
     description: planDescription,
     goal: input.goal,
     level: input.level,

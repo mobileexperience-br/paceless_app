@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -27,7 +27,7 @@ import { useWorkoutPresence } from '@/hooks/useWorkoutPresence';
 import { useWorkoutHeartRate } from '@/hooks/useWorkoutHeartRate';
 import { formatElapsed, useStopwatch } from '@/hooks/useStopwatch';
 import { usePreferences } from '@/hooks/usePreferences';
-import { usePlanBlocks, usePlanSessionTitle } from '@/hooks/usePlanBlocks';
+import { useSessionGuide } from '@/hooks/usePlanBlocks';
 import { useResumableWorkout } from '@/hooks/useResumableWorkout';
 import { useWallClock } from '@/hooks/useWallClock';
 import { useSession } from '@/hooks/useSession';
@@ -52,15 +52,14 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const [sessionKey] = useState<string>(() => String(resumed?.session.startedAt ?? Date.now()));
   const insets = useSafeAreaInsets();
   const { state, elapsedMs, formatted, running, start, pause, resume } = useStopwatch(resumed?.stopwatch);
-  const [locked, setLocked] = useState<boolean>(false);
+  const [locked, setLocked] = useState<boolean>(resumed?.session.locked ?? false);
   const [menuView, setMenuView] = useState<'closed' | 'menu' | 'types'>('closed');
   const [type, setType] = useState<WorkoutType>(resumed?.session.type ?? 'run');
   const startedAtRef = useRef<Date>(resumed ? new Date(resumed.session.startedAt) : new Date());
   const [userPlanWorkoutId] = useState<string | null>(() => resumed?.session.userPlanWorkoutId ?? planSessionId);
   const [activityId] = useState<string>(() => resumed?.session.activityId ?? randomUUID());
   const [wallStartMs] = useState<number>(() => resumed?.session.startedAt ?? Date.now());
-  const blocks = usePlanBlocks(userPlanWorkoutId);
-  const sessionTitle = usePlanSessionTitle(userPlanWorkoutId);
+  const { guide, blocks, title: sessionTitle } = useSessionGuide(userPlanWorkoutId, resumed?.session.guide ?? null);
   const totalMs = useWallClock(wallStartMs);
   const elapsedSeconds = Math.floor(elapsedMs / MS_PER_SECOND);
   const tracker = useRunTracker({
@@ -69,14 +68,15 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     splitMeters: splitMetersFor(distanceUnit),
     restored: resumed?.session.track ?? null,
   });
-  const { clear } = useActiveSessionSync({
+  const { close: closeSync, clear } = useActiveSessionSync({
     startedAtRef,
     userId,
     activityId,
     type,
     userPlanWorkoutId,
-    stopwatch: state,
+    stopwatch: state, locked,
     track: tracker.track,
+    guide,
   });
   const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey });
   const { finishing, finished, saving, requestFinish } = useWorkoutFinish({
@@ -88,8 +88,10 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     tracker,
     distanceUnit,
     pause,
-    clearSession: clear,
+    clearSession: clear, closeSync,
     heartRate,
+    running,
+    resume,
   });
 
   usePlanSessionReporter(userPlanWorkoutId, running);
@@ -111,50 +113,49 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     else router.replace('/');
   };
 
-  useHardwareBack((): void => {
-    if (!locked) confirmDiscard(leave);
-  }, !finishing && !finished);
+  const finishLocked = finishing || finished;
 
-  const togglePause = (): void => {
-    if (running) pause();
-    else resume();
+  const discardIfIdle = (): void => {
+    if (!finishLocked) confirmDiscard(leave);
   };
+
+  useHardwareBack((): void => { if (!locked) discardIfIdle(); });
 
   return (
     <View style={styles.root}>
       <FocusedSystemBars scheme="dark" />
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe} importantForAccessibility={menuView === 'closed' ? 'auto' : 'no-hide-descendants'}>
         <WorkoutTopBar
-          disabled={locked}
-          onBack={() => {
-            confirmDiscard(leave);
-          }}
+          disabled={locked || finishLocked}
+          onBack={discardIfIdle}
           onMore={() => {
             setMenuView('menu');
           }}
         />
 
-        <WorkoutHeading
-          type={type}
-          formatted={formatted}
-          totalFormatted={formatElapsed(totalMs)}
-          paused={!running}
-          typeDisabled={locked}
-          sessionTitle={sessionTitle}
-          onPressType={() => {
-            setMenuView('types');
-          }}
-        />
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <WorkoutHeading
+            type={type}
+            formatted={formatted}
+            totalFormatted={formatElapsed(totalMs)}
+            paused={!running}
+            typeDisabled={locked || userPlanWorkoutId !== null}
+            sessionTitle={sessionTitle}
+            onPressType={() => {
+              setMenuView('types');
+            }}
+          />
 
-        <BlockGuide blocks={blocks} activeSeconds={elapsedSeconds} paused={!running} />
+          <BlockGuide blocks={blocks} activeSeconds={elapsedSeconds} paused={!running} />
 
-        <WorkoutStatsBlock tracker={tracker} distanceUnit={distanceUnit} heartRate={heartRate} />
+          <WorkoutStatsBlock tracker={tracker} distanceUnit={distanceUnit} heartRate={heartRate} />
+        </ScrollView>
 
         <View style={styles.controls}>
           <WorkoutControls
             paused={!running}
             locked={locked}
-            onTogglePause={togglePause}
+            onTogglePause={running ? pause : resume}
             onStop={requestFinish}
             onToggleLock={() => {
               setLocked((prev) => !prev);
@@ -177,13 +178,12 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
         view={menuView === 'types' ? 'types' : 'menu'}
         onViewChange={setMenuView}
         type={type}
+        typeDisabled={locked || userPlanWorkoutId !== null}
         onClose={() => {
           setMenuView('closed');
         }}
         onSelectType={setType}
-        onDiscard={() => {
-          confirmDiscard(leave);
-        }}
+        onDiscard={discardIfIdle}
         onHelp={showGpsHelp}
       />
     </View>

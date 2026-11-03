@@ -7,8 +7,11 @@ import { track } from '@/lib/analytics';
 import { answersFromProfile, pendingStep } from '@/lib/onboardingProgress';
 import { offerReminderPermission, syncReminders } from '@/lib/notificationSettings';
 import { registerPushToken } from '@/lib/pushTokens';
+import { parseProfileRow } from '@/lib/profileRow';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import { onboardingStepKeys, type OnboardingStepKey } from '@/types/onboarding';
+import type { ProfileRow } from '@/types/database';
 
 export type CompletionStatus = 'idle' | 'generating' | 'ready' | 'unavailable' | 'incomplete' | 'failed';
 
@@ -21,6 +24,16 @@ interface UseCompleteOnboarding {
 }
 
 const completionError = 'Não foi possível concluir. Tente novamente.';
+
+async function readFreshProfile(userId: string): Promise<ProfileRow | null> {
+  if (!supabase) return null;
+  try {
+    const result = await withTimeout(supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+    return result.error ? null : parseProfileRow(result.data);
+  } catch {
+    return null;
+  }
+}
 
 export function useCompleteOnboarding(): UseCompleteOnboarding {
   const { user } = useSession();
@@ -36,11 +49,13 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
   const markCompleted = useCallback(async (): Promise<boolean> => {
     if (!supabase || userId === null) return false;
     try {
-      const result = await supabase
-        .from('profiles')
-        .update({ onboarding_completed_at: new Date().toISOString() })
-        .eq('id', userId)
-        .select('id');
+      const result = await withTimeout(
+        supabase
+          .from('profiles')
+          .update({ onboarding_completed_at: new Date().toISOString() })
+          .eq('id', userId)
+          .select('id'),
+      );
       const rows: unknown = result.data;
       return !result.error && Array.isArray(rows) && rows.length > 0;
     } catch {
@@ -79,16 +94,17 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
       setError(completionError);
       return;
     }
-    if (profile?.goal && profile.level && profile.days_per_week) {
-      track('onboarding_completed', { goal: profile.goal, level: profile.level, days_count: profile.training_days.length });
-    }
     await refresh();
+    const current = (userId === null ? null : await readFreshProfile(userId)) ?? profile;
+    if (current?.goal && current.level && current.days_per_week) {
+      track('onboarding_completed', { goal: current.goal, level: current.level, days_count: current.training_days.length });
+    }
     if (target === 'ready') {
       await reload();
-      await remindIfReady(profile?.training_days ?? []);
+      await remindIfReady(current?.training_days ?? []);
     }
     setStatus(target);
-  }, [generate, markCompleted, profile, refresh, reload, remindIfReady]);
+  }, [generate, markCompleted, profile, refresh, reload, remindIfReady, userId]);
 
   return { status, error, summary, missingStep, run };
 }

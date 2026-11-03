@@ -1,9 +1,24 @@
-let openWorkouts = 0;
+import { setResuming } from '@/lib/resumePrompt';
 
-export function setWorkoutOpen(open: boolean): void {
-  openWorkouts = Math.max(0, openWorkouts + (open ? 1 : -1));
+const OPENING_WINDOW_MS = 5000;
+
+let mountedWorkouts = 0;
+let openingUntil = 0;
+
+export function reserveWorkoutOpen(now: number = Date.now()): void {
+  openingUntil = now + OPENING_WINDOW_MS;
 }
 
-export function isWorkoutOpen(): boolean {
-  return openWorkouts > 0;
+export function setWorkoutOpen(open: boolean): void {
+  mountedWorkouts = Math.max(0, mountedWorkouts + (open ? 1 : -1));
+  openingUntil = 0;
+  if (open) setResuming(false);
+}
+
+export function isWorkoutMounted(): boolean {
+  return mountedWorkouts > 0;
+}
+
+export function isWorkoutOpen(now: number = Date.now()): boolean {
+  return mountedWorkouts > 0 || now < openingUntil;
 }

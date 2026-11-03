@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
-import { clearPendingActivityData } from '@/lib/pendingActivityData';
+import { clearLocalUserData } from '@/lib/pendingActivityData';
 import { cancelReminders } from '@/lib/platform/reminders';
-import { clearHeartRateLocalData } from '@/lib/strapDevice';
 import { supabase } from '@/lib/supabase';
 
 interface DeleteAccountResult {
@@ -13,26 +12,36 @@ interface UseDeleteAccount {
   deleteAccount: () => Promise<DeleteAccountResult>;
 }
 
+const deleteError = 'Não foi possível excluir a conta. Tente novamente.';
+
 export function useDeleteAccount(): UseDeleteAccount {
   const [deleting, setDeleting] = useState(false);
+
+  const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<boolean> => {
+    try {
+      const response = await client.functions.invoke('delete-account');
+      return response.error === null;
+    } catch {
+      return false;
+    }
+  }, []);
 
   const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
     if (!supabase) {
       return { error: 'Serviço de conta não configurado.' };
     }
     setDeleting(true);
-    const response = await supabase.functions.invoke('delete-account');
-    if (response.error) {
+    try {
+      const deleted = await requestDeletion(supabase);
+      if (!deleted) return { error: deleteError };
+      await cancelReminders();
+      await clearLocalUserData();
+      await supabase.auth.signOut({ scope: 'local' });
+      return { error: null };
+    } finally {
       setDeleting(false);
-      return { error: 'Não foi possível excluir a conta. Tente novamente.' };
     }
-    await cancelReminders();
-    await clearHeartRateLocalData();
-    await clearPendingActivityData();
-    await supabase.auth.signOut({ scope: 'local' });
-    setDeleting(false);
-    return { error: null };
-  }, []);
+  }, [requestDeletion]);
 
   return { deleting, deleteAccount };
 }

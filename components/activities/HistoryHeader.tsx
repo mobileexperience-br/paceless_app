@@ -15,7 +15,7 @@ import { usePreferences } from '@/hooks/usePreferences';
 import type { ProgressTotals } from '@/types/progress';
 
 interface HistoryHeaderProps {
-  weekStats: Stat[];
+  weekStats: Stat[] | null;
   total: ProgressTotals | null;
   showError: boolean;
 }
@@ -37,10 +37,14 @@ export function HistoryHeader({ weekStats, total, showError }: HistoryHeaderProp
 
   return (
     <View style={styles.header}>
-      <Text variant="captionStrong">Esta semana</Text>
-      <Card>
-        <StatRow stats={weekStats} />
-      </Card>
+      {weekStats ? (
+        <>
+          <Text variant="captionStrong">Esta semana</Text>
+          <Card>
+            <StatRow stats={weekStats} />
+          </Card>
+        </>
+      ) : null}
 
       {total ? (
         <>

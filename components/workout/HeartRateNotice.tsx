@@ -70,6 +70,7 @@ const styles = StyleSheet.create({
   metric: {
     marginTop: spacing.lg,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,

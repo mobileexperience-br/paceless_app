@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/hooks/useSession';
 import { avatarPublicUrl } from '@/lib/avatar';
 import { parseProfileRow } from '@/lib/profileRow';
+import { readProfileCache, storeProfileCache } from '@/lib/profileCache';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import type { ProfileRow } from '@/types/database';
 
 interface Profile {
@@ -18,6 +20,7 @@ interface Profile {
 interface LoadedRow {
   row: ProfileRow | null;
   failed: boolean;
+  fromCache: boolean;
 }
 
 interface Loaded extends LoadedRow {
@@ -32,15 +35,34 @@ function nonEmpty(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
-async function fetchProfile(userId: string): Promise<LoadedRow> {
-  if (!supabase) return { row: null, failed: true };
+async function cachedOrFailed(userId: string): Promise<LoadedRow> {
+  const cached = await readProfileCache(userId);
+  return cached ? { row: cached, failed: false, fromCache: true } : { row: null, failed: true, fromCache: false };
+}
+
+const RETRY_AFTER_LOGIN_MS = 800;
+const UNAUTHORIZED = 401;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function fetchProfile(userId: string, canRetry = true): Promise<LoadedRow> {
+  if (!supabase) return await cachedOrFailed(userId);
   try {
-    const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-    if (result.error) return { row: null, failed: true };
-    const raw: unknown = result.data;
-    return { row: parseProfileRow(raw), failed: false };
+    const result = await withTimeout(supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+    if (result.error && result.status === UNAUTHORIZED && canRetry) {
+      await wait(RETRY_AFTER_LOGIN_MS);
+      return await fetchProfile(userId, false);
+    }
+    if (result.error) return await cachedOrFailed(userId);
+    const row = parseProfileRow(result.data);
+    if (row) void storeProfileCache(userId, row);
+    return { row, failed: false, fromCache: false };
   } catch {
-    return { row: null, failed: true };
+    return await cachedOrFailed(userId);
   }
 }
 
@@ -74,7 +96,7 @@ export function useProfile(): Profile {
   const refresh = useCallback(async (): Promise<void> => {
     if (!userId) return;
     const loadedRow = await fetchProfile(userId);
-    if (loadedRow.failed) return;
+    if (loadedRow.failed || loadedRow.fromCache) return;
     const next: Loaded = { userId, ...loadedRow };
     if (currentUserId.current !== userId) return;
     listeners.forEach((listener) => {

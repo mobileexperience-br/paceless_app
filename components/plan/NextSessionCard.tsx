@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
 import { formatLongDate } from '@/lib/planCalendar';
+import { localToday } from '@/lib/planDates';
 import { sessionTargetLabel } from '@/lib/planProgress';
 import { createStyles, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -13,13 +14,15 @@ interface NextSessionCardProps {
   session: PlanSession | null;
   isToday: boolean;
   locked: boolean;
+  advance: boolean;
 }
 
-export function NextSessionCard({ session, isToday, locked }: NextSessionCardProps): ReactElement {
+export function NextSessionCard({ session, isToday, locked, advance }: NextSessionCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const heading = isToday ? 'Treino de hoje' : 'Próximo treino';
+  const dateText = session !== null && session.date >= localToday() ? formatLongDate(session.date) : null;
 
   if (!session) {
     return (
@@ -37,11 +40,15 @@ export function NextSessionCard({ session, isToday, locked }: NextSessionCardPro
               <CalendarCheck size={sizes.iconLg} color={colors.onPrimary} strokeWidth={sizes.iconStroke} />
             </IconBadge>
             <View style={styles.texts}>
-              <Text variant="bodyStrong">{locked ? 'Continue no Premium' : 'Plano concluído'}</Text>
+              <Text variant="bodyStrong">
+                {advance ? 'Semana concluída, avance' : locked ? 'Continue no Premium' : 'Plano concluído'}
+              </Text>
               <Text variant="caption" color={colors.textSecondary}>
-                {locked
-                  ? 'Assine para liberar as próximas semanas do plano.'
-                  : 'Gere um novo plano nas configurações.'}
+                {advance
+                  ? 'Avance para a próxima semana do plano.'
+                  : locked
+                    ? 'Assine para liberar as próximas semanas do plano.'
+                    : 'Gere um novo plano nas configurações.'}
               </Text>
             </View>
           </View>
@@ -52,12 +59,12 @@ export function NextSessionCard({ session, isToday, locked }: NextSessionCardPro
 
   const Icon = session.workout.kind === 'strength' ? Dumbbell : Footprints;
   const target = sessionTargetLabel(session.workout);
-  const details = [formatLongDate(session.date), target].filter((part) => part !== null).join(' • ');
+  const details = [dateText, target].filter((part) => part !== null).join(' • ');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${heading}: ${session.workout.title}, ${formatLongDate(session.date)}`}
+      accessibilityLabel={`${heading}: ${session.workout.title}${dateText === null ? '' : `, ${dateText}`}`}
       onPress={() => {
         router.push(`/plan/session/${session.id}`);
       }}

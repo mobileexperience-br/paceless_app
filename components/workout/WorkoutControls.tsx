@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { Pause, Play, Square } from "lucide-react-native";
 import { Text } from "@/components/Text";
@@ -28,19 +28,47 @@ export function WorkoutControls({
   const styles = useThemedStyles(makeStyles);
   const PlayPauseIcon = paused ? Play : Pause;
   const [hold] = useState<Animated.Value>(() => new Animated.Value(0));
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const justUnlockedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    return (): void => {
+      if (holdTimer.current !== null) clearTimeout(holdTimer.current);
+    };
+  }, []);
+
+  const cancelHold = (): void => {
+    if (holdTimer.current !== null) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    hold.stopAnimation();
+    hold.setValue(0);
+  };
 
   const startHold = (): void => {
+    justUnlockedRef.current = false;
     if (!locked) return;
+    cancelHold();
     Animated.timing(hold, {
       toValue: 1,
       duration: UNLOCK_HOLD_MS,
       useNativeDriver: true,
     }).start();
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      justUnlockedRef.current = true;
+      hold.setValue(0);
+      onToggleLock();
+    }, UNLOCK_HOLD_MS);
   };
 
-  const cancelHold = (): void => {
-    hold.stopAnimation();
-    hold.setValue(0);
+  const onLockPress = (): void => {
+    if (justUnlockedRef.current) {
+      justUnlockedRef.current = false;
+      return;
+    }
+    if (!locked) onToggleLock();
   };
 
   const fillOpacity = hold.interpolate({
@@ -51,37 +79,37 @@ export function WorkoutControls({
   return (
     <View>
       <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            locked ? "Desbloquear controles" : "Bloquear controles"
-          }
-          accessibilityHint={
-            locked ? "Segure por um segundo para desbloquear" : undefined
-          }
-          accessibilityState={{ selected: locked }}
-          delayLongPress={UNLOCK_HOLD_MS}
-          onPress={locked ? undefined : onToggleLock}
-          onLongPress={locked ? onToggleLock : undefined}
-          onPressIn={startHold}
-          onPressOut={cancelHold}
-          style={styles.secondary}
-        >
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.holdFill,
-              { backgroundColor: colors.primary, opacity: fillOpacity },
-            ]}
-          />
-          <AnimatedLockIcon
-            locked={locked}
-            size={workout.secondaryIconSize}
-            strokeWidth={1.75}
-            lockedColor={colors.primary}
-            unlockedColor={palettes.dark.ink}
-          />
-        </Pressable>
+        <View style={styles.lockSlot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              locked ? "Desbloquear controles" : "Bloquear controles"
+            }
+            accessibilityHint={
+              locked ? "Segure por um segundo para desbloquear" : undefined
+            }
+            accessibilityState={{ selected: locked }}
+            onPress={onLockPress}
+            onPressIn={startHold}
+            onPressOut={cancelHold}
+            style={styles.secondary}
+          >
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.holdFill,
+                { backgroundColor: colors.primary, opacity: fillOpacity },
+              ]}
+            />
+            <AnimatedLockIcon
+              locked={locked}
+              size={workout.secondaryIconSize}
+              strokeWidth={1.75}
+              lockedColor={colors.primary}
+              unlockedColor={palettes.dark.ink}
+            />
+          </Pressable>
+        </View>
 
         <Pressable
           accessibilityRole="button"
@@ -116,12 +144,7 @@ export function WorkoutControls({
         </Pressable>
       </View>
       {locked ? (
-        <Text
-          variant="caption"
-          center
-          color={palettes.dark.textSecondary}
-          style={styles.hint}
-        >
+        <Text variant="caption" center color={palettes.dark.textSecondary} style={styles.hint}>
           Segure para desbloquear
         </Text>
       ) : null}
@@ -149,8 +172,14 @@ const makeStyles = createStyles((colors) =>
       ...StyleSheet.absoluteFill,
       borderRadius: radius.full,
     },
+    lockSlot: {
+      width: workout.secondaryControlSize,
+      alignItems: "center",
+    },
     hint: {
-      marginTop: spacing.md,
+      marginTop: spacing.sm,
+      width: workout.primaryControlSize,
+      alignSelf: "center",
     },
     primary: {
       width: workout.primaryControlSize,

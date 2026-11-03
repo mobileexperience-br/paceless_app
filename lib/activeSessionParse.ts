@@ -2,8 +2,11 @@ import { randomUUID } from 'expo-crypto';
 import { isRecord, workoutTypes } from '@/lib/activities';
 import type { RoutePoint } from '@/lib/geo';
 import type { Split } from '@/lib/splits';
+import type { PlanStep } from '@/types/training';
 import type { Sample, TrackState } from '@/lib/trackProcessor';
-import type { ActiveSession, StopwatchSnapshot } from '@/lib/activeSession';
+import type { ActiveSession, SessionGuide, StopwatchSnapshot } from '@/lib/activeSession';
+
+const STEP_KINDS: readonly string[] = ['warmup', 'cooldown', 'run', 'walk', 'strength'];
 
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -29,6 +32,23 @@ function isSplit(value: unknown): value is Split {
     isNumber(value['meters']) &&
     isNumber(value['seconds'])
   );
+}
+
+function isPlanStep(value: unknown): value is PlanStep {
+  if (!isRecord(value)) return false;
+  if (value['kind'] === 'repeat') {
+    return isNumber(value['times']) && listOf(value['steps'], isPlanStep) !== null;
+  }
+  const kind = value['kind'];
+  return typeof kind === 'string' && STEP_KINDS.includes(kind) && isNumber(value['durationSec']) && typeof value['label'] === 'string';
+}
+
+function parseGuide(value: unknown): SessionGuide | null {
+  if (!isRecord(value)) return null;
+  const steps = listOf(value['steps'], isPlanStep);
+  if (steps === null) return null;
+  const title = typeof value['title'] === 'string' ? value['title'] : null;
+  return { title, steps };
 }
 
 function listOf<T>(value: unknown, guard: (item: unknown) => item is T): T[] | null {
@@ -63,7 +83,8 @@ function parseTrack(value: unknown, route: RoutePoint[]): TrackState | null {
   ) {
     return null;
   }
-  return { distanceMeters, movingMs, last, jumps, route, samples, splits, splitStartMs, splitMeters };
+  const elapsedMs = isNumber(value['elapsedMs']) ? value['elapsedMs'] : movingMs;
+  return { distanceMeters, movingMs, elapsedMs, last, jumps, route, samples, splits, splitStartMs, splitMeters };
 }
 
 function parseStopwatch(value: unknown): StopwatchSnapshot | null {
@@ -87,5 +108,7 @@ export function parseSession(stored: unknown, route: unknown): ActiveSession | n
   }
   const userPlanWorkoutId = typeof planLink === 'string' ? planLink : null;
   const activityId = typeof storedActivityId === 'string' && storedActivityId !== '' ? storedActivityId : randomUUID();
-  return { userId, activityId, startedAt, type: workoutType, userPlanWorkoutId, updatedAt, stopwatch, track };
+  const locked = stored['locked'] === true;
+  const guide = parseGuide(stored['guide']);
+  return { userId, activityId, startedAt, type: workoutType, userPlanWorkoutId, updatedAt, stopwatch, track, locked, guide };
 }

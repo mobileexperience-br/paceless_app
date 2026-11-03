@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { clearActiveSession, saveActiveSession, type ActiveSession } from '@/lib/activeSession';
 
 const WRITE_INTERVAL_MS = 10000;
+const RUNNING_SNAPSHOT_MS = 5000;
 
 interface ActiveSessionSyncOptions extends Omit<ActiveSession, 'updatedAt' | 'startedAt'> {
   startedAtRef: RefObject<Date>;
 }
 
 interface ActiveSessionSync {
+  close: () => void;
   clear: () => Promise<void>;
 }
 
@@ -30,8 +32,8 @@ export function useActiveSessionSync(snapshot: ActiveSessionSyncOptions): Active
     });
   }, []);
 
-  const { stopwatch, type, track } = snapshot;
-  const shape = `${type}:${String(stopwatch.startedAt !== null)}`;
+  const { stopwatch, type, track, locked } = snapshot;
+  const shape = `${type}:${String(stopwatch.startedAt !== null)}:${String(locked)}`;
 
   useEffect(() => {
     latestRef.current = snapshot;
@@ -47,6 +49,16 @@ export function useActiveSessionSync(snapshot: ActiveSessionSyncOptions): Active
     timerRef.current = setTimeout(write, wait);
   }, [shape, track, write]);
 
+  const running = stopwatch.startedAt !== null;
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(write, RUNNING_SNAPSHOT_MS);
+    return (): void => {
+      clearInterval(id);
+    };
+  }, [running, write]);
+
   useEffect(
     () => (): void => {
       if (timerRef.current !== null) clearTimeout(timerRef.current);
@@ -55,12 +67,16 @@ export function useActiveSessionSync(snapshot: ActiveSessionSyncOptions): Active
     [],
   );
 
-  const clear = useCallback(async (): Promise<void> => {
+  const close = useCallback((): void => {
     closedRef.current = true;
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = null;
-    await clearActiveSession();
   }, []);
 
-  return { clear };
+  const clear = useCallback(async (): Promise<void> => {
+    close();
+    await clearActiveSession();
+  }, [close]);
+
+  return { close, clear };
 }

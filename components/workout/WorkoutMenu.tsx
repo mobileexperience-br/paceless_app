@@ -13,6 +13,7 @@ interface WorkoutMenuProps {
   view: 'menu' | 'types';
   onViewChange: (view: 'menu' | 'types') => void;
   type: WorkoutType;
+  typeDisabled: boolean;
   onClose: () => void;
   onSelectType: (type: WorkoutType) => void;
   onDiscard: () => void;
@@ -49,6 +50,7 @@ export function WorkoutMenu({
   view,
   onViewChange,
   type,
+  typeDisabled,
   onClose,
   onSelectType,
   onDiscard,
@@ -107,14 +109,16 @@ export function WorkoutMenu({
           </>
         ) : (
           <>
-            <MenuRow
-              Icon={Footprints}
-              label="Tipo de atividade"
-              value={activityLabels[type]}
-              onPress={() => {
-                onViewChange('types');
-              }}
-            />
+            {typeDisabled ? null : (
+              <MenuRow
+                Icon={Footprints}
+                label="Tipo de atividade"
+                value={activityLabels[type]}
+                onPress={() => {
+                  onViewChange('types');
+                }}
+              />
+            )}
             <MenuRow
               Icon={CircleHelp}
               label="Ajuda com GPS"

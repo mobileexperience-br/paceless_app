@@ -1,9 +1,12 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
+import { formatLongDate } from '@/lib/planCalendar';
 import { distanceLabel } from '@/lib/units';
 import { spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -14,7 +17,10 @@ import type { PlanWeekStatus } from '@/types/planWeek';
 interface WeekProgressCardProps {
   activities: readonly Activity[];
   status: PlanWeekStatus | null;
+  loading: boolean;
+  startsOn: string | null;
   failed: boolean;
+  onRetry: () => void;
 }
 
 function workoutsLabel(count: number): string {
@@ -33,19 +39,30 @@ function planLines(status: PlanWeekStatus): string {
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }
 
-export function WeekProgressCard({ activities, status, failed }: WeekProgressCardProps): ReactElement {
+export function WeekProgressCard({ activities, status, loading, startsOn, failed, onRetry }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
   const week = summarizeWeek(activities, new Date());
   const { colors } = useTheme();
   const totals = `${formatWeekDistance(week.distanceMeters, unit)} ${distanceLabel(unit)} • ${formatDuration(week.durationSeconds)}`;
-  const hasPlan = status !== null && status.eligible > 0;
+  const hasPlan = status !== null && status.eligible > 0 && startsOn === null;
+  if (loading && !failed) {
+    return (
+      <Card>
+        <Text variant="captionStrong">Progresso da semana</Text>
+        <Text variant="caption" color={colors.textSecondary} style={styles.label}>
+          Carregando a semana...
+        </Text>
+      </Card>
+    );
+  }
   if (failed) {
     return (
       <Card>
         <Text variant="captionStrong">Progresso da semana</Text>
         <Text variant="caption" color={colors.textSecondary} style={styles.label}>
-          Não foi possível carregar a semana. Tente novamente.
+          {OFFLINE_MESSAGE}
         </Text>
+        <Button label="Tentar novamente" variant="text" onPress={onRetry} />
       </Card>
     );
   }
@@ -71,7 +88,7 @@ export function WeekProgressCard({ activities, status, failed }: WeekProgressCar
         </View>
       ) : (
         <Text variant="caption" color={colors.textSecondary} style={styles.label}>
-          {workoutsLabel(week.workouts)}
+          {startsOn !== null ? `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}` : workoutsLabel(week.workouts)}
         </Text>
       )}
       {week.workouts > 0 ? (

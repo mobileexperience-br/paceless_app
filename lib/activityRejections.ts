@@ -5,6 +5,8 @@ export const ACTIVITY_REJECTIONS_KEY = 'paceless:activity-rejections';
 
 export const MAX_ACTIVITY_REJECTIONS = 3;
 
+export const DROPPED_NOTICE_KEY = 'paceless:activity-dropped-notice';
+
 type Rejections = Record<string, number>;
 
 async function readRejections(): Promise<Rejections> {
@@ -54,5 +56,28 @@ export async function clearRejections(): Promise<void> {
     await AsyncStorage.removeItem(ACTIVITY_REJECTIONS_KEY);
   } catch {
     return;
+  }
+}
+
+export async function addDroppedNotice(count: number): Promise<void> {
+  try {
+    const stored = await AsyncStorage.getItem(DROPPED_NOTICE_KEY);
+    const previous = Number(stored ?? 0);
+    const total = (Number.isFinite(previous) ? previous : 0) + count;
+    await AsyncStorage.setItem(DROPPED_NOTICE_KEY, String(total));
+  } catch {
+    return;
+  }
+}
+
+export async function takeDroppedNotice(): Promise<number> {
+  try {
+    const stored = await AsyncStorage.getItem(DROPPED_NOTICE_KEY);
+    if (stored === null) return 0;
+    await AsyncStorage.removeItem(DROPPED_NOTICE_KEY);
+    const count = Number(stored);
+    return Number.isFinite(count) ? count : 0;
+  } catch {
+    return 0;
   }
 }

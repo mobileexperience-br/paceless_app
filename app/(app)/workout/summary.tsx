@@ -1,6 +1,6 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { AlertTriangle, CalendarCheck, Check, CloudOff, HeartOff } from 'lucide-react-native';
 import { Button, FocusedSystemBars, Screen, StatRow, Text, type Stat } from '@/components';
 import { HeartRateSummaryCard } from '@/components/workout/HeartRateSummaryCard';
@@ -8,38 +8,42 @@ import { SplitsTable } from '@/components/workout/SplitsTable';
 import { PerceivedEffortPicker } from '@/components/workout/PerceivedEffortPicker';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useSaveActivity } from '@/hooks/useSaveActivity';
+import { useSummaryExit } from '@/hooks/useSummaryExit';
+import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
-import { activityLabels } from '@/lib/activities';
-import { distanceLabel, formatDistanceStat, formatPaceForUnit, paceLabel } from '@/lib/units';
+import { activityLabels, type PerceivedEffort } from '@/lib/activities';
+import { distanceLabel, formatDistanceStat } from '@/lib/units';
+import { paceValue } from '@/components/workout/workoutStats';
 import {
   formatWorkoutDateTime,
   getWorkoutSummary,
   setWorkoutSummary,
   type SummaryStatus,
 } from '@/lib/workoutSummary';
+import { queuedOutcomeStatus, statusMessages } from '@/components/workout/summaryMessages';
 import { layout, sizes, spacing, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { ThemeScope } from '@/providers/ThemeProvider';
 
 const MS_PER_SECOND = 1000;
 
-const statusMessages: Record<SummaryStatus, string> = {
-  saved: 'Treino salvo',
-  saved_unlinked: 'Treino salvo, mas sem vínculo com o plano.',
-  queued: 'Treino guardado. Será enviado quando houver conexão.',
-  failed: 'Não foi possível guardar o treino. Toque em tentar de novo para salvá-lo.',
-};
-
 function WorkoutSummaryContent(): ReactElement {
   const { colors } = useTheme();
-  const router = useRouter();
   const { showGpsHelp } = useWorkoutDialogs();
   const { save, saving } = useSaveActivity();
   const summary = getWorkoutSummary();
   const [status, setStatus] = useState<SummaryStatus>(summary?.status ?? 'failed');
-
+  const unsavedEffortRef = useRef<PerceivedEffort | null>(null);
+  const finish = useSummaryExit({
+    failed: status === 'failed',
+    discardSession: summary?.discardSession ?? ((): Promise<void> => Promise.resolve()),
+    activityId: summary?.draft.id ?? null,
+    unsavedEffort: unsavedEffortRef,
+  });
+  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (summary?.draft.user_plan_workout_id ?? null) !== null, (outcome) => {
+    setStatus(queuedOutcomeStatus[outcome]);
+  });
   if (!summary) return <Redirect href="/" />;
-
   const failed = status === 'failed';
   const linkedToPlan = summary.draft.user_plan_workout_id !== null && status !== 'failed' && status !== 'saved_unlinked';
   const StatusIcon = failed ? AlertTriangle : status === 'queued' ? CloudOff : Check;
@@ -51,7 +55,7 @@ function WorkoutSummaryContent(): ReactElement {
       label: `Distância (${distanceLabel(summary.distanceUnit)})`,
     },
     { value: formatElapsed(summary.durationSeconds * MS_PER_SECOND), label: 'Tempo ativo' },
-    { value: formatPaceForUnit(summary.averagePaceSecondsPerKm, summary.distanceUnit), label: `Ritmo médio (${paceLabel(summary.distanceUnit)})` },
+    { value: paceValue(summary.averagePaceSecondsPerKm, summary.distanceUnit), label: 'Ritmo médio' },
   ];
 
   const retry = async (): Promise<void> => {
@@ -61,7 +65,6 @@ function WorkoutSummaryContent(): ReactElement {
     setWorkoutSummary({ ...summary, status: result });
     setStatus(result);
   };
-
   return (
     <Screen dark scroll edges={['top', 'bottom', 'left', 'right']}>
       <FocusedSystemBars scheme="dark" />
@@ -134,7 +137,7 @@ function WorkoutSummaryContent(): ReactElement {
 
       {failed ? null : (
         <View style={styles.effort}>
-          <PerceivedEffortPicker activityId={summary.draft.id} />
+          <PerceivedEffortPicker activityId={summary.draft.id} unsavedRef={unsavedEffortRef} synced={status === 'saved' || status === 'saved_unlinked'} />
         </View>
       )}
 
@@ -142,8 +145,7 @@ function WorkoutSummaryContent(): ReactElement {
         <Button
           label="Concluir"
           onPress={() => {
-            router.dismissAll();
-            router.replace('/');
+            void finish();
           }}
         />
       </View>

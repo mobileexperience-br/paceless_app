@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Text } from './Text';
 import { layout, palettes, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { MIN_TOUCH_TARGET } from './touch';
 
 interface ScreenHeaderProps {
   title?: string;
@@ -32,11 +33,20 @@ export function ScreenHeader({
   return (
     <View style={[styles.container, style]}>
       <View style={styles.bar}>
+        {centerLabel ? (
+          <View style={styles.centerLabel}>
+            <Text variant="body" center color={tint}>
+              {centerLabel}
+            </Text>
+          </View>
+        ) : null}
+
         {showBack ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Voltar"
             hitSlop={sizes.hitSlop}
+            style={styles.backButton}
             onPress={onBack ?? ((): void => {
               if (router.canGoBack()) router.back();
               else router.replace('/');
@@ -44,12 +54,6 @@ export function ScreenHeader({
           >
             <ArrowLeft size={sizes.iconLg} color={tint} strokeWidth={sizes.iconStroke} />
           </Pressable>
-        ) : null}
-
-        {centerLabel ? (
-          <Text variant="body" center color={tint} style={styles.centerLabel}>
-            {centerLabel}
-          </Text>
         ) : null}
 
         <View style={styles.spacer} />
@@ -75,10 +79,17 @@ const styles = StyleSheet.create({
     minHeight: layout.headerHeight,
     gap: spacing.md,
   },
+  backButton: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    zIndex: 1,
+  },
   centerLabel: {
     position: 'absolute',
     left: 0,
     right: 0,
+    pointerEvents: 'none',
   },
   spacer: {
     flex: 1,

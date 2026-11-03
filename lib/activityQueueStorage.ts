@@ -33,7 +33,7 @@ function isDraft(value: unknown): value is ActivityDraft {
   );
 }
 
-export async function readQueue(): Promise<ActivityDraft[]> {
+export async function readQueue(): Promise<ActivityDraft[] | null> {
   try {
     const stored = await AsyncStorage.getItem(PENDING_ACTIVITIES_KEY);
     if (stored === null) return [];
@@ -42,7 +42,7 @@ export async function readQueue(): Promise<ActivityDraft[]> {
     const items: unknown[] = parsed;
     return items.filter(isDraft).map(withPlanLink);
   } catch {
-    return [];
+    return null;
   }
 }
 

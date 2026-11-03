@@ -1,4 +1,4 @@
-import type { IntervalStage, Tier } from './types.ts';
+import type { Goal, IntervalStage } from './types.ts';
 
 export const sessionTitles = {
   easy: 'Corrida leve',
@@ -16,8 +16,15 @@ export function formatDuration(seconds: number): string {
   return `${minutes} min ${rest} s`;
 }
 
-export function planName(_tier: Tier): string {
-  return 'Rumo aos 5 km';
+const planNames: Record<Goal, string> = {
+  complete_5k: 'Rumo aos 5 km',
+  race: 'Preparação para corrida',
+  fitness: 'Condicionamento com corrida',
+  weight_loss: 'Corrida para emagrecer',
+};
+
+export function planName(goal: Goal): string {
+  return planNames[goal];
 }
 
 export function weekTitle(week: number): string {

@@ -11,6 +11,7 @@ import {
   subscribeActivityChanges,
 } from '@/lib/activityQueue';
 import { useSession } from '@/hooks/useSession';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
 
@@ -34,12 +35,20 @@ export function useActivities(): UseActivities {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasRemote, setHasRemote] = useState<boolean>(false);
   const requestRef = useRef<number>(0);
 
   const readPending = useCallback(async (): Promise<void> => {
     const queue = await readQueue();
+    if (queue === null) return;
     setPending(queue.filter((draft) => draft.user_id === userId).map(draftToActivity));
   }, [userId]);
+
+  const flushInBackground = useCallback((): void => {
+    void flushPendingActivities()
+      .then(() => readPending())
+      .catch(() => undefined);
+  }, [readPending]);
 
   const fetchAll = useCallback(async (): Promise<void> => {
     requestRef.current += 1;
@@ -52,8 +61,7 @@ export function useActivities(): UseActivities {
       setError('Serviço não configurado.');
       return;
     }
-    await flushPendingActivities();
-    await readPending();
+    flushInBackground();
     try {
       const { data, error: queryError } = await withTimeout(
         supabase
@@ -68,12 +76,13 @@ export function useActivities(): UseActivities {
         return;
       }
       setRemote(parseActivities(data));
+      setHasRemote(true);
       setError(null);
     } catch {
       if (!isLatest()) return;
-      setError('Sem conexão. Puxe para atualizar.');
+      setError(OFFLINE_MESSAGE);
     }
-  }, [readPending]);
+  }, [flushInBackground, readPending]);
 
   useEffect(
     () =>
@@ -84,23 +93,30 @@ export function useActivities(): UseActivities {
   );
 
   const load = useCallback(async (): Promise<void> => {
-    await fetchAll();
-    setLoading(false);
+    try {
+      await fetchAll();
+    } finally {
+      setLoading(false);
+    }
   }, [fetchAll]);
 
   const refresh = useCallback(async (): Promise<void> => {
     setRefreshing(true);
-    await fetchAll();
-    setRefreshing(false);
+    try {
+      await fetchAll();
+    } finally {
+      setRefreshing(false);
+    }
   }, [fetchAll]);
 
   const activities = useMemo<Activity[]>(() => {
+    if (error !== null && !hasRemote) return [];
     const remoteIds = new Set(remote.map((activity) => activity.id));
     const unsynced = pending.filter((activity) => !remoteIds.has(activity.id));
     return [...unsynced, ...remote].sort(
       (a, b) => b.startedAt.getTime() - a.startedAt.getTime(),
     );
-  }, [remote, pending]);
+  }, [remote, pending, error, hasRemote]);
 
   return { activities, loading, refreshing, error, failed: error !== null, load, refresh };
 }

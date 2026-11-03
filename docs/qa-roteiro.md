@@ -113,7 +113,7 @@ rollback;
 | # | Alvo | Casos |
 |---|---|---|
 | B01 | `enroll_in_plan` | plano inexistente, de outro usuário, data passada/futura, chamar 2x (idempotência) |
-| B02 | `transition_plan_session` | todas as transições válidas; inválidas (completed→in_progress, cancelled→*, sessão de outro usuário, id inexistente); repetir a mesma transição; duas transações concorrentes |
+| B02 | `transition_plan_session` | todas as transições válidas; inválidas (completed→in_progress, cancelled→*, sessão de outro usuário, id inexistente); repetir a mesma transição; duas transações concorrentes; sessão agendada para dia futuro → `session_not_current` (R5-TRANSITION-FUTURE-DATE) |
 | B03 | `get_plan_week_status` | sem plano, semana vazia, só descanso, mínimo 2/3 (DP-31) |
 | B04 | `advance_plan_week` / `repeat_plan_week` | semana aberta (deve recusar), encerrada, chamar 2x, concorrência, última semana do plano |
 | B05 | `get_progress_summary` | sem atividades, com importadas (`source` externa), com apagadas |
@@ -277,3 +277,690 @@ Achado de infraestrutura: login Apple falha com "provider not enabled" (configur
 - Treino de 52 s aparece como "0 min" em Atividades e em "Último treino".
 - Paywall sem planos: RevenueCat sem produtos Play (configuração, fora do código).
 - Contas de teste: qa4..qa7@paceless.app senha QaPaceless123; qa1 também usa essa senha.
+
+## Rodada 3 — QA noturno em modo estabilização
+
+Motivo: o QA anterior deixou passar erros reais. Nesta rodada nenhuma correção é aceita sem
+**reproduzir no A12 antes** e **confirmar que sumiu depois** (screencap dos dois em
+`docs/qa-evidencias/`, nome citado no achado).
+
+Obs.: a linha acima cita senha `QaPaceless123`; a senha oficial informada para qa1..qa4 é
+`PacelessQA#2026`. Conferir qual vale no login e corrigir a nota.
+
+### R3.1 Três lentes aplicadas a TODAS as telas
+
+Telas: boas-vindas, onboarding (cada passo), paywall, auth (login/cadastro/Apple/Google),
+Início, Plano, detalhe de sessão, treino em execução (livre e guiado, pausado), resumo,
+Atividades (lista e detalhe), Nutrição (via Início), Perfil, configurações, notificações,
+diálogos (retomar, descartar, permissões), estados vazios e de erro.
+
+1. **Bugs**: tudo que quebra, trava, perde dado, duplica ou mostra valor errado.
+   Conferir o valor da tela contra o banco (SQL) sempre que houver dado persistido.
+2. **Estilo**: comparar com `theme/` e `docs/design-system.md` e com as outras telas:
+   texto cortado/sobreposto, contraste, alinhamento, espaçamento, hierarquia, quebra de
+   linha ruim em tela pequena (A12, 720 px), consistência de botões/cards/chips, tema claro
+   e escuro (alternar tema do sistema e repetir).
+3. **Usabilidade**: fluxo confuso, rótulo que não bate com o estado, valor sem sentido,
+   alvo de toque < 44 dp, falta de feedback (loading/sucesso), mensagem de erro inútil,
+   passo desnecessário, acessibilidade (TalkBack lendo rótulos; `font_scale 1.3` sem corte).
+
+Registrar cada achado com lente (B/E/U), tela, severidade, passos, evidência.
+
+### R3.2 Itens obrigatórios já conhecidos
+
+| ID | Tela | Lente | Problema | Severidade | Esperado |
+|---|---|---|---|---|---|
+| K-01 | Abas | B/U | Play central só abre Atividades, não inicia corrida | **blocker** | Ver 1.1 (decisão aprovada); confirmar no aparelho |
+| K-02 | Auth | infra | Login Apple: "provider not enabled" | alta (infra) | Configuração do Supabase, fora do código |
+| K-03 | Cadastro | infra | 429 no cadastro por e-mail | alta (infra) | SMTP próprio pendente; uma tentativa por rodada |
+| K-04a | Treino em execução | E | Linha "Tempo total" fica atrás do card do bloco (aquecimento) — print 19:52 | alta | Linha visível acima/fora do card |
+| K-04b | Treino em execução | U/B | Cabeçalho "Treino livre" mas mostra "Bloco 1 de 18" | alta | Decidir: treino livre não mostra blocos; sessão do plano mostra o nome da sessão |
+| K-04c | Treino em execução | E | Título "Corrida" com pouco contraste no topo | média | Token de texto com contraste AA no fundo escuro |
+| K-04d | Treino em execução | E | "Ritmo médio (min/km)" quebra em 2 linhas e desalinha as 3 métricas | média | Rótulo curto (ex.: "Ritmo médio" + unidade no valor) e métricas alinhadas |
+| K-04e | Treino em execução | U | Ritmo 63:01 min/km com 0,03 km | média | Mostrar "--" até distância mínima (ex.: 100 m) |
+| K-05 | Onboarding | B | **blocker**: treino interrompido salvo + onboarding não concluído → "Retomar treino?" por cima do passo 1/4 e o usuário não sai (`useResumeWorkout` em `app/(app)/_layout.tsx` roda com sessão ativa; "Retomar" vai a `/workout`, que o gate de onboarding devolve) | **blocker** | Só perguntar após onboarding concluído (ou descartar sessão local de outro usuário/antiga); "Descartar" sempre fecha e limpa; gate sem laço com `/workout` |
+
+Reprodução K-05 no A12 (antes e depois): logar qa1, iniciar corrida livre, matar o app
+(`am force-stop`) com o treino ativo; resetar qa1 por SQL (R0); abrir o app → onboarding 1/4.
+Testar "Retomar", "Descartar" e voltar do Android. Repetir trocando de conta (qa1 → qa2).
+
+### R3.3 Matriz obrigatória do onboarding (aparelho + SQL)
+
+Cada linha: resetar a conta, percorrer o onboarding no A12, conferir `profiles`
+(`goal`, `level`, dias de treino, `onboarding_completed_at`) e `user_plans`, e a tela final.
+Esperado: plano gerado **ou** mensagem clara de nível sem plano; nunca erro genérico nem tela presa.
+
+| Nível \ Objetivo | (cada objetivo do enum `goal`) |
+|---|---|
+| iniciante total | pelo menos 1 objetivo |
+| iniciante | pelo menos 1 objetivo |
+| intermediário | pelo menos 1 objetivo |
+| avançado | pelo menos 1 objetivo |
+
+Todos os objetivos devem aparecer ao menos uma vez na matriz (listar os valores do enum por
+SQL antes de começar). Casos extras:
+- **Conta antiga**: perfil com dias de treino salvos e `goal`/`level` nulos (como contas reais
+  após a migration) → entrar e ver se o app pede só o que falta, sem perder os dias.
+- **Treino interrompido salvo no aparelho** (K-05).
+
+```sql
+select p.goal, p.level, p.onboarding_completed_at, count(up.*) planos
+from public.profiles p join auth.users u on u.id = p.id
+left join public.user_plans up on up.user_id = p.id
+where u.email = 'qa1@paceless.app' group by 1,2,3;
+```
+
+### R3.4 Erros reais de produção (toda rodada)
+
+Ler os logs do Supabase das últimas horas (`query_logs`):
+- `function_edge_logs` com status >= 400;
+- `postgres_logs` com `error` ou `violates`;
+- `auth_logs` com erro.
+
+Cada erro de usuário real (fora das contas qa) vira achado com a causa (função, payload,
+regra violada). Erros das contas qa servem de evidência dos testes.
+
+### R3.5 Mensagens de erro e saídas
+
+- Nenhuma tela mostra erro genérico quando o servidor devolveu motivo conhecido
+  (códigos de erro das Edge Functions → texto específico em PT-BR).
+- Toda tela de erro tem saída: voltar, tentar de novo ou ir ao Início.
+- Testar sem rede (`svc wifi/data disable`) em: onboarding final, gerar plano, salvar treino,
+  paywall, login.
+
+### R3.6 Critério de aceite da correção
+
+1. Screencap **antes** reproduzindo o erro no A12.
+2. Correção no branch `fix/device-qa`, `npx tsc --noEmit` e `npx eslint .` limpos.
+3. Nova build/OTA no canal `preview` instalada no A12.
+4. Screencap **depois** no mesmo passo; SQL conferido quando houver dado.
+5. Achado marcado como resolvido citando as duas evidências.
+
+Fora de escopo: barra de navegação do Android (outra frente).
+
+## Rodada 3: Frente B (backend), execução de 03/11
+
+Execução contra o remoto `twfqvvfpnspbdaytrerm`, sem DDL. Casos com escrita foram rodados em `DO` com
+`raise exception` final (rollback) ou em contas qa, depois restauradas. Senhas: qa2 e qa3 usam
+`PacelessQA#2026`; qa1 e qa4..qa7 usam `QaPaceless123` (corrigir a nota da Rodada 3).
+
+| ID | Caso | Severidade | Descrição | Evidência |
+|---|---|---|---|---|
+| B3-01 | B03/B04 | alta | B-01 segue aberto no remoto: `p_today` nulo passa pelas guardas. `repeat_plan_week(null)` cria tentativa 2 em semana ABERTA; `get_plan_week_status(null)` devolve `closed: null` e `block_reason: below_minimum`; `get_progress_summary(null)` devolve semana vazia. Migração `20261102090000_plan_week_guards.sql` não está em `list_migrations` | REST `rpc/get_plan_week_status {"p_today":null}` 200; SQL (rollback) como qa3: `select public.repeat_plan_week(null)` retornou `current_attempt: 2, week_started_on: 2026-11-09` |
+| B3-02 | B02 | média | B-06 voltou sob concorrência: duas chamadas paralelas de `transition_plan_session(..., 'in_progress')` em sessões diferentes deixam as DUAS `in_progress`. Cada transação trava só a sua linha e não vê a outra. Sugestão: índice único parcial `(user_id) where status = 'in_progress'` ou advisory lock por usuário na função | 24 chamadas REST paralelas como qa4: `select id,status from user_plan_workouts where user_plan_id='4c1e6b28-...'` retornou 2 linhas `in_progress` (revertido por SQL) |
+| B3-03 | B06 | média | DP-19 furado para atividade vinculada: reenvio do mesmo `id` (resposta perdida) falha com 42501, mesmo com `ON CONFLICT DO NOTHING`, porque o WITH CHECK exige sessão em `scheduled/in_progress/paused/interrupted` e a sessão já está `completed`. O app cai no fallback e mostra "salvo sem vínculo" sem ser verdade (`lib/activityQueue.ts:78-85`) | SQL (rollback) como qa3: 1º insert ok; 2º insert do mesmo id: `ERR 42501 new row violates row-level security policy for table "activities"` |
+| B3-04 | B06 | baixa | Atividade de 60 s e 10 m (caminhada) conclui sessão de corrida do plano; também conclui sessão de sábado com atividade de terça. Sem mínimo no servidor (reason `too_short` só vem do cliente) | SQL (rollback) como qa3, ids `...a3` e `...a4` |
+| B3-05 | B16 | baixa | Limites de atividade aceitam duração e distância incoerentes (5 s com 500 km) e `avg_pace_seconds_per_km = -5` | SQL (rollback) como qa7, casos 17 e 24 |
+| B3-06 | B09 | baixa | `profiles.name` sem limite (10 000 caracteres aceitos); `training_days` aceita duplicatas `[2,2,2,2]` (B-18) | REST PATCH como qa4 (restaurado) |
+| B3-07 | B09 | baixa | `register_push_token` aceita token de 100 000 caracteres e `device_id` nulo | SQL (rollback) como qa2, casos 07 e 08 |
+| B3-08 | B11 | baixa | Chamadas paralelas de `generate-plan` (6) devolvem `status: generated` em 5 delas para o MESMO plano (1 só criado). Corpo inválido (`not json`) é tratado como `{}` e responde 200 | curl como qa5 e qa4 |
+| B3-09 | B11 | produto | Plano idêntico para qualquer objetivo/nível elegível: nome "Rumo aos 5 km" e título "Caminhada e corrida" para `race`, `fitness`, `weight_loss`; `total_beginner` e `beginner` iguais | 8 combinações em qa5, mesmas 6 sessões |
+| B3-10 | B09 | baixa | Acúmulo de linhas: cada regeração cria `plans`+`plan_weeks`+`plan_workouts` e mantém após cancelar (28 planos, 68 semanas, 184 sessões, 21 `user_plans` cancelados) | `select count(*)` nas tabelas |
+| B3-11 | B09 | baixa | B-09 segue aberto: `plans_goal_check`/`plans_level_check` e 3 CHECK de `activities` seguem `NOT VALID`; plano legado `start_running/never_ran` pertence a usuário real (`7299cd9c...`, plano ativo, generator_version 2) | `pg_constraint.convalidated = false` |
+| B3-12 | B10 | média (deploy) | `delete-account` implantado (v3) é o antigo e não remove o subscriber no RevenueCat (B-05). O código local retorna 502 se `REVENUECAT_SECRET_KEY` não estiver configurada, o que bloquearia TODA exclusão de conta (requisito de loja) ao publicar. Também apaga o avatar antes de falhar no RevenueCat (parcial) | `index.ts:21-23,89`; teste real: conta qa+del1@paceless.test excluída com 200 e cascata completa (users, identities, sessions, profiles, activities, samples, user_plans, upw, plans, push, notification_settings, meals, achievements, storage) em 0 linhas |
+| B3-13 | B12 | alta (deploy) | B-02 aberto: `revenuecat-webhook` 404 (`NOT_FOUND`); B-03 aberto: `push` 500 `Function is not configured` e implantado do worktree `paceless_app` (`verify_jwt:false`, autenticação própria por segredo/service role) | curl |
+| B3-14 | B12 | média (infra) | Leaked password protection desligada (advisor). `device_credentials` com RLS sem policy (INFO, intencional) | `get_advisors security` |
+| B3-15 | infra | baixa | Histórico de migrações do remoto sem 4 migrações locais: `plan_session_link`, `activities_external_source`, `ble_heart_rate` (efeitos presentes) e `plan_week_guards` (efeito ausente). `supabase db push` tentaria reaplicar | `list_migrations` x `ls supabase/migrations` |
+| B3-16 | R3.4 | alta | Contas reais travadas no onboarding: das 16 contas não-qa, 15 têm `goal/level` nulos e `onboarding_completed_at` nulo; as 2 criadas em 03/11 (`ken***`, `amo***`) escolheram `weight_loss/intermediate` (nível sem plano) e NÃO concluíram o onboarding, sem plano. Confirmar se rodam o OTA com A-ONB-INELIGIBLE | `select ... from auth.users u left join profiles p ... where email not like 'qa%@paceless.app'` |
+| B3-17 | R3.4 | info | 9 respostas 409 `notification_settings_pkey` entre 22:57 e 23:25 (okhttp, POST sem `on_conflict`): código antigo; sem recorrência depois | `edge_logs` |
+| B3-18 | contas | baixa | Sessões: `signOut` global (logout de um agente invalida os tokens dos demais da mesma conta; vi `session_not_found` em qa6) | `auth/v1/user` 403 |
+
+Passaram sem achado: B01 (`enroll_in_plan` sem EXECUTE para `authenticated`; `plan_week_state`, `replace_generated_plan`, `rls_auto_enable` idem), B02 (todas as transições válidas e inválidas, repetição idempotente, sessão alheia/inexistente/nula: `session_not_found`, semana futura: `session_not_current`, plano inativo: `plan_not_active`, escrita direta: 42501, anon: 42501), B03 (sem plano `null`, ±1 dia, `invalid_today`), B04 (semana aberta recusada, fechada por conclusão antecipada 2/2, `below_minimum`, `locked` no plano gratuito, repetir, última semana conclui o plano e depois `plan_not_found`), B05, B07 (importada não conta, DP-30; apagar mantém conquista com `activity_id` nulo, DP-33; `first_week_completed` ao concluir as 3), B08 (leitura, escrita, delete cruzados e anon: tudo vazio ou 401/403; storage de outra pasta: 403), B09 (4 objetivos x 4 níveis: elegíveis geram plano, intermediário/avançado 422 `level_not_supported`; valores antigos recusados), B11 (401 sem token e com anon key, 405, 204, 422 `profile_incomplete`, 400 `invalid_start_date`, `unchanged` na 2ª chamada, `force` 2x: 429 `rate_limited`).
+
+## Rodada 1 (loop QA): tabela consolidada de achados
+
+K-01 (play central inicia corrida, barra Início/Plano/play/Atividades/Perfil, Nutrição fora da barra, DP-47) verificado no A12: PASS. K-02 (Apple "provider not enabled") segue como configuração do Supabase, só iOS. K-03 (429) não reproduzido; a tentativa deu 400 email_address_invalid (infra, ver D-SIGNUP-EMAIL).
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| D-K05 | blocker | aberto | "Retomar treino?" sobre o onboarding, em laço; Descartar não fecha |
+| D-RESUME-DUAL-DIALOG | major | aberto | Retomar perguntado 2x (layout + workout); descarte não limpa sessão |
+| C-START-LOCK-PER-INSTANCE | major | aberto | trava de início por instância; FAB + Início empilham 2 treinos |
+| D-RESUME-FINISHED-SESSION | major | aberto | treino já salvo oferecido para retomar após kill |
+| C-SAVE-REJECTED-AS-QUEUED | major | aberto | rejeição 22/23 exibida como "guardado" e depois descartada |
+| D-STOPWATCH-PERSIST | major | aberto | tempo ativo só persiste em eventos; kill perde tempo |
+| D-ONB-BACK-HEADER | major | aberto | seta Voltar do ScreenHeader coberta pelo centerLabel absoluto |
+| D-OFFLINE-SYNC-BANNER | major | aberto | fila não reenvia ao voltar a rede com o resumo aberto |
+| D-ATIV-OFFLINE-ZEROS | major | aberto | Atividades offline mostra totais zerados falsos |
+| D-PLAN-SETTINGS | major | aberto | 4 dias geram 3 sessões; início na semana seguinte; nome do plano |
+| D-GUIDED-SHORT-COMPLETES | major | aberto (produto) | sessão guiada de 16 s conta como concluída |
+| D-TERMS-PLACEHOLDERS | major | aberto (conteúdo) | Termos com [DATA]/[CNPJ]; bloqueia loja |
+| D-K04 | major | parcial | rótulo de ritmo quebra; ritmo exibido com 0,02 km |
+| B3-01 | major | aberto (deploy) | migração plan_week_guards não aplicada; p_today nulo passa |
+| B3-02 | major | aberto | duas sessões in_progress sob concorrência |
+| B3-03 | major | aberto | reenvio de atividade vinculada dá 42501 e vira sent_unlinked falso |
+| B3-12 | major | aberto | delete-account: deploy antigo; código local dá 502 sem secret RC |
+| B3-13 | major | aberto (deploy) | revenuecat-webhook 404; push 500 sem segredos |
+| B3-16 | major | investigar | contas reais presas no onboarding (nível não elegível / OTA antigo) |
+| C-SETTINGS-STALE-PLAN | minor | aberto | regeneração falha deixa plano dessincronizado sem retry |
+| C-REMINDERS-WIPED-ON-FETCH-ERROR | minor | aberto | erro no fetch cancela/sobrescreve lembretes |
+| C-DISCARD-NO-SERVER-INTERRUPT | minor | aberto | descartar sessão salva não reporta interrupted |
+| C-PAYWALL-CLOSE-AFTER-LEAVE | minor | aberto | close() duplo e códigos sem alerta no plan-paywall |
+| C-SUMMARY-FAILED-EXIT | minor | aberto | sair do resumo em failed sem aviso |
+| C-EFFORT-LOST-ON-DUP-RETRY | minor | aberto | esforço perdido em retry com ignoreDuplicates |
+| D-DURATION-ZERO | minor | aberto | treinos curtos como "0 min" |
+| D-PLANO-COPY | minor | aberto | copy "Continue no Premium" com semana grátis liberada |
+| D-FORM-FEEDBACK | minor | aberto | erro de validação não some; nome salvo sem confirmação |
+| D-SIGNUP-EMAIL | minor | infra | 400 email_address_invalid mostrado como "e-mail válido" |
+| D-FONT13 | minor | aberto | aba Musculação quebra com fonte 1.3 |
+| D-STATUSBAR-OVERLAP | minor | aberto | conteúdo rola sob a status bar; GPS ligado antes de retomar |
+| D-MISC-UX | minor | aberto | itens diversos de UI (seletor, layout ao bloquear, erro offline) |
+| B3-04..B3-11, B3-14, B3-15 | minor | aberto (backend) | validações/constraints/acúmulo/advisors/migrações |
+| D-LOCK-UNLOCK | — | precisa teste manual | adb não simula o segurar; não confirmado |
+| B3-17, B3-18 | — | descartado | logs de código antigo; senhas das contas QA (nota de ambiente) |
+
+## Rodada 1 — correções aplicadas (branch fix/device-qa)
+
+Status após a implementação da rodada 1. "Feito" = código alterado e checado com tsc, lint e testes. "Pendente" = não feito nesta rodada.
+
+| Item | Status | Observação |
+|---|---|---|
+| K-05 / D-K05 (retomada antes do onboarding) | feito | `useResumeWorkout` só roda com perfil carregado; onboarding pendente descarta em silêncio (DP-52) |
+| D-RESUME-DUAL-DIALOG | feito | `lib/resumePrompt.ts` impede segundo diálogo enquanto o do layout está aberto |
+| D-RESUME-FINISHED-SESSION | feito (já cobria) | `useFinishWorkout` limpa a sessão antes de ir ao resumo; a sync não regrava após `clear` |
+| C-DISCARD-NO-SERVER-INTERRUPT | feito | `discardResumable` reporta `interrupted/discarded` também no fluxo do layout e do Iniciar |
+| C-START-LOCK-PER-INSTANCE | feito | trava em nível de módulo; `isWorkoutOpen` é reavaliado depois dos awaits |
+| C-SAVE-REJECTED-AS-QUEUED | feito | `rejected` vira `failed` (retry na tela) |
+| D-STOPWATCH-PERSIST | feito | snapshot do cronômetro a cada 5 s enquanto roda |
+| D-ONB-BACK-HEADER | feito | `pointerEvents="none"` no rótulo central; botão voltar com 44 dp mínimos |
+| D-OFFLINE-SYNC-BANNER | feito (sem NetInfo) | polling de 15 s da fila; ver DP-53 |
+| D-ATIV-OFFLINE-ZEROS, timeout de conquistas | pendente | |
+| D-K04 (rótulo de ritmo, '--' até 100 m, espaçamento) | pendente | |
+| D-PLAN-SETTINGS | parcial | `regenerate` sem alterações agora funciona; avisos e semana corrente pendentes (DP-55) |
+| B3-02 (lock na transição) | feito localmente | migração não aplicada no remoto (DP-54) |
+| B3-03 (42501 em reenvio) | feito | confere se a linha já existe antes de tratar como erro |
+| B3-12 (delete-account sem chave RevenueCat) | feito | pula com warn; RevenueCat roda antes do avatar |
+| C-SETTINGS-STALE-PLAN | feito | |
+| C-REMINDERS-WIPED-ON-FETCH-ERROR | feito | erro de leitura não cancela nem grava lembretes |
+| C-SUMMARY-FAILED-EXIT | feito | confirmação antes de sair com treino não salvo; descarta a sessão |
+| C-PAYWALL-CLOSE-AFTER-LEAVE | feito | `close()` ignora tela desmontada; `level_not_supported` para o laço; alerta em qualquer erro |
+| C-EFFORT-LOST-ON-DUP-RETRY | feito | esforço da fila é enviado após `sent` |
+| D-DURATION-ZERO | feito parcialmente | `formatDuration` (Atividades) mostra '<1 min'; a tela de resumo ainda usa HH:MM:SS |
+| D-PLANO-COPY, D-FORM-FEEDBACK, D-FONT13, D-STATUSBAR-OVERLAP | pendente | |
+| Botão central de play (K-01, DP-46) | feito | barra customizada em `components/navigation/PlayTabBar.tsx`; Nutrição sai da barra (DP-47) |
+| B3-04/B3-05 | registrado | fora do escopo do app nesta rodada |
+
+## Rodada 2 (loop QA): tabela consolidada de achados
+
+APK preview novo (build 8a566526): o APK anterior tinha fingerprint 57c5ef e não recebia o OTA "QA rodada 1" (runtime c339f499). Regra de processo: branch com mudança nativa exige APK novo antes da rodada. K-01 (play central) PASS em Início, Plano e Atividades. Senhas reais: qa1 e qa4 usam `QaPaceless123`, qa2 usa `PacelessQA#2026`. O SQL de reset deve incluir `training_days = '{}'`.
+
+### Novos
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R2-STRENGTH-UNCOMPLETABLE | blocker | aberto | sessão de Fortalecimento gerada e contada (eligible 4, min 3) sem execução; card "Treino de hoje: Fortalecimento" e "Iniciar treino"/play abrem corrida livre |
+| R2-START-LOCK-WINDOW | major | aberto | trava liberada após `router.push`; "Começar treino" + play em 1 s → "Nada para retomar" sobre o treino e o usuário é expulso (aparelho + código) |
+| R2-OFFLINE-COLD-START | major | aberto | abrir offline mostra só "Não foi possível carregar sua conta"; sem corrida livre, tela sem layout |
+| R2-PAUSED-BLOCK-OVERFLOW | major | aberto | treino guiado pausado: "Bloco 1 de 10" fora do card, sobre a Distância |
+| R2-REDO-BYPASSES-START-FLOW | minor | aberto | "Fazer de novo" faz `router.push` direto, sem trava, sem checar sessão salva |
+| R2-QUEUED-DROPPED-AS-SAVED | minor | aberto | item descartado após 3 rejeições some da fila e o resumo diz "Treino salvo" |
+| R2-EFFORT-UNSAVED-ON-CONCLUDE | minor | aberto | sensação escolhida e "Concluir" sem "Salvar sensação": perceived_effort nulo |
+| R2-TAB-GAP-CLIP | minor | aberto | scroll de Início/Plano termina ~85 px acima da tab bar, conteúdo cortado |
+| R2-PLAN-WEEK-DUP-SUBTITLE | minor | aberto | lista de semanas: "Semana N" como título e subtítulo, sem datas |
+| R2-NOTIF-DENIED-TOGGLE-ON | minor | aberto | permissão negada: lembrete aparece ligado e sem aviso ao abrir |
+| R2-DIALOG-THEME | minor | aberto | diálogos Retomar/Descartar escuros no tema claro; "Retomar treino" abre segundo diálogo; "Começar"/"Iniciar" |
+| R2-HOME-NEXT-SESSION | minor | aberto | Início mostra sessão da semana 1 como "de hoje concluído" na semana 2; diverge do Plano |
+
+### Reabertos (já registrados, fix ausente ou parcial)
+
+| id | status | evidência da rodada 2 |
+|---|---|---|
+| D-ONB-BACK-HEADER | reaberto | seta não responde no A12; `ScreenHeader.tsx` passa `pointerEvents` como prop do Text |
+| D-RESUME-DUAL-DIALOG | parcial | flag do prompt levantada só depois de `loadResumableSession` |
+| D-RESUME-FINISHED-SESSION | parcial | `clearSession` só após `save` (janela de até 10 s) |
+| C-EFFORT-LOST-ON-DUP-RETRY | parcial | retorno de `updateEffort` ignorado no flush |
+| C-SETTINGS-STALE-PLAN | parcial | `needsRegeneration` só em memória |
+| D-ATIV-OFFLINE-ZEROS | parcial | "Esta semana" ainda 0/0,0/0 junto do erro |
+| D-K04 | parcial | rótulo quebra; ritmo abaixo de 100 m; parciais com 0,14 km de deriva |
+| D-FORM-FEEDBACK, D-FONT13, D-TERMS-PLACEHOLDERS, D-GUIDED-SHORT-COMPLETES, D-PLAN-SETTINGS | aberto | reverificados no aparelho |
+| D-SIGNUP-EMAIL | infra | 400 email_address_invalid (request 01a19ffc...) |
+| B3-01, B3-02, B3-03, B3-04/05, B3-08, B3-12, B3-13, B3-14/15, B3-16 | aberto (deploy/backend) | migrações plan_week_guards e transition_session_lock não aplicadas; 5 migrações fora do histórico |
+
+Descartados como novos: R2-ENV-OTA-FINGERPRINT (processo), R2-ENV-PASSWORDS (ambiente, B3-18), B3-17 (sem recorrência).
+
+## Rodada 2: correções de código (fix/device-qa, implementador)
+
+Status por item do pedido de correção. "Aparelho" = ainda precisa de validação no A12 após a OTA.
+
+| Item | Achado | Status | Onde |
+|---|---|---|---|
+| 1 | R2-STRENGTH-UNCOMPLETABLE (blocker) | feito (UI); RPC pendente (frente B) | `lib/planProgress.ts`, `lib/planQueries.ts`, `lib/planWeekStatusParser.ts` (`withRunCounts`), `components/home/TodayCard.tsx`, `app/(app)/(tabs)/index.tsx`, `app/(app)/(tabs)/plan/index.tsx`; DP-56 |
+| 2 | R2-START-LOCK-WINDOW | feito; aparelho pendente | `lib/workoutPresence.ts`, `hooks/useStartWorkout.ts`, `hooks/useResumableWorkout.ts`; DP-59 |
+| 3 | R2-OFFLINE-COLD-START | feito; aparelho pendente | `lib/profileCache.ts`, `hooks/useProfile.ts`; DP-57 |
+| 4 | R2-PAUSED-BLOCK-OVERFLOW | feito; aparelho pendente | `components/workout/BlockGuide.tsx` (card sem encolher, "Pausado" dentro do card), `components/StatRow.tsx` (rótulo em uma linha) |
+| 5 | D-ONB-BACK-HEADER | feito; aparelho pendente | `components/ScreenHeader.tsx` (`pointerEvents` em `View` envolvente) |
+| 6 | R2-REDO-BYPASSES-START-FLOW | feito | `app/(app)/(tabs)/plan/session/[id].tsx` ("Fazer de novo" usa `startWorkout(undefined, { freeRun: true })`) |
+| 7 | R2-QUEUED-DROPPED-AS-SAVED | feito | `lib/activityQueue.ts` (flush devolve `sent` e `dropped`), `hooks/useQueuedSync.ts`, `app/(app)/workout/summary.tsx` |
+| 8 | C-EFFORT-LOST-ON-DUP-RETRY | feito | `lib/activityQueue.ts` (`storePendingEffort` quando `updateEffort` falha) |
+| 9 | D-RESUME-DUAL-DIALOG | feito | `hooks/useResumeWorkout.ts` (`setResumePromptOpen(true)` antes da leitura) |
+| 10 | D-RESUME-FINISHED-SESSION | feito (sync parada antes do save) | `hooks/useActiveSessionSync.ts` (`close`), `hooks/useFinishWorkout.ts`, `app/(app)/workout/[id].tsx`. Descarte por id na fila/servidor em `loadResumableSession` não foi feito |
+| 11 | R2-EFFORT-UNSAVED-ON-CONCLUDE | feito | `components/workout/PerceivedEffortPicker.tsx` (`unsavedRef`), `hooks/useSummaryExit.ts` (salva ao concluir) |
+| 12 | D-ATIV-OFFLINE-ZEROS | feito | `components/activities/HistoryHeader.tsx`, `app/(app)/(tabs)/activities.tsx` (sem "Esta semana" no erro) |
+| 13 | R2-TAB-GAP-CLIP | feito; aparelho pendente | Início e Plano com `edges` sem `bottom` (a barra já trata a inset) |
+| 14 | R2-PLAN-WEEK-DUP-SUBTITLE | feito | `components/plan/WeekList.tsx` (intervalo de datas) |
+| 15 | R2-NOTIF-DENIED-TOGGLE-ON | parcial | `app/(app)/(tabs)/profile/notifications.tsx` (switch desligado com permissão negada; o card com "Abrir configurações" já aparecia ao abrir) |
+| 16 | R2-DIALOG-THEME | feito | `components/workout/workoutDialogs.tsx` (sem `tone` escuro; "Iniciar treino"), `plan/session/[id].tsx`; DP-60 |
+| 17 | R2-HOME-NEXT-SESSION | feito | `components/home/TodayCard.tsx` ("concluído" só para a semana atual; próxima corrida com data do Plano) |
+| 18 | D-K04 | feito; aparelho pendente | `lib/trackProcessor.ts` (100 m, filtro de deriva); DP-58 |
+
+Mudanças não pedidas (para revisão): botão de Início vira "Corrida livre" quando não há corrida startável hoje; "Sem corrida hoje" é o título quando há musculação pendente hoje; a mínima de 100 m vale também para o ritmo médio (antes 200 m); `withRunCounts` em `lib/planWeekStatusParser.ts` recalcula eligible/completed/aderência no cliente, mas `minimum` e `canAdvance` seguem do servidor.
+
+
+## Rodada 3 — Frente B (backend, remoto)
+
+Novos achados:
+
+| ID | Severidade | Descrição | Evidência |
+|---|---|---|---|
+| B-19 | major | Upgrade free para premium com a semana 2 em andamento volta `current_week` para 1 (`replace_generated_plan` fixa `current_week = 1`); a regra do "locked" na semana 2 leva exatamente ao momento da compra | qa2: plano free com `current_week=2` apos `generate-plan` com assinatura ativa: novo plano `current_week=1`, `current_week_started_on=2026-11-02` |
+| B-20 | major | Assinatura que expira ou fica inativa faz o proximo `generate-plan` (sem `force`) trocar o plano full por free e zerar progresso, sem confirmacao | qa2: `subscriptions.is_active=false` e POST `{}` retorna `generated` tier free |
+| B-21 | minor | `avg_pace_seconds_per_km` aceita valor negativo | rollback: insert com `-3` aceito |
+| B-22 | minor | `profiles.name` sem limite de tamanho (100 mil caracteres aceitos) e `avatar_path` aceita caminho de outra pasta | rollback: update aceito |
+| B-23 | minor | `activity_samples_user_id_fkey` sem indice (advisor de performance) | get_advisors performance |
+| B-24 | minor | Nome do plano fixo "Rumo aos 5 km" para qualquer objetivo (race, fitness, weight_loss) | `copy.ts` planName; plano da qa2 com goal=race |
+| B-25 | minor | `generate-plan` com corpo JSON invalido e tratado como corpo vazio (200 em vez de 400) | curl `{not json` retorna 200 `unchanged` |
+| B-26 | minor | Semana do plano tem 4 sessoes para `sessions_per_week=3` (forca soma), com 2 sessoes no mesmo dia; minimo de 2/3 vira 3 de 4 | qa1: semanas 1 e 2 com 4 sessoes, 2 na segunda |
+| B-27 | minor | Nao ha indice unico impedindo duas sessoes `in_progress` por usuario; `transition_plan_session` trava so a linha da sessao, entao duas chamadas simultaneas em sessoes diferentes podem deixar as duas em andamento (nao reproduzido: o MCP usa uma conexao) | indexes de `user_plan_workouts` |
+| B-28 | minor (doc) | `qa4@paceless.app` nao existe (login 400 invalid_credentials); so qa1 a qa3 | POST /auth/v1/token |
+| B-29 | minor | Vincular atividade a sessao futura (agendada para amanha) conclui a sessao | rollback qa2: insert com `user_plan_workout_id` da sessao de 11-03 marca `completed` (relacionado a A-START-FUTURE-SESSION) |
+
+Reverificados (estado no remoto): B-01 segue aberto (`repeat_plan_week(null)` em semana aberta retorna sucesso e cria tentativa 2; `get_plan_week_status(null)` devolve `closed` nulo; `advance_plan_week(null)` e recusada por `below_minimum`, nao por guarda); B-02 aberto (404); B-03 aberto (push 500 "Function is not configured", `verify_jwt=false`, implantado de outro worktree); B-04, B-06, B-08, B-10 (grants; leaked password segue desligado), B-13, B-17 corrigidos; B-07 corrigido exceto B-29; B-09 aberto (`plans_goal_check`, `plans_level_check` NOT VALID); B-11 corrigido no remoto (cooldown: segundo force em 60 s retorna 429), mas limite fraco (~1 plano/min); B-16 corrigido para novas linhas (checks NOT VALID; started_at futuro alem de 1 dia recusado); B-05 ainda aberto no remoto (delete-account v3 sem chamada ao RevenueCat; ao implantar o codigo novo, e preciso antes criar `REVENUECAT_SECRET_KEY`, senao a exclusao de conta passa a retornar 502); B-18 confirmado (`training_days {1,1,1}` com `days_per_week=two` aceito).
+
+Passaram: RLS cruzada qa1/qa2 em todas as tabelas (select/update/delete/insert), grants de coluna, `transition_plan_session` (transicoes validas e invalidas, inexistente, outra conta, nulos, repeticao idempotente, supersede), duplicata de id e de `external_id`, conquista na primeira atividade e nao concedida a importada (DP-30), conquista mantida ao apagar atividade (DP-33), `register_push_token` (vazio, invalido, plataforma), `generate-plan` (401, 405, 422 `profile_incomplete`/`level_not_supported`, 400 data invalida, idempotente, upgrade), `delete-account` (cascata completa, avatar, planos proprios), bucket `avatars` so `image/jpeg` ate 2 MB.
+
+Nao coberto: concorrencia real (MCP com conexao unica), `advance_plan_week` em semana encerrada e na ultima semana, `revenuecat-webhook` (nao implantado), upload real de avatar, push.
+
+## Rodada 3 (loop QA): tabela consolidada de achados
+
+Frentes: aparelho (qa3, cobertura parcial da Frente A), backend (remoto) e código. Nenhum blocker novo.
+
+### Novos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| C-RESUME-DISCARD-OFFLINE | major | aberto | `loadResumableSession` descarta o treino salvo quando `currentUserId()` devolve null (refresh de token sem rede); null deve ser "indeterminado", não "outra conta" |
+| B-19 | major | aberto | Upgrade free para premium na semana 2 volta `current_week` para 1 |
+| B-20 | major | aberto | Assinatura inativa faz `generate-plan` sem `force` trocar o plano full pelo free e zerar o progresso |
+| C-HOME-RESUME-DIALOG-STACK | minor | aberto | Retomada na abertura (useResumeWorkout) e no play (useStartWorkout) podem empilhar dois diálogos e dois `/workout/atual` |
+| C-PAYWALL-CLOSE-TWICE | minor | aberto | Laço de `completeUpgrade` chama `close()` depois de o usuário já ter fechado; repete em erros não transitórios |
+| C-QUEUE-READ-FAIL-WIPE | minor | aberto | `readQueue` devolve [] em erro de leitura e a escrita seguinte apaga atividades pendentes |
+| C-ACTIVITY-DROP-SILENT | minor | aberto | Atividade descartada após 3 rejeições sem aviso; fallback sem vínculo só para 42501 |
+| A-LOCK-NOT-RESTORED | minor | aberto | Treino travado volta destravado após retomar |
+| B-29 | minor | aberto | Atividade vinculada a sessão futura conclui a sessão |
+| B-21 | minor | aberto | `avg_pace_seconds_per_km` aceita negativo |
+| B-22 | minor | aberto | `profiles.name` sem limite e `avatar_path` aceita pasta de outro usuário |
+| B-23 | minor | aberto | FK `activity_samples_user_id_fkey` sem índice |
+| B-24 | minor | aberto | Nome do plano fixo "Rumo aos 5 km" para qualquer objetivo |
+| B-25 | minor | aberto | `generate-plan` com JSON inválido retorna 200 em vez de 400 |
+| B-27 | minor | aberto | Sem índice único para uma sessão `in_progress` por usuário |
+| A-INFRA-PAYWALL-OFFERINGS | minor (infra) | aberto, fora do código | Produtos do Play Store não cadastrados no RevenueCat |
+
+### Reabertos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| A-ONB-BACK | major | reaberto | Seta Voltar do header no onboarding não responde no aparelho; o código já tem `pointerEvents="none"` no rótulo central, então a causa ainda não está fechada |
+| A-RESUME-STALE-DIALOG | major | reaberto | Diálogo "Retomar treino?" continua sobre o treino até um segundo toque |
+| A-LOCK-UNLOCK | major | reaberto (pendente toque manual) | Segurar o cadeado não destrava com toques injetados por adb |
+| B-01 | major | aberto (deploy) | Migração `20261102090000_plan_week_guards.sql` não aplicada no remoto |
+| B-02, B-03, B-05, B-09, B-10, B-18 | ver rodadas anteriores | aberto (deploy/config) | Reverificados no remoto, sem mudança |
+
+### Descartados
+
+- C-FAZER-DE-NOVO-BYPASS: falso positivo, o botão já chama `startWorkout(undefined, { freeRun: true })`.
+- A-EXTRA-RESUME-PROMPT: sem repro limpa (toques às cegas no meio); repetir na rodada 4.
+- B-26: regra de produto (sessão de força somada), decisão do Pedro, não bug.
+- B-28 e A-QA-ACCOUNT-CONTENTION: processo de QA. qa4 não existe; usar uma conta por agente.
+
+## Rodada 3 (loop QA, consolidação final): aparelho completo, backend e código
+
+Frente A completa no A12 (OTA "QA rodada 2 review"). K-01 passa: o play central inicia a corrida em todas as abas, Nutrição fora da barra e toque triplo sem empilhar treino.
+
+### Novos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| R3-PLAN-TAB-STUCK-ON-SETTINGS | major | aberto | Depois de "Criar meu plano" no Início, a aba Plano fica presa em Configurações do plano (`plan/_layout.tsx` sem `initialRouteName: 'index'`) |
+| R3-QUEUE-NO-FLUSH-ON-RECONNECT | major | aberto | Fila offline só envia quando uma tela chama o flush; sem listener de rede ou timer global |
+| C-NEXT-SESSION-FALSE-PLAN-DONE | major | aberto | `nextSession` ignora missed/interrupted e semana encerrada; "Plano concluído" falso e Início x Plano divergentes após descartar (absorve R3-HOME-PLAN-NEXT-MISMATCH) |
+| R3-LOGIN-PROFILE-401-RACE | major | aberto (intermitente) | Logo após login, GET profiles 401 mostra "Não foi possível carregar sua conta" |
+| R3-OFFLINE-NO-RETRY-BUTTON | minor | aberto | Erros offline de Início/Atividades sem botão "Tentar novamente"; onboarding offline não cita conexão |
+| R3-WORKOUT-UX-MISC | minor | aberto | Treino: "Retomar" rotulado "Iniciar treino", salto de layout ao pausar, tempo total conta app morto, diálogo Descartar claro |
+| R3-PLAN-GENERATION-DAYS | minor | aberto | Dias escolhidos x sessões geradas e lembretes divergem; plano começa semana seguinte sem aviso |
+| R3-COPY-INCONSISTENT | minor | aberto | "todas liberadas" x "2 primeiras semanas"; paywall promete nutrição; sessão guiada aparece como "Corrida" |
+| C-ONBOARDING-COMPLETE-STALE-PROFILE | minor | aberto | `run()` do plan-ready usa profile null: sem evento onboarding_completed e lembretes com dias [] |
+| C-SUMMARY-BACK-BYPASSES-EXIT | minor | aberto | Voltar do sistema no resumo pula `useSummaryExit` |
+| C-QUEUED-UNLINKED-SHOWN-AS-LINKED | minor | aberto | Reenvio `sent_unlinked` mostrado como "Treino do plano concluído" |
+| C-SIGNOUT-OFFLINE-LEAVES-STATE-HALF-CLEARED | minor | aberto | Logout offline falha mas já cancelou lembretes e push |
+| C-PENDING-EFFORTS-OTHER-USER-DROPPED | minor | aberto | `flushPendingEfforts` apaga sensações pendentes de outro usuário |
+| C-START-DIRECT-RESUME-IGNORES-CHOSEN-SESSION | minor | aberto | Iniciar sessão do plano retoma treino salvo de outra sessão sem perguntar |
+| C-PLAY-LONG-HANG-NO-FEEDBACK | minor | aberto | Play sem indicador durante até 8 s de timeout |
+
+### Reabertos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| B3-12 (R3-DELETE-ACCOUNT-502) | blocker | reaberto (deploy) | `delete-account` remota (v4) devolve 502 sem `REVENUECAT_SECRET_KEY`; publicar a versão do branch |
+| R2-PAUSED-BLOCK-OVERFLOW (R3-WORKOUT-CONTROLS-OVERLAP) | major | reaberto | Sessão guiada: controle central cobre "Abrir configurações" do GPS e linha de FC; rótulos truncados em fonte 1.3 |
+| B3-01, B3-02, B3-13, B3-16 (B4-01..04) | major | aberto (deploy) | Migrações plan_week_guards e transition_session_lock não aplicadas; revenuecat-webhook 404, push 500; nenhuma conta real concluiu onboarding |
+| D-PLANO-COPY | minor | reaberto | "Continue no Premium" com semana 2 gratuita |
+| D-FORM-FEEDBACK | minor | reaberto | Erro não some ao editar; nome salvo sem confirmação |
+| D-FONT13 | minor | reaberto | "Musculação" quebra no meio da palavra |
+| R2-NOTIF-DENIED-TOGGLE-ON | minor | reaberto | Lembrete ligado com permissão negada até tocar no interruptor |
+| D-K04 | minor | reaberto | Deriva de GPS parado acumula distância |
+| D-GUIDED-SHORT-COMPLETES | minor | reaberto | Sessão guiada de segundos conclui e fecha semana |
+| D-STATUSBAR-OVERLAP | minor | reaberto | Header do Início rola sob a status bar |
+
+### Descartados / infra
+
+- C-OFFLINE-EXPIRED-TOKEN-LOGS-OUT-AND-WIPES-WORKOUT: duplicado de C-RESUME-DISCARD-OFFLINE.
+- R3-SIGNUP-INFRA, K-02-GOOGLE-APPLE: infra (SMTP e provedor Apple).
+- B4-05 (constraints NOT VALID) e B4-06 (advisors): conhecidos e intencionais.
+
+## Rodada 3: correções implementadas (QA r3)
+
+Branch `fix/device-qa`. Código, migrações e deploy de `generate-plan` feitos; OTA publicada depois dos testes de aparelho.
+
+| Item | Status | Onde |
+|---|---|---|
+| A-ONB-BACK | código feito, aguarda toque no A12 | `components/ScreenHeader.tsx` (rótulo antes do botão, `pointerEvents` no estilo, `zIndex` no Voltar) |
+| A-RESUME-STALE-DIALOG | código feito, aguarda teste | `providers/DialogProvider.tsx` resolve a promise 350 ms após fechar; vale para `useResumeWorkout` e `useStartWorkout` |
+| C-RESUME-DISCARD-OFFLINE | feito, com teste | `lib/resumeOwnership.ts` (`defer` quando o id é null), `lib/activeSession.ts` |
+| B-19 | feito, migração aplicada no remoto | `supabase/migrations/20261103010000_replace_plan_keeps_week.sql` |
+| B-20 | feito, função implantada | `_shared/plan/downgrade.ts`, `generate-plan` responde 409 |
+| A-LOCK-UNLOCK | código feito, falta toque manual | `components/workout/WorkoutControls.tsx` (timer próprio no press in/out) |
+| C-HOME-RESUME-DIALOG-STACK | feito | flag `resuming` em `lib/resumePrompt.ts`, limpo em `lib/workoutPresence.ts` |
+| C-PAYWALL-CLOSE-TWICE | feito | `app/(app)/plan-paywall.tsx` (`closedRef`, `purchasingRef`, sai em `profile_incomplete`) |
+| C-QUEUE-READ-FAIL-WIPE | feito | `readQueue` devolve `null` em falha; escritas abortam |
+| C-ACTIVITY-DROP-SILENT | feito | 23503/23514 com retry sem vínculo; aviso na Início (`lib/activityRejections.ts`) |
+| A-LOCK-NOT-RESTORED | feito | `locked` em `lib/activeSession.ts`, restaurado em `[id].tsx` |
+| B-29 | feito, migração aplicada | `supabase/migrations/20261103020000_data_guards.sql` |
+| B-21, B-22 | feito, migração aplicada | mesma migração (checks e política de avatar/nome) |
+| B-27 | feito, migração aplicada | índice único parcial em `user_plan_workouts` |
+| B-23 | feito, migração aplicada | índice em `activity_samples(user_id)` |
+| B-25 | feito, função implantada | `readBody` devolve `invalid_body` (400) em JSON inválido |
+| B-24 | feito, função implantada | `planName(goal)` em `copy.ts` |
+| K-01 (play central) | já estava implementado (DP-46) | `components/navigation/PlayTabBar.tsx`; sem mudança nesta rodada |
+
+Fora do código (pendências do usuário): aplicar `20261102090000_plan_week_guards.sql` (B-01); implantar `revenuecat-webhook` (B-02) e configurar push (B-03); criar `REVENUECAT_SECRET_KEY` antes de implantar `delete-account` (B-05); cadastrar produtos do Play Store no RevenueCat (A-INFRA-PAYWALL-OFFERINGS); Apple "provider not enabled" (configuração do Supabase).
+
+## Paywall desligado por flag (leia antes de testar)
+
+O paywall está desligado (`EXPO_PUBLIC_PAYWALL_ENABLED` ausente). Não registre como bug a falta de paywall nem de planos de assinatura; compra e restauração não são testáveis. Detalhes e o que conta como bug: `docs/feature-flags.md`.
+
+## Rodada 3: implementação (registro do implementador)
+
+| Item | Status | Onde |
+|---|---|---|
+| K-01 play central | já estava implementado e verificado na rodada 2 (DP-46); sem mudança | `components/navigation/PlayTabBar.tsx` |
+| 1. deploy | feito: `delete-account`, `revenuecat-webhook` e `push` implantados pelo CLI com `--use-api`; migração `transition_session_lock` aplicada no remoto. `plan_week_guards` já existe no remoto com o nome `plan_week_guards` (versão 20261103092159), então não foi reaplicada | `supabase/functions/*`, `supabase/migrations/20261103000000_transition_session_lock.sql` |
+| 2. Voltar de settings | feito (`unstable_settings.initialRouteName = 'index'`) | `app/(app)/(tabs)/plan/_layout.tsx` |
+| 3. próxima sessão e "Semana concluída, avance" | feito, com testes | `lib/planProgress.ts`, `components/home/TodayCard.tsx`, `components/plan/NextSessionCard.tsx` |
+| 4. flush global da fila | feito | `hooks/useQueueFlush.ts`, `app/(app)/_layout.tsx` |
+| 5. 401 logo após login | feito: uma nova tentativa após 800 ms | `hooks/useProfile.ts` |
+| 7. filtro de esforço | feito | `lib/perceivedEffort.ts` |
+| 8. sent_unlinked e saved_unlinked | já estava no código | `lib/activityQueue.ts`, `hooks/useSaveActivity.ts` |
+| 9. Voltar do hardware no resumo | feito, pelo mesmo `useSummaryExit`; `gestureEnabled: false` já estava no layout | `hooks/useSummaryExit.ts` |
+| 10. perfil atualizado na conclusão | feito | `hooks/useCompleteOnboarding.ts` |
+| 12. directResume só na mesma sessão | feito | `hooks/useStartWorkout.ts` |
+| 13. indicador no play | feito | `components/navigation/PlayTabBar.tsx` |
+| 14. erro offline citando conexão | feito no gerador de plano; "Tentar novamente" já existia em Início e Atividades | `hooks/useGeneratePlan.ts` |
+| 15. rótulo Retomar e tema do Descartar | feito (rótulo e tema). Salto de layout ao pausar não feito | `components/workout/workoutDialogs.tsx` |
+
+Não feito nesta rodada: 6 (controles do treino guiado), 11 (ver nota abaixo), 16 e 17 (copy e regras de lembrete e geração), e os itens 15 e 16 restantes.
+
+Nota do item 11: a ordem atual (desregistrar o push antes do `auth.signOut`) é intencional, do commit a056269. O delete em `push_tokens` depende da sessão (RLS); chamando `signOut` antes, o desregistro falharia e o aparelho continuaria recebendo push da conta antiga. Mantido; precisa de decisão.
+
+## Rodada 4 (loop QA): tabela consolidada de achados
+
+Frente A (aparelho) não executada de forma confiável: outro agente usou o RX8T10EZ26E ao mesmo tempo (logcat mostra `pm revoke`, toques e `font_scale` de outra origem). Repetir a frente A com o aparelho exclusivo.
+
+Senhas das contas de teste: qa1, qa4 e qa5 usam `QaPaceless123`; qa2 e qa3 usam `PacelessQA#2026`.
+
+### Novos
+
+| id | severidade | status |
+|----|-----------|--------|
+| B4-01 regeneração mantém semana atual sem sessões nela; sessões futuras iniciáveis | major | aberto |
+| C-QUEUE-POLL-REFETCH-STORM polling da fila notifica sempre e conta itens de outro usuário | major | aberto |
+| C-WALK-TYPE-COMPLETES-RUN-SESSION troca para Caminhada conclui sessão de corrida (decisão Pedro) | minor | aberto |
+| C-FINISH-BACK-POPS-WORKOUT Voltar durante "Salvando" desmonta a tela de treino | minor | aberto |
+| C-SUMMARY-BACK-DOUBLE-EXIT exit do resumo sem trava de reentrada | minor | aberto |
+| C-QUEUED-SYNC-REPORTS-DROPPED-AS-SYNCED resumo mostra salvo quando outro flush descartou | minor | aberto |
+| B4-02 generate-plan não valida start_date quando o plano está inalterado | minor | aberto |
+| B4-04 get_progress_summary(null) não lança invalid_today | minor | aberto |
+
+### Reabertos / ainda abertos
+
+B3-03 (major), B3-13 (major, webhook e push sem secrets; webhook com verify_jwt=true), B3-16 (major, funil), B3-04, B3-05 (parcial), B3-08, B3-09, B3-12, B3-14 (minor).
+Corrigidos confirmados no backend: B3-01, B3-02/B-27, B-26.
+
+### Descartados / pendentes
+
+- R4-ENV-DEVICE-SHARED: processo de QA, não é bug do app.
+- R4-TAB-PERFIL-JUMPS-TO-PLANO: não confirmado (interferência de outro agente); repetir na próxima rodada.
+- R4-PLANO-PREMIUM-COPY-FLAG-OFF: decisão de produto (Pedro) sobre o cartão de assinatura com a flag desligada.
+- B4-03: correção de documentação (feita acima).
+
+## Rodada 4 (segunda consolidação: aparelho com conta qa3, backend e código)
+
+Aparelho ainda compartilhado com outra sessão entre 08:20 e 08:40, e a OTA "QA rodada 3" só chegou às 08:21. Os achados abaixo foram conferidos no código.
+
+| id | severidade | status |
+|----|-----------|--------|
+| R4-LOCK-RELOCK-ON-RELEASE: segurar para desbloquear volta a bloquear ao soltar (onPress do mesmo gesto, `WorkoutControls.tsx`); treino sem saída | blocker | aberto (reabre A-LOCK-UNLOCK) |
+| R4-PAYWALL-ERROR-FLAG-OFF: semana bloqueada abre paywall com "Não foi possível carregar os planos" com a flag desligada (env EAS preview ou OTA sem 08005a6) | major | aberto |
+| R4-FONT13-GUIDED-OVERLAP: treino guiado com fonte 1.3 trunca rótulos e a linha de FC fica sob o botão de pausa; pausado, as métricas somem | major | aberto |
+| R4-OFFLINE-ACTIVITIES-PARTIAL: offline, Atividades mostra só pendentes e totais parciais sem erro | major | aberto |
+| C-QUEUED-UNLINKED-UI: flush da fila grava sem vínculo e o resumo diz "Treino do plano concluído" | minor | aberto |
+| C-STOP-DIALOG-TIME: cronômetro corre com o diálogo Finalizar aberto | minor | aberto |
+| C-PENDING-EFFORT-RMW: mapa de esforços pendentes sem trava | minor | aberto |
+| C-START-STALE-SESSION: iniciar por id sem revalidar a sessão no servidor | minor | aberto |
+| R4-LOCK-HINT-WRONG-TARGET: dica "Segure para desbloquear" sob o botão central | minor | aberto |
+| R4-HOME-OFFLINE-CONTRADICTORY: "Configure seu plano" quando o plano falhou ao carregar | minor | aberto |
+| R4-GENERATE-PLAN-NAV: após Gerar plano abre a sessão 1; Voltar do sistema e seta divergem | minor | aberto |
+| R4-SPLIT-PACE-MISMATCH: parcial com 124 s x atividade com 188 s após retomada | minor | aberto |
+| R4-HOME-DISTANCE-ROUNDING: precisão de distância diferente entre Início e Atividades | minor | aberto |
+| R4-TOUCH-TARGETS: sino e avatar do Início abaixo de 44 dp | minor | aberto |
+| R4-SETTINGS-SCROLL-CLIP: Configurações do plano cortada acima da barra | minor | aberto |
+
+Duplicados ou já registrados: B-SUMMARY-NULL (= B4-04), C-FLUSH-NOTIFY-STORM (= C-QUEUE-POLL-REFETCH-STORM), C-FINISH-DISCARD-RACE (= C-FINISH-BACK-POPS-WORKOUT), R4-PLAN-START-WEEK-LABEL (= R3-PLAN-GENERATION-DAYS), R4-GPS-DRIFT-INDOOR (= D-K04), C-MIDNIGHT-STALE-TODAY (resto de C-PLAN-RACE), B3-03, B3-04, B3-05, B-18, B-09, B-INFRA-PUSH-WEBHOOK-CONFIG (= B3-13), B-INFRA-LEAKED-PW.
+Descartados: R4-A11Y-TREE-STALE (precisa de TalkBack), R4-FONT-CHANGE-RESTART (comportamento padrão do Android), R4-DEVICE-CONTENTION (processo), R4-STALE-SESSION-NO-PROFILE (perfil apagado por outro agente), C-TZ-SERVER-VS-DEVICE (decisão de produto), B-ACCOUNT-ARTIFACTS (higiene de dados).
+
+## Rodada 4 — correções implementadas (implementador, fix/device-qa)
+
+Itens 1 a 15 do pedido de rodada 4 tratados no código. Sem mudança de banco nem de Edge Function nesta etapa.
+
+- Trava do treino: segurar 1 s desbloqueia e o soltar não bloqueia de novo; toque curto com controles desbloqueados bloqueia. Dica "Segure para desbloquear" sob o botão de cadeado.
+- Layout do treino guiado em fonte 1.3: rótulos curtos ("Distância", "Ritmo", "Ritmo médio") com a unidade no valor; cabeçalho, guia de blocos e métricas em área de rolagem, controles fixos.
+- Atividades: falha de carga sem lista anterior mostra estado de erro com "Tentar novamente", sem itens pendentes e sem totais; com lista anterior, mantém a lista e oculta os totais. O erro some ao carregar com sucesso.
+- Atividade enviada sem vínculo com o plano: resumo mostra "Treino salvo, mas sem vínculo com o plano.".
+- Diálogo "Finalizar treino?": cronômetro e rastreio pausam ao abrir e retomam ao cancelar.
+- "Iniciar treino" com sessão do plano: revalida a sessão no plano antes de abrir; sessão não iniciável gera aviso.
+- Esforço percebido pendente: gravação, esquecimento e envio sob trava única.
+- "Próximo treino" com falha de carga do plano mostra "Plano indisponível" com nova tentativa.
+- "Gerar plano" leva à visão geral do plano (substitui a configuração na pilha).
+- Splits: o tempo sem rastreio (antes do primeiro ponto de GPS e lacunas) entra no primeiro split; a soma dos splits bate com a duração.
+- Distância com duas casas em Início, Atividades e Último treino (um só formatador).
+- Toques: avatar e sino já tinham hitSlop de 12 dp (48 dp a 60 dp de alvo). O lápis de editar nome é parte da linha inteira, que já tem área de toque acima de 44 dp.
+- Configurações do plano: rolagem chega à barra, com paddingBottom da altura da barra de abas.
+- Paywall: `useOfferings` não chama RevenueCat com a flag desligada. `EXPO_PUBLIC_PAYWALL_ENABLED` não existe no ambiente EAS `preview` (ausente = desligado).
+- Login Apple: falha "provider not enabled" é configuração do Supabase, fora do código.
+
+## Rodada 5 (loop QA): tabela consolidada de achados
+
+Aparelho exclusivo (qa1 e uma conta descartável criada por SQL), backend parcial e revisão estática. Nenhum blocker. O K-01 passa no aparelho (play inicia corrida de qualquer aba, sessão guiada quando há sessão hoje, Nutrição fora da barra). O OTA respondeu "No update available", então não deu para confirmar a versão do bundle.
+
+### Novos
+
+| id | severidade | status |
+|----|-----------|--------|
+| C4-SAVE-SAMPLES-NO-TIMEOUT envio de amostras de FC sem timeout prende "Salvando treino..." | major | aberto |
+| C4-NO-TIMEOUT-CRITICAL-REQUESTS generate-plan, fetch do perfil, saves do onboarding/configurações e delete-account sem timeout | major | aberto |
+| C4-PROFILE-REFRESH-STALE-CACHE refresh do perfil publica cache antigo e desfaz a edição | major | aberto |
+| D5-SETTINGS-RESET-LOSES-PROGRESS salvar configurações no meio da semana descarta a semana e as sessões concluídas sem aviso | major | aberto |
+| C4-DISCARD-DURING-FINISH seta do topo e Descartar ativos durante o finish | minor | aberto |
+| C4-WEEKSTATUS-RACE-AND-STALE usePlanWeekStatus sem descarte de resposta antiga e sem reload no AppState active | minor | aberto |
+| C4-ACTIVITIES-FLUSH-BLOCKS-LIST flush da fila no caminho crítico da lista; exceção deixa spinner eterno | minor | aberto |
+| D5-SUMMARY-PACE-LABEL-TRUNC rótulo "Ritmo médio (mi..." truncado no resumo | minor | aberto |
+| D5-GUIDED-TITLE-DIM título "Corrida" cinza no treino guiado (K-04c) | minor | aberto |
+| D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG play continua girando com o diálogo offline aberto | minor | aberto |
+| D5-SYNC-BANNER-LATENCY banner do resumo leva ~40 s para virar "Treino salvo" | minor | aberto |
+
+### Reabertos / ainda abertos
+
+- R2-OFFLINE-COLD-START (parcial: D5-HOME-OFFLINE-COLD-FALSE-STATE, Início mostra "Nenhum treino nesta semana" por 12 a 25 s antes do erro).
+- C-QUEUED-UNLINKED-SHOWN-AS-LINKED (parcial: C4-QUEUED-UNLINKED-LOST-ON-FLUSH-RACE, quando outro chamador faz o flush).
+- D-FORM-FEEDBACK, D-FONT13, D-TERMS-PLACEHOLDERS (major, conteúdo), R2-NOTIF-DENIED-TOGGLE-ON, D-K04, D-GUIDED-SHORT-COMPLETES, R3-PLAN-GENERATION-DAYS, R3-WORKOUT-UX-MISC (layout pula; tempo ativo 1 s maior que o total).
+- Backend: B3-03 (major), B3-13 (major, webhook e push respondem 500 sem secrets), B3-04, B3-05 (5 s / 500 km aceito), B3-11, B3-14, B3-15 (comparar histórico de migrations).
+- Corrigidos confirmados: D-ONB-BACK-HEADER, D-ATIV-OFFLINE-ZEROS, D-OFFLINE-SYNC-BANNER (lento), R2-EFFORT-UNSAVED-ON-CONCLUDE, D-K05, C-START-LOCK, B3-01, B3-02, B3-06, B3-07.
+
+### Descartados / infra
+
+- D5-A11Y-STALE-DIALOG-TREE: só indício pelo uiautomator, sem TalkBack.
+- C4-FAB-TOP-EDGE-ANDROID: hipótese não confirmada no aparelho; repetir na próxima rodada.
+- C-D-SIGNUP-EMAIL: cadastro devolveu 400 email_address_invalid para qa+cad0311@paceless.app (infra de e-mail/SMTP pendente; a mensagem do app é genérica). Login Apple: configuração do Supabase.
+
+## Rodada 5: correções implementadas (implementador, fix/device-qa)
+
+Sem migração e sem deploy de função: só código do app. Sem mudança nativa (app.json, plugins, libs). Decisões em `docs/decisoes-provisorias-prd.md` (DP-74 a DP-76).
+
+| Item | Status | Onde |
+|---|---|---|
+| K-01 play central | já estava implementado (DP-46, DP-47, DP-73); sem mudança nesta rodada. Barra: Início, Plano, play, Atividades (`Activity`), Perfil | `components/navigation/PlayTabBar.tsx`, `app/(app)/(tabs)/_layout.tsx` |
+| C4-SAVE-SAMPLES-NO-TIMEOUT | feito: 10 s; timeout ou erro cai na fila de amostras e o treino segue como salvo | `hooks/useSaveActivity.ts` |
+| C4-NO-TIMEOUT-CRITICAL-REQUESTS | feito por chamada, com `withTimeout` (DP-75). Erro com "Tentar novamente" em plano pronto, configurações e paywall; perfil cai no cache | `hooks/useGeneratePlan.ts`, `hooks/useProfile.ts`, `lib/onboardingSave.ts`, `hooks/useCompleteOnboarding.ts`, `hooks/usePlanSettings.ts`, `hooks/useDeleteAccount.ts` (com `finally`) |
+| C4-PROFILE-REFRESH-STALE-CACHE | feito: `fromCache` no resultado; `refresh()` só publica dado do servidor. Carga inicial segue usando o cache | `hooks/useProfile.ts` |
+| D5-SETTINGS-RESET-LOSES-PROGRESS | feito: diálogo antes de salvar com a data do novo início; "Seu plano começa em" no Início e no Plano enquanto não começou (semana 1). Manter a semana é decisão do Pedro (DP-28, DP-74) | `app/(app)/(tabs)/plan/settings.tsx`, `lib/planSettingsCopy.ts`, `hooks/usePlanSettings.ts`, `lib/planProgress.ts` (`planStartsOn`), `lib/planCalendar.ts` (`firstSessionDate`), `components/home/TodayCard.tsx`, `components/home/WeekProgressCard.tsx`, `components/plan/PlanHero.tsx` |
+| C4-DISCARD-DURING-FINISH | feito: topo e Descartar do menu ficam inativos durante finalizar e depois de finalizado | `app/(app)/workout/[id].tsx` |
+| C4-WEEKSTATUS-RACE-AND-STALE | feito: `requestRef` descarta resposta antiga; recarrega ao voltar para `active` | `hooks/usePlanWeekStatus.ts` |
+| C4-ACTIVITIES-FLUSH-BLOCKS-LIST | feito: flush em segundo plano com `catch`; `loading` e `refreshing` voltam sempre (`finally`) | `hooks/useActivities.ts` |
+| D5-SUMMARY-PACE-LABEL-TRUNC | feito: rótulo "Ritmo médio" e a unidade no valor, como na corrida | `app/(app)/workout/summary.tsx`, `components/workout/workoutStats.ts` (`paceValue`) |
+| D5-GUIDED-TITLE-DIM | feito: o título do treino guiado sai sem opacidade; chevron só quando o tipo é editável | `components/workout/WorkoutHeading.tsx` |
+| D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG | feito: o diálogo "Sem conexão: iniciar corrida livre?" abre depois que `starting` volta a falso | `hooks/useStartWorkout.ts` |
+| D5-SYNC-BANNER-LATENCY | feito: confere após cada flush, em mudanças da fila e ao voltar para `active`. Sem NetInfo (DP-76) | `hooks/useQueuedSync.ts` |
+| C4-QUEUED-UNLINKED-LOST-ON-FLUSH-RACE | feito: `activityStoredOnServer` devolve `linked` a partir de `user_plan_workout_id`; o desfecho não depende do resultado de quem fez o flush | `lib/activityStored.ts` (novo), `lib/activityQueue.ts`, `hooks/useQueuedSync.ts`, `app/(app)/workout/summary.tsx` |
+| D5-HOME-OFFLINE-COLD-FALSE-STATE | feito: cards do Início mostram "Carregando" até plano e semana resolverem; as buscas já rodam em paralelo (o flush deixou de bloquear a lista) | `app/(app)/(tabs)/index.tsx`, `components/home/TodayCard.tsx`, `components/home/WeekProgressCard.tsx` |
+
+Testes: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` passam (77 testes; novos: `firstSessionDate` em `lib/planCalendar.test.ts`).
+
+Ainda sem teste automatizado: `planStartsOn` e os textos dos cards. Validar no aparelho na próxima rodada: salvar configurações no meio da semana, plano que ainda não começou, timeout com rede lenta, play offline.
+
+Fora do código: 429 de cadastro (infra, SMTP próprio pendente); login Apple "provider not enabled" (configuração do Supabase).
+
+## Rodada 6 — achados consolidados
+
+| id | severidade | status |
+|---|---|---|
+| C5-SPLIT-FIRST-ABSORBS-STOPS | major | novo, aberto |
+| C5-DELETE-ACCOUNT-TIMEOUT-AND-LEFTOVERS | major | novo, aberto |
+| B5-WEBHOOK-JWT-GATE | major | novo, aberto (deploy) |
+| R6-HOME-RETRY-PARTIAL | major | novo, aberto |
+| R6-PACE-UNIT-WRAP | minor | novo, aberto (regressão do D5-SUMMARY-PACE-LABEL-TRUNC) |
+| R6-EFFORT-BANNER-STALE | minor | novo, aberto |
+| R6-REPEAT-NO-CONFIRM | minor | novo, aberto |
+| R6-GPS-WARNING-OVERLAP | minor | novo, aberto |
+| R6-GPS-DRIFT-STATIONARY | minor | novo, aberto |
+| R6-WORKOUT-A11Y-TREE | minor | novo, aberto (indício via uiautomator) |
+| R6-WORKOUT-STARTED-AT-STALE | minor | novo, aberto |
+| C5-PROFILE-CACHE-NEVER-CLEARED-ON-SIGNOUT | minor | novo, aberto |
+| C5-IDLE-DISCARD-NO-SERVER-REPORT | minor | novo, aberto |
+| C5-TRANSITION-NOTIFY-STORM | minor | novo, aberto |
+| C5-GUIDE-BLOCKS-DEPEND-ON-PLAN-FETCH | minor | novo, aberto |
+| D-FONT13 | major | reaberto (treino com fonte 1.3, filtros de Atividades) |
+| R3-PLAN-GENERATION-DAYS | major | reaberto (4–6 dias geram 3 sessões) |
+| R2-NOTIF-DENIED-TOGGLE-ON | minor | reaberto (parcial) |
+| R2-OFFLINE-COLD-START | minor | melhorou; ainda 12–15 s até o erro |
+| R3-COPY-INCONSISTENT | minor | reaberto ("Pronto para o seu treino de hoje?", "Sua conta") |
+| R3-WORKOUT-UX-MISC | minor | aberto (layout pula ao pausar) |
+| B3-03, B-19, B3-13, B3-16 | major | abertos (backend) |
+| B3-04, B3-05, B4-02, B3-11, B3-14, B-18, B3-07 | minor | abertos (backend) |
+| K-01 play central | blocker | corrigido e confirmado no aparelho |
+| D-ONB-BACK-HEADER, D-ATIV-OFFLINE-ZEROS, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D5-GUIDED-TITLE-DIM, D5-SETTINGS-RESET-LOSES-PROGRESS, R2-EFFORT-UNSAVED-ON-CONCLUDE, B3-01, B4-04, B3-02, B4-01 | — | corrigidos e confirmados |
+
+Descartados nesta rodada: R6-REMINDER-TIME-LOST-WRITE (não reproduzido), B5-GP-PARALLEL-500 (1 de 18, sem log), B5-DURATION-WINDOW (coberto por B3-05), B5-PUSH-FK-409 e B3-18 (efeito de outros agentes), R6-SIGNUP-TEST-DOMAIN (infra: domínio .test é rejeitado pelo Supabase; usar contas criadas por SQL).
+
+Processo (B5-QA-DOC): qa1 e qa4 entram com `QaPaceless123`, qa2 e qa3 com `PacelessQA#2026`; usar uma conta por agente. qa+r6b@paceless.test ficou no banco e pode ser apagada.
+
+## Rodada 5 — Frente B (backend, remoto, 03/11)
+
+Conta usada: qa5 (restaurada: sem assinatura ativa, plano gratuito/pleno de teste). Todas as chamadas de função em transação com rollback, exceto `generate-plan`.
+
+Confirmados corrigidos no remoto: B-01 (`*_plan_week(null)` lança `invalid_today`), B-04, B-19 (upgrade na semana 2 mantém `current_week=2`), B-20 (409 `downgrade_requires_confirmation`), B-21, B-22, B-25 (400 `invalid_body`), B-27 (índice único `in_progress`), B-29 (RLS recusa vínculo com sessão futura), B-23 (índice criado), B4-02 (`startDate` inválido dá 400; o corpo usa `startDate`, não `start_date`), B4-04.
+
+Novos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| R5-TRANSITION-FUTURE-DATE | minor | `transition_plan_session(..., 'in_progress')` aceita sessão agendada para dia futuro da semana atual, mas a política de INSERT em `activities` exige `scheduled_date <= hoje`; a corrida guiada dessa sessão nunca é vinculada nem conclui | qa5: sessão de 07/11 em 03/11 vira `in_progress`; insert com `user_plan_workout_id` dela falha 42501 |
+| R5-SUMMARY-COUNTS-IMPORTED | minor (decisão) | `get_progress_summary` soma atividades importadas (`health_connect`) em sessões, distância e tempo | insert source=health_connect 7000 m: `week.sessions=2` |
+| R5-CHECKS-GAPS | minor | `avg_pace_seconds_per_km` sem teto (999999 aceito), `avg_heart_rate > max_heart_rate` aceito, `profiles.training_days` aceita repetidos e tamanho livre | inserts em rollback aceitos |
+| R5-USER-PLANS-DELETE-GRANT | minor | `authenticated` tem DELETE em `user_plans`: o usuário apaga o plano ativo direto pela API (cascata nas sessões) sem passar por regra de negócio | grant em `information_schema.role_table_grants` |
+| R5-DELETE-ACCOUNT-RC-SKIP | minor | `delete-account` sem `REVENUECAT_SECRET_KEY` apaga a conta e ignora o RevenueCat (retorna sucesso); assinatura ativa fica órfã | `index.ts` `deleteRevenueCatSubscriber` |
+
+Ainda abertos (sem mudança): B-03/B3-13 (`push` e `revenuecat-webhook` respondem 500 "Function is not configured"; webhook com `verify_jwt=true` não aceita chamadas do RevenueCat), advisors (leaked password desligado, 6 RPCs SECURITY DEFINER executáveis por `authenticated`, intencional; `device_credentials` com RLS sem política), constraints `NOT VALID` em activities (B4-05). B-28 desatualizado: qa4 a qa6 existem.
+
+Não coberto: concorrência real, `delete-account` real (destrutivo), upload de avatar, push.
+
+## Rodada 5 — consolidação do orquestrador (A + B + C)
+
+Frente A não rodou: outro agente usava o aparelho ao mesmo tempo. Isso é problema de processo, não do app. Nenhum achado de aparelho foi aceito. A barra nova (K-01) aparece na tela; o play em cada aba segue sem verificação no aparelho.
+
+| id | severidade | status |
+|---|---|---|
+| R5-TRANSITION-FUTURE-DATE | minor | corrigido: `20261103140000_transition_future_session.sql` aplicada no remoto (`session_not_current` para sessão de dia futuro) |
+| R5-CHECKS-GAPS | minor | corrigido: `20261103160000_activity_profile_checks.sql` aplicada no remoto (FC máx >= média, pace <= 3600, `training_days` com até 7 dias sem repetidos; 3 checks NOT VALID validados após conferir linhas) |
+| R5-USER-PLANS-DELETE-GRANT | minor | corrigido: `20261103150000_user_plans_delete_revoke.sql` aplicada no remoto (sem DELETE para `authenticated`, política removida) |
+| R5-DELETE-ACCOUNT-RC-SKIP | minor | corrigido no código (`delete-account` responde 502 sem `REVENUECAT_SECRET_KEY` quando há assinatura ativa); NÃO implantado: exige a chave criada antes do deploy |
+| C-FINISH-REJECT-STUCK | minor | aberto (novo) |
+| R5-SUMMARY-COUNTS-IMPORTED | minor | decisão de produto pendente (Pedro), não é bug |
+| B-03 (B-03-CONFIRM) | major | já registrado; segue aberto (secrets e verify_jwt do webhook) |
+| B-INFRA-ADVISORS | info | infra: ligar leaked password protection no Auth |
+| C-START-SILENT-GUARD | minor | descartado: especulativo, sem observação no aparelho |
+| R5-DEVICE-CONTENTION-LIVE | processo | descartado como bug do app; o workflow deve rodar um só agente por aparelho |
+| R5-OTA-UNCONFIRMED / R5-K01-TABBAR-OBSERVED | info | só observação; repetir na rodada 6 |
+
+## Rodada 6 — Frente B (backend, remoto, 03/11)
+
+Tudo em transação com rollback, exceto chamadas HTTP à Edge Function. Contas: qa4, qa5, qa6.
+
+Confirmados corrigidos (regressão ok): `advance/repeat/get_plan_week_status/get_progress_summary(null ou data fora de janela)` lançam `invalid_today`; avançar/repetir semana aberta recusa (`cannot_*:not_closed`); `transition_plan_session` (sessão alheia/inexistente/nula = `session_not_found`, inválidas = `invalid_transition`, nova `in_progress` marca a anterior como `interrupted/superseded`); RLS cruzada (select/update/delete/insert em profiles, activities, samples, user_plans, workouts, achievements, settings, push_tokens, devices) sem vazamento; `created_at` e `user_achievements` não graváveis; goal/level antigos recusados; `ended_at<started_at`, distância negativa, atividade futura e esforço 11 recusados; id e `external_id` duplicados recusados; atividade importada não gera conquista; `generate-plan`: 401 sem token, 400 `invalid_body`/`invalid_start_date`, 405 GET, 422 `level_not_supported`, 409 `downgrade_requires_confirmation`; `delete-account`: 401 sem token/JWT inválido/anon key.
+
+Novos / ainda abertos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| R6-QA-LOGIN-QA1-QA2 | processo | qa1 e qa2 não entram via `/auth/v1/token` (invalid_credentials) com nenhuma das duas senhas, embora o hash em `auth.users` confira (qa1=QaPaceless123, qa2=PacelessQA#2026 por `crypt`). qa3 usa PacelessQA#2026; qa4/qa5/qa6 usam QaPaceless123 | curl de login; `select encrypted_password = crypt(...)` retorna true |
+| R5-CHECKS-GAPS (reconfirmado) | minor | `avg_pace_seconds_per_km=999999` e `training_days` com 9 itens repetidos continuam aceitos | insert/update em rollback |
+| R5-TRANSITION-FUTURE-DATE (reconfirmado) | minor | `in_progress` aceita sessão de 09/11 em 03/11 | qa4, sessão 937b3a3d |
+| R6-PLAN-STARTS-NEXT-WEEK | info | plano gerado em 03/11 (terça) tem `week_started_on=2026-11-09` e primeira sessão só em 09/11; confirmar se é a regra pretendida (ver R3-PLAN-GENERATION-DAYS) | `get_plan_week_status('2026-11-03')` qa4 |
+| B-03 (reconfirmado) | major (deploy) | `push` e `revenuecat-webhook` respondem 500 "Function is not configured"; webhook com `verify_jwt=true` rejeita o RevenueCat | curl |
+| B-INFRA-ADVISORS (reconfirmado) | info | leaked password protection off; 6 RPCs SECURITY DEFINER executáveis por `authenticated` (intencional); `device_credentials` com RLS sem política; 6 índices sem uso | get_advisors |
+
+Logs (api/postgres/edge) sem 5xx nem erro novo desde 12:00Z. Não coberto: concorrência real, `delete-account` real, upload de avatar, push.
+
+## Rodada 7 — consolidação do orquestrador (A + B + C)
+
+Frente A parcial: a partir de ~11:14 outro agente (r6) usou o mesmo aparelho. Tudo depois disso foi descartado. Isso é um problema de processo, não um bug do app.
+
+| id | severidade | status |
+|----|-----------|--------|
+| R7-SETTINGS-INELIGIBLE-LEVEL | major | aberto |
+| R7-SETTINGS-DIRTY-AFTER-SAVE | major | aberto |
+| C6-SIGNOUT-DISCARDS-UNSYNCED-DATA | major | aberto |
+| C6-RESET-PASSWORD-NO-SET-SCREEN | major | aberto |
+| C6-SETTINGS-409-DOWNGRADE-GENERIC-ERROR | minor | aberto |
+| C6-AUTH-SUBMIT-NO-REENTRY-GUARD | minor | aberto |
+| R7-GPS-ON-DURING-RESUME-DIALOG | minor | aberto |
+| R7-LOGIN-STALE-VALIDATION | minor | aberto |
+| C6-PLAN-SESSION-NO-FOOTER-FOR-PAST-OR-CANCELLED | minor | aberto |
+| C6-REMINDER-SYNC-RERUN-ON-EVERY-PROFILE-REFRESH | minor | aberto |
+| R7-ACTIVITY-ROW-INCONSISTENT-DISTANCE | minor | aberto |
+| R7-PLAN-READY-LAYOUT | minor | aberto |
+| R7-HOME-OFFLINE-TRIPLE-ERROR | minor | reaberto como R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL (não é novo) |
+| D-GUIDED-SHORT-COMPLETES, R3-OFFLINE-NO-RETRY-BUTTON, R2-NOTIF-DENIED-TOGGLE-ON, R2-HOME-NEXT-SESSION, R2-OFFLINE-COLD-START | — | reconfirmados abertos |
+| R5-CHECKS-GAPS, R5-TRANSITION-FUTURE-DATE, B-03, B-INFRA-ADVISORS | — | reconfirmados abertos (backend) |
+| R6-PLAN-STARTS-NEXT-WEEK | — | duplicado de R3-PLAN-GENERATION-DAYS |
+| R7-DEVICE-CONTENTION, R6-QA-LOGIN-QA1-QA2 | — | processo/contas, fora do app |
+
+Corrigidos e confirmados no aparelho: K-01 (play central), D-ONB-BACK-HEADER, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG.

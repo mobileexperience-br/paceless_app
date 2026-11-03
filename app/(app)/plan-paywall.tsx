@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
@@ -24,11 +24,15 @@ export default function PlanPaywallScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const { alert } = useDialog();
+  const { alert, confirm } = useDialog();
   const { generate } = useGeneratePlan();
   const { reload } = useActivePlan();
+  const closedRef = useRef<boolean>(false);
+  const purchasingRef = useRef<boolean>(false);
 
   const close = (): void => {
+    if (closedRef.current) return;
+    closedRef.current = true;
     if (router.canGoBack()) router.back();
     else router.replace('/(app)');
   };
@@ -37,7 +41,7 @@ export default function PlanPaywallScreen(): ReactElement {
     let last: GeneratePlanResult | null = null;
     for (let attempt = 0; attempt < PREMIUM_ATTEMPTS; attempt += 1) {
       last = await generate();
-      if (last.code === 'rate_limited') break;
+      if (last.code === 'rate_limited' || last.code === 'level_not_supported' || last.code === 'profile_incomplete') break;
       if (last.code === 'ok' && last.summary?.tier === 'full') {
         await reload();
         close();
@@ -46,8 +50,17 @@ export default function PlanPaywallScreen(): ReactElement {
       if (attempt < PREMIUM_ATTEMPTS - 1) await wait(PREMIUM_RETRY_MS);
     }
     const plan = await reload();
-    if (last?.code === 'failed' && last.error) {
-      await alert({ title: 'Plano não atualizado', message: last.error });
+    if (last?.error) {
+      const retry = await confirm({
+        title: 'Plano não atualizado',
+        message: last.error,
+        confirmLabel: 'Tentar novamente',
+        cancelLabel: 'Fechar',
+      });
+      if (retry) {
+        await completeUpgrade();
+        return;
+      }
     } else if (plan?.tier === 'free') {
       await alert({
         title: 'Assinatura confirmada',
@@ -72,6 +85,8 @@ export default function PlanPaywallScreen(): ReactElement {
       </View>
       <PaywallContent
         onPurchased={() => {
+          if (purchasingRef.current) return;
+          purchasingRef.current = true;
           void completeUpgrade();
         }}
       />

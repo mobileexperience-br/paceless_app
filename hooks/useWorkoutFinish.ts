@@ -11,29 +11,55 @@ interface WorkoutFinish {
   requestFinish: () => void;
 }
 
-export function useWorkoutFinish(options: Parameters<typeof useFinishWorkout>[0]): WorkoutFinish {
+interface StopControls {
+  running: boolean;
+  resume: () => void;
+}
+
+export function useWorkoutFinish(
+  options: Parameters<typeof useFinishWorkout>[0] & StopControls,
+): WorkoutFinish {
+  const { running, resume, ...finishOptions } = options;
   const router = useRouter();
   const { alert } = useDialog();
   const { confirmStop } = useWorkoutDialogs();
-  const { finishing, finished, saving, finish } = useFinishWorkout(options);
+  const { finishing, finished, saving, finish } = useFinishWorkout(finishOptions);
   const confirmingRef = useRef<boolean>(false);
 
-  const finishWorkout = (): void => {
-    void finish().then(async (outcome) => {
-      if (outcome !== 'tooShort') return;
-      await alert({
-        title: 'Treino muito curto',
-        message: 'Treinos com menos de 10 segundos não são salvos.',
-        tone: 'dark',
-      });
-      router.back();
+  const showFinishError = async (): Promise<void> => {
+    await alert({
+      title: 'Não foi possível finalizar',
+      message: 'Não conseguimos encerrar o treino agora. Tente finalizar de novo.',
+      tone: 'dark',
     });
+  };
+
+  const finishWorkout = (): void => {
+    finish()
+      .then(async (outcome) => {
+        if (outcome === 'error') {
+          await showFinishError();
+          return;
+        }
+        if (outcome !== 'tooShort') return;
+        await alert({
+          title: 'Treino muito curto',
+          message: 'Treinos com menos de 10 segundos não são salvos.',
+          tone: 'dark',
+        });
+        router.back();
+      })
+      .catch(showFinishError);
   };
 
   const requestFinish = (): void => {
     if (finishing || confirmingRef.current) return;
     confirmingRef.current = true;
-    void confirmStop(finishWorkout).then(() => {
+    const wasRunning = running;
+    if (wasRunning) finishOptions.pause();
+    void confirmStop(finishWorkout, () => {
+      if (wasRunning) resume();
+    }).then(() => {
       confirmingRef.current = false;
     });
   };

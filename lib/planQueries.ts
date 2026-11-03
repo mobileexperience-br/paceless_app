@@ -1,5 +1,5 @@
 import { localToday } from '@/lib/planDates';
-import { sessionState } from '@/lib/planProgress';
+import { countRunSessions, sessionState } from '@/lib/planProgress';
 import {
   parseSessionRows,
   parseUserPlan,
@@ -76,8 +76,8 @@ function assembleWeek(week: ParsedWeek, rows: SessionRow[], today: string): Plan
     attempt,
     sessions,
     history: previousAttempts(week, weekRows, attempt),
-    done: sessions.filter((session) => session.status === 'completed').length,
-    total: sessions.length,
+    done: countRunSessions(sessions).done,
+    total: countRunSessions(sessions).total,
   };
 }
 

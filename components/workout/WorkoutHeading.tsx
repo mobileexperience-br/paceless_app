@@ -35,12 +35,14 @@ export function WorkoutHeading({
           accessibilityState={{ disabled: typeDisabled }}
           disabled={typeDisabled}
           onPress={onPressType}
-          style={[styles.chip, typeDisabled && styles.disabled]}
+          style={styles.chip}
         >
           <Text variant="title1" color={colors.ink}>
             {activityLabels[type]}
           </Text>
-          <ChevronDown size={workout.menuIconSize} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
+          {typeDisabled ? null : (
+            <ChevronDown size={workout.menuIconSize} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
+          )}
         </Pressable>
         <Text variant="caption" color={colors.textSecondary}>
           {sessionTitle ?? 'Treino livre'}
@@ -83,9 +85,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: spacing.sm,
     minHeight: workout.topBarHeight,
-  },
-  disabled: {
-    opacity: workout.disabledOpacity,
   },
   pausedTimer: {
     opacity: workout.disabledOpacity,

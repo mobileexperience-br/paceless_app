@@ -3,7 +3,7 @@ import { trainingDayComboIds } from '@/lib/trainingDayCombos';
 export const onboardingOptions = {
   goal: ['complete_5k', 'race', 'fitness', 'weight_loss'],
   level: ['total_beginner', 'beginner', 'intermediate', 'advanced'],
-  daysPerWeek: ['two', 'three', 'four', 'five_plus'],
+  daysPerWeek: ['two', 'three'],
   trainingDays: trainingDayComboIds,
   strength: ['yes', 'maybe_later', 'no'],
 } as const;

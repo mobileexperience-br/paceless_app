@@ -4,8 +4,11 @@ import type { WorkoutType } from '@/lib/activities';
 import { peekLastFixTimestamp } from '@/lib/trackBuffer';
 import type { RoutePoint } from '@/lib/geo';
 import type { TrackState } from '@/lib/trackProcessor';
+import type { PlanStep } from '@/types/training';
 import { discardTracking, isTrackingTaskRunning } from '@/lib/trackingSession';
 import { currentUserId } from '@/lib/activityQueue';
+import { resumeOwnership } from '@/lib/resumeOwnership';
+import { reportPlanSession } from '@/lib/planSessionRpc';
 
 export const ACTIVE_SESSION_KEY = 'paceless:active-session';
 export const ACTIVE_ROUTE_KEY = 'paceless:active-session-route';
@@ -19,6 +22,11 @@ export interface StopwatchSnapshot {
   startedAt: number | null;
 }
 
+export interface SessionGuide {
+  title: string | null;
+  steps: PlanStep[];
+}
+
 export interface ActiveSession {
   userId: string;
   activityId: string;
@@ -28,6 +36,8 @@ export interface ActiveSession {
   updatedAt: number;
   stopwatch: StopwatchSnapshot;
   track: TrackState;
+  locked: boolean;
+  guide: SessionGuide | null;
 }
 
 export interface ResumableSession {
@@ -92,6 +102,16 @@ export async function discardActiveSession(): Promise<void> {
   await discardTracking();
 }
 
+async function discardOwnSession(session: ActiveSession): Promise<void> {
+  await discardActiveSession();
+  const planSessionId = session.userPlanWorkoutId;
+  if (planSessionId !== null) await reportPlanSession(planSessionId, 'interrupted', 'discarded');
+}
+
+export async function discardResumable(resumable: ResumableSession): Promise<void> {
+  await discardOwnSession(resumable.session);
+}
+
 function restoreStopwatch(session: ActiveSession, taskRunning: boolean): StopwatchSnapshot {
   const { accumulatedMs, startedAt } = session.stopwatch;
   if (startedAt === null) return { accumulatedMs, startedAt: null };
@@ -105,14 +125,16 @@ function restoreStopwatch(session: ActiveSession, taskRunning: boolean): Stopwat
 export async function loadResumableSession(): Promise<ResumableSession | null> {
   const session = await readActiveSession();
   if (!session) return null;
-  if (session.userId !== (await currentUserId())) {
+  const ownership = resumeOwnership(session.userId, await currentUserId());
+  if (ownership === 'defer') return null;
+  if (ownership === 'discard') {
     await discardActiveSession();
     return null;
   }
   const lastFixAt = await peekLastFixTimestamp();
   const lastActivityAt = Math.max(session.updatedAt, lastFixAt ?? 0);
   if (Date.now() - lastActivityAt > SESSION_MAX_IDLE_MS) {
-    await discardActiveSession();
+    await discardOwnSession(session);
     return null;
   }
   const taskRunning = await isTrackingTaskRunning();

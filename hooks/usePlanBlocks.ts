@@ -1,20 +1,27 @@
 import { useMemo } from 'react';
 import { useActivePlan } from '@/hooks/useActivePlan';
+import type { SessionGuide } from '@/lib/activeSession';
 import { findSession } from '@/lib/planProgress';
 import { expandBlocks, type WorkoutBlock } from '@/lib/workoutBlocks';
-import type { PlanSession, PlanStep } from '@/types/training';
+import type { ActivePlan } from '@/types/training';
 
-function usePlanSession(userPlanWorkoutId: string | null): PlanSession | null {
-  const { plan } = useActivePlan();
-  return userPlanWorkoutId !== null && plan !== null ? findSession(plan, userPlanWorkoutId) : null;
+export function liveSessionGuide(plan: ActivePlan | null, userPlanWorkoutId: string | null): SessionGuide | null {
+  if (userPlanWorkoutId === null || plan === null) return null;
+  const session = findSession(plan, userPlanWorkoutId);
+  if (!session) return null;
+  const steps = session.workout.kind === 'run' ? session.workout.steps : [];
+  return { title: session.workout.title, steps };
 }
 
-export function usePlanBlocks(userPlanWorkoutId: string | null): WorkoutBlock[] {
-  const session = usePlanSession(userPlanWorkoutId);
-  const steps: PlanStep[] | null = session?.workout.kind === 'run' ? session.workout.steps : null;
-  return useMemo(() => (steps === null ? [] : expandBlocks(steps)), [steps]);
+interface SessionGuideView {
+  guide: SessionGuide | null;
+  blocks: WorkoutBlock[];
+  title: string | null;
 }
 
-export function usePlanSessionTitle(userPlanWorkoutId: string | null): string | null {
-  return usePlanSession(userPlanWorkoutId)?.workout.title ?? null;
+export function useSessionGuide(userPlanWorkoutId: string | null, storedGuide: SessionGuide | null): SessionGuideView {
+  const { plan } = useActivePlan({ live: false });
+  const guide = liveSessionGuide(plan, userPlanWorkoutId) ?? storedGuide;
+  const blocks = useMemo(() => (guide === null ? [] : expandBlocks(guide.steps)), [guide]);
+  return { guide, blocks, title: guide?.title ?? null };
 }

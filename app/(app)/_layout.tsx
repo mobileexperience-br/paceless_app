@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { Button, EmptyState, InlineError, Screen } from '@/components';
 import { useHealthAutoSync } from '@/hooks/useHealthAutoSync';
+import { useQueueFlush } from '@/hooks/useQueueFlush';
 import { useProfile } from '@/hooks/useProfile';
 import { usePushTokenSync } from '@/hooks/usePushTokenSync';
 import { useReminderSync } from '@/hooks/useReminderSync';
@@ -20,7 +21,12 @@ export default function AppLayout(): ReactElement | null {
   useReminderSync();
   usePushTokenSync();
   useHealthAutoSync();
-  useResumeWorkout(!loading && session !== null);
+  useQueueFlush(session !== null);
+  const onboardingDone = profile !== null && profile.onboarding_completed_at !== null;
+  useResumeWorkout({
+    ready: !loading && session !== null && !profileLoading && profile !== null,
+    onboardingDone,
+  });
 
   if (loading) {
     return null;
@@ -82,7 +88,7 @@ export default function AppLayout(): ReactElement | null {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       <Stack.Screen name="workout/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
-      <Stack.Screen name="workout/summary" options={{ animation: 'fade' }} />
+      <Stack.Screen name="workout/summary" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="plan-paywall" options={{ presentation: 'modal' }} />
       <Stack.Screen name="achievements" />
     </Stack>

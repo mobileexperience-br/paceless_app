@@ -190,7 +190,7 @@ export function useRunTracker({
     retryTracking,
     track,
     distanceMeters: track.distanceMeters,
-    currentPaceSecondsPerKm: active && hasSignal ? currentPace(track, elapsedSeconds, nowMs) : null,
+    currentPaceSecondsPerKm: active && hasSignal ? currentPace(track, nowMs) : null,
     averagePaceSecondsPerKm: hasSignal ? averagePaceFor(track.distanceMeters, elapsedSeconds) : null,
     route: track.route,
     splits: trackSplits(track),

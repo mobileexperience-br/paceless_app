@@ -1,11 +1,19 @@
 import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CalendarCheck, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
+import { CalendarCheck, CloudOff, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
-import { isPlanLocked, nextSession, sessionTargetLabel, stateOn, todaySessions } from '@/lib/planProgress';
-import { weekdayName } from '@/lib/planCalendar';
-import { createStyles, opacity, sizes, spacing } from '@/theme';
+import {
+  hasNextWeek,
+  isPlanLocked,
+  isRunSession,
+  nextSession,
+  sessionTargetLabel,
+  stateOn,
+  todaySessions,
+} from '@/lib/planProgress';
+import { formatDayCaption, formatLongDate, weekdayName } from '@/lib/planCalendar';
+import { createStyles, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import type { ActivePlan, PlanSession } from '@/types/training';
 
@@ -13,12 +21,45 @@ interface TodayCardProps {
   plan: ActivePlan | null;
   loading: boolean;
   today: string;
+  startsOn: string | null;
+  failed: boolean;
+  onRetry: () => void;
 }
+
+const loadingView: TodayView = {
+  title: 'Carregando seu treino',
+  detail: 'Aguarde um instante.',
+  route: '/plan',
+  icon: CalendarCheck,
+};
+
+function startsOnView(startsOn: string): TodayView {
+  return {
+    title: `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}`,
+    detail: 'Toque para ver as semanas do plano.',
+    route: '/plan',
+    icon: CalendarCheck,
+  };
+}
+
+const failedView: TodayView = {
+  title: 'Plano indisponível',
+  detail: 'Verifique sua conexão e toque para tentar de novo.',
+  route: '/plan',
+  icon: CloudOff,
+};
 
 const lockedView: TodayView = {
   title: 'Continue no Premium',
   detail: 'Assine para liberar as próximas semanas do plano.',
   route: '/plan-paywall',
+  icon: CalendarCheck,
+};
+
+const advanceView: TodayView = {
+  title: 'Semana concluída, avance',
+  detail: 'Avance para a próxima semana do plano.',
+  route: '/plan',
   icon: CalendarCheck,
 };
 
@@ -38,7 +79,7 @@ function sessionIcon(session: PlanSession): LucideIcon {
   return session.workout.kind === 'strength' ? Dumbbell : Footprints;
 }
 
-function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
+function todayViewOf(plan: ActivePlan | null, today: string, startsOn: string | null): TodayView {
   if (plan === null) {
     return {
       title: 'Nenhum treino agendado',
@@ -47,8 +88,11 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
       icon: Moon,
     };
   }
-  const sessions = todaySessions(plan, today);
-  const pending = sessions.find((session) => stateOn(session, today) !== 'completed');
+  if (startsOn !== null) return startsOnView(startsOn);
+  const todayRuns = todaySessions(plan, today).filter(
+    (session) => isRunSession(session) && session.weekNumber === plan.currentWeek,
+  );
+  const pending = todayRuns.find((session) => stateOn(session, today) !== 'completed');
   if (pending) {
     return {
       title: 'Treino de hoje',
@@ -57,7 +101,7 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
       icon: sessionIcon(pending),
     };
   }
-  const finished = sessions.at(0);
+  const finished = todayRuns.at(0);
   if (finished) {
     return {
       title: 'Treino de hoje concluído',
@@ -68,13 +112,15 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
   }
   const next = nextSession(plan, today);
   if (next) {
+    const restingToday = todaySessions(plan, today).length === 0;
     return {
-      title: 'Hoje é dia de descanso',
-      detail: `Próximo: ${next.workout.title}, ${weekdayName(next.date)}`,
+      title: restingToday ? 'Hoje é dia de descanso' : 'Sem corrida hoje',
+      detail: `Próximo: ${next.workout.title}, ${weekdayName(next.date)} ${formatDayCaption(next.date)}`,
       route: `/plan/session/${next.id}`,
       icon: Moon,
     };
   }
+  if (hasNextWeek(plan)) return advanceView;
   if (isPlanLocked(plan)) return lockedView;
   return {
     title: 'Plano concluído',
@@ -84,21 +130,23 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
   };
 }
 
-export function TodayCard({ plan, loading, today }: TodayCardProps): ReactElement {
+export function TodayCard({ plan, loading, today, startsOn, failed, onRetry }: TodayCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const view = todayViewOf(plan, today);
+  const showFailed = failed && plan === null;
+  const showLoading = loading && plan === null && !showFailed;
+  const view = showFailed ? failedView : showLoading ? loadingView : todayViewOf(plan, today, startsOn);
   const Icon = view.icon;
-  const hidden = loading && plan === null ? styles.hidden : undefined;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${view.title}. ${view.detail}`}
-      accessibilityState={{ busy: loading && plan === null }}
+      accessibilityState={{ busy: showLoading }}
       onPress={() => {
-        router.push(view.route);
+        if (showFailed) onRetry();
+        else router.push(view.route);
       }}
     >
       {({ pressed }) => (
@@ -108,7 +156,7 @@ export function TodayCard({ plan, loading, today }: TodayCardProps): ReactElemen
             <IconBadge tone="primary" size={sizes.badgeLg}>
               <Icon size={sizes.iconLg} color={colors.onPrimary} strokeWidth={sizes.iconStroke} />
             </IconBadge>
-            <View style={[styles.texts, hidden]}>
+            <View style={styles.texts}>
               <Text variant="bodyStrong" numberOfLines={2}>
                 {view.title}
               </Text>
@@ -135,9 +183,6 @@ const makeStyles = createStyles((colors) =>
       flexGrow: 1,
       flexShrink: 1,
       gap: spacing.xs,
-    },
-    hidden: {
-      opacity: opacity.hidden,
     },
     pressed: {
       backgroundColor: colors.track,

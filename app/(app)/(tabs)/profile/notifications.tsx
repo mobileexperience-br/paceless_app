@@ -45,7 +45,7 @@ export default function NotificationsScreen(): ReactElement {
               <Switch
                 value={state.enabled}
                 onValueChange={(value: boolean): void => { void state.toggle(value); }}
-                disabled={state.saving}
+                disabled={state.saving || state.permission === 'denied'}
                 trackColor={{ true: colors.primary, false: colors.track }}
                 thumbColor={colors.white}
                 accessibilityLabel="Lembretes de treino"

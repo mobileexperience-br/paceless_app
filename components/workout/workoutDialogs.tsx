@@ -1,11 +1,11 @@
 import { useMemo, type ReactElement } from 'react';
-import { CircleHelp, Flag, Play, Trash2, type LucideIcon } from 'lucide-react-native';
+import { CircleHelp, Flag, type LucideIcon } from 'lucide-react-native';
 import { useDialog } from '@/hooks/useDialog';
 import { palettes, sizes } from '@/theme';
 
 interface WorkoutDialogs {
   confirmDiscard: (onConfirm: () => void) => void;
-  confirmStop: (onConfirm: () => void) => Promise<void>;
+  confirmStop: (onConfirm: () => void, onCancel: () => void) => Promise<void>;
   showGpsHelp: () => void;
   askResume: () => Promise<boolean>;
 }
@@ -33,13 +33,12 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Continuar',
           destructive: true,
-          icon: renderIcon(Trash2),
           tone: 'dark',
         }).then((confirmed) => {
           if (confirmed) onConfirm();
         });
       },
-      confirmStop: (onConfirm: () => void): Promise<void> => {
+      confirmStop: (onConfirm: () => void, onCancel: () => void): Promise<void> => {
         return confirm({
           title: 'Finalizar treino?',
           message: 'O treino será encerrado e salvo.',
@@ -49,6 +48,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           tone: 'dark',
         }).then((confirmed) => {
           if (confirmed) onConfirm();
+          else onCancel();
         });
       },
       askResume: async (): Promise<boolean> => {
@@ -57,8 +57,6 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           message: 'Você tem um treino em andamento que foi interrompido.',
           confirmLabel: 'Retomar treino',
           cancelLabel: 'Descartar',
-          icon: renderIcon(Play),
-          tone: 'dark',
         });
         if (resume) return true;
         const discard = await confirm({
@@ -67,7 +65,6 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Voltar',
           destructive: true,
-          icon: renderIcon(Trash2),
           tone: 'dark',
         });
         return !discard;
