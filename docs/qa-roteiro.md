@@ -741,3 +741,28 @@ Corrigidos confirmados no backend: B3-01, B3-02/B-27, B-26.
 - R4-TAB-PERFIL-JUMPS-TO-PLANO: não confirmado (interferência de outro agente); repetir na próxima rodada.
 - R4-PLANO-PREMIUM-COPY-FLAG-OFF: decisão de produto (Pedro) sobre o cartão de assinatura com a flag desligada.
 - B4-03: correção de documentação (feita acima).
+
+## Rodada 4 (segunda consolidação: aparelho com conta qa3, backend e código)
+
+Aparelho ainda compartilhado com outra sessão entre 08:20 e 08:40, e a OTA "QA rodada 3" só chegou às 08:21. Os achados abaixo foram conferidos no código.
+
+| id | severidade | status |
+|----|-----------|--------|
+| R4-LOCK-RELOCK-ON-RELEASE: segurar para desbloquear volta a bloquear ao soltar (onPress do mesmo gesto, `WorkoutControls.tsx`); treino sem saída | blocker | aberto (reabre A-LOCK-UNLOCK) |
+| R4-PAYWALL-ERROR-FLAG-OFF: semana bloqueada abre paywall com "Não foi possível carregar os planos" com a flag desligada (env EAS preview ou OTA sem 08005a6) | major | aberto |
+| R4-FONT13-GUIDED-OVERLAP: treino guiado com fonte 1.3 trunca rótulos e a linha de FC fica sob o botão de pausa; pausado, as métricas somem | major | aberto |
+| R4-OFFLINE-ACTIVITIES-PARTIAL: offline, Atividades mostra só pendentes e totais parciais sem erro | major | aberto |
+| C-QUEUED-UNLINKED-UI: flush da fila grava sem vínculo e o resumo diz "Treino do plano concluído" | minor | aberto |
+| C-STOP-DIALOG-TIME: cronômetro corre com o diálogo Finalizar aberto | minor | aberto |
+| C-PENDING-EFFORT-RMW: mapa de esforços pendentes sem trava | minor | aberto |
+| C-START-STALE-SESSION: iniciar por id sem revalidar a sessão no servidor | minor | aberto |
+| R4-LOCK-HINT-WRONG-TARGET: dica "Segure para desbloquear" sob o botão central | minor | aberto |
+| R4-HOME-OFFLINE-CONTRADICTORY: "Configure seu plano" quando o plano falhou ao carregar | minor | aberto |
+| R4-GENERATE-PLAN-NAV: após Gerar plano abre a sessão 1; Voltar do sistema e seta divergem | minor | aberto |
+| R4-SPLIT-PACE-MISMATCH: parcial com 124 s x atividade com 188 s após retomada | minor | aberto |
+| R4-HOME-DISTANCE-ROUNDING: precisão de distância diferente entre Início e Atividades | minor | aberto |
+| R4-TOUCH-TARGETS: sino e avatar do Início abaixo de 44 dp | minor | aberto |
+| R4-SETTINGS-SCROLL-CLIP: Configurações do plano cortada acima da barra | minor | aberto |
+
+Duplicados ou já registrados: B-SUMMARY-NULL (= B4-04), C-FLUSH-NOTIFY-STORM (= C-QUEUE-POLL-REFETCH-STORM), C-FINISH-DISCARD-RACE (= C-FINISH-BACK-POPS-WORKOUT), R4-PLAN-START-WEEK-LABEL (= R3-PLAN-GENERATION-DAYS), R4-GPS-DRIFT-INDOOR (= D-K04), C-MIDNIGHT-STALE-TODAY (resto de C-PLAN-RACE), B3-03, B3-04, B3-05, B-18, B-09, B-INFRA-PUSH-WEBHOOK-CONFIG (= B3-13), B-INFRA-LEAKED-PW.
+Descartados: R4-A11Y-TREE-STALE (precisa de TalkBack), R4-FONT-CHANGE-RESTART (comportamento padrão do Android), R4-DEVICE-CONTENTION (processo), R4-STALE-SESSION-NO-PROFILE (perfil apagado por outro agente), C-TZ-SERVER-VS-DEVICE (decisão de produto), B-ACCOUNT-ARTIFACTS (higiene de dados).
