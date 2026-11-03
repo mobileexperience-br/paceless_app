@@ -1037,3 +1037,38 @@ Pendências abertas nesta rodada:
 | B-03 | major (deploy) | não tratado nesta rodada. `revenuecat-webhook` foi republicada com o código novo; o erro "Function is not configured" depende dos secrets do projeto. |
 | Apple (DP-85) | — | fora do código (provedor desligado no Supabase). |
 | Cadastro por e-mail (429) | infra | não tentado nesta rodada. |
+
+## Fechamento do QA (orquestrador, 03/11)
+
+### Veredito
+
+**Pronto para testadores com ressalvas.** O caminho principal funciona e foi visto no aparelho: onboarding, geração do plano, play central iniciando corrida de qualquer aba (K-01), sessão guiada e corrida livre, gravação com GPS, conclusão com esforço e salvamento em `activities` (rota conferida no banco). Não há blocker aberto no código.
+
+Antes de entregar aos testadores:
+
+1. Publicar OTA no canal `preview` com os commits da Rodada 8 (`9dc8b81`). Não há registro de OTA depois deles; as correções R8 (sessão futura, 1º ponto do GPS, fila na abertura, erro ao concluir) ainda não foram vistas no aparelho.
+2. B-03: configurar os secrets de `push` e `revenuecat-webhook` (hoje 500 "Function is not configured") e `verify_jwt=false` no webhook. Sem isso, assinatura não sincroniza (paywall segue desligado por flag, então não bloqueia o teste de corrida).
+3. SMTP próprio no Supabase: o cadastro por e-mail esbarra no limite (429). Testadores novos não conseguem criar conta por e-mail em volume.
+4. Decisão do Pedro em R8-SERVER-STRENGTH-COUNT (musculação conta para fechar a semana no servidor, mas o cliente mostra só corridas).
+
+### Status final por severidade
+
+| severidade | corrigidos (confirmados no aparelho) | corrigidos (só código/backend) | pendentes |
+|---|---|---|---|
+| blocker | K-01 (play central), D-01 (APK com chave de teste do RevenueCat, resolvido com APK novo) | — | — |
+| major | R7-SETTINGS-INELIGIBLE-LEVEL, R7-SETTINGS-DIRTY-AFTER-SAVE, R6-REPEAT-NO-CONFIRM, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS | C-FUTURE-SESSION-STARTABLE-CLIENT, C6-SIGNOUT-DISCARDS-UNSYNCED-DATA, C6-RESET-PASSWORD-NO-SET-SCREEN | B-03 (deploy/secrets), R8-SERVER-STRENGTH-COUNT (decisão), D-TERMS-PLACEHOLDERS (conteúdo), D-FORM-FEEDBACK |
+| minor | D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D-ATIV-OFFLINE-ZEROS, D-ONB-BACK-HEADER | R5-TRANSITION-FUTURE-DATE, R5-CHECKS-GAPS, R5-USER-PLANS-DELETE-GRANT, R7-GPS-STALE-FIRST-FIX, C-QUEUE-COLD-START-LEFTOVERS, C-WEBHOOK-NO-EVENT-ORDERING, C-FINISH-ERROR-LEAVES-TRACKER-STOPPED, R7-HOME-STRENGTH-SESSION-IGNORED, R7-LOGIN-ERROR-PERSISTS-AFTER-GOOGLE-CANCEL e demais itens da Rodada 7 | D-GUIDED-SHORT-COMPLETES (produto), R2-NOTIF-DENIED-TOGGLE-ON, R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL, R3-OFFLINE-NO-RETRY-BUTTON, R6-GPS-DRIFT-STATIONARY, R6-GPS-WARNING-OVERLAP, R6-WORKOUT-A11Y-TREE, D-FONT13, R8-HISTORY-COUNTS-STRENGTH, C-FINISH-REJECT-STUCK |
+| info / infra | — | — | B-INFRA-ADVISORS (leaked password off), R8-MIGRATION-ORDER-DRIFT, cadastro por e-mail 429 (SMTP), login Apple "provider not enabled" (DP-85), R5-DELETE-ACCOUNT-RC-SKIP (deploy depende de `REVENUECAT_SECRET_KEY`) |
+
+### Cobertura
+
+- **Aparelho (A12, build preview):** onboarding completo, plano, play central em todas as abas, sessão guiada e corrida livre, retomada de treino, conclusão e esforço, Atividades, Perfil, configurações do plano, offline no Início e Atividades, login e logout.
+- **Backend (remoto):** RPCs do plano (transição, avanço, repetição, status, resumo), RLS cruzada em todas as tabelas do usuário, checks de dados, `generate-plan` e `delete-account` (respostas de erro), logs e advisors.
+- **Código:** revisão estática a cada rodada; `tsc`, `eslint --max-warnings 0` e testes (`npm test`) limpos na Rodada 8.
+- **Não coberto:** corrida longa real ao ar livre (só testes curtos e parados, por isso o drift de GPS parado segue aberto), corrida com tela bloqueada por muito tempo, iOS (sem aparelho), compra real e webhook do RevenueCat, push real, `delete-account` real, upload de avatar, concorrência real, cadastro por e-mail em volume, login Apple. As correções da Rodada 8 não foram vistas no aparelho.
+
+### Publicado no remoto
+
+- Migrations: `20261103000000` a `20261103180000` (lock de transição, guardas de dados, retomada de semana, sessão futura, checks de atividade/perfil, revoke de DELETE em `user_plans`, ordem de eventos do webhook).
+- Edge Functions: `generate-plan` e `revenuecat-webhook` republicadas; `delete-account` com o código novo NÃO publicada (exige `REVENUECAT_SECRET_KEY`).
+- OTAs no canal `preview`: "QA rodada 1", "QA rodada 2 review", "QA rodada 3" e as seguintes até a Rodada 7. Rodada 8 sem OTA registrada.
