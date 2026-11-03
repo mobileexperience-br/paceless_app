@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { clearLocalUserData } from '@/lib/pendingActivityData';
 import { cancelReminders } from '@/lib/platform/reminders';
 import { supabase } from '@/lib/supabase';
@@ -13,19 +12,17 @@ interface UseDeleteAccount {
   deleteAccount: () => Promise<DeleteAccountResult>;
 }
 
-type DeletionOutcome = 'rejected' | 'accepted_or_unknown';
-
 const deleteError = 'Não foi possível excluir a conta. Tente novamente.';
 
 export function useDeleteAccount(): UseDeleteAccount {
   const [deleting, setDeleting] = useState(false);
 
-  const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<DeletionOutcome> => {
+  const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<boolean> => {
     try {
       const response = await client.functions.invoke('delete-account');
-      return response.error instanceof FunctionsHttpError ? 'rejected' : 'accepted_or_unknown';
+      return response.error === null;
     } catch {
-      return 'accepted_or_unknown';
+      return false;
     }
   }, []);
 
@@ -35,8 +32,8 @@ export function useDeleteAccount(): UseDeleteAccount {
     }
     setDeleting(true);
     try {
-      const outcome = await requestDeletion(supabase);
-      if (outcome === 'rejected') return { error: deleteError };
+      const deleted = await requestDeletion(supabase);
+      if (!deleted) return { error: deleteError };
       await cancelReminders();
       await clearLocalUserData();
       await supabase.auth.signOut({ scope: 'local' });
