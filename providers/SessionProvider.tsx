@@ -7,12 +7,11 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { authRedirectUrl } from '@/lib/authRedirect';
-import { cancelReminders } from '@/lib/platform/reminders';
-import { clearSessionCaches } from '@/lib/pendingActivityData';
 import { unregisterPushToken } from '@/lib/pushTokens';
+import { clearSignedOutData } from '@/lib/signOutCleanup';
 import { translateError, type AuthErrorLike } from '@/lib/authErrors';
 
 export interface AuthResult {
@@ -63,11 +62,20 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
         setLoading(false);
       }
     });
-    const { data } = supabase.auth.onAuthStateChange((event, next): void => {
+    const applyAuthState = (event: AuthChangeEvent, next: Session | null): void => {
       setSession(next);
       setLoading(false);
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       if (event === 'SIGNED_OUT') setRecovering(false);
+    };
+    const { data } = supabase.auth.onAuthStateChange((event, next): void => {
+      if (event !== 'SIGNED_OUT') {
+        applyAuthState(event, next);
+        return;
+      }
+      void clearSignedOutData().finally(() => {
+        applyAuthState(event, next);
+      });
     });
     return (): void => {
       active = false;
@@ -109,11 +117,8 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
       return notConfigured;
     }
     await unregisterPushToken();
-    await cancelReminders();
     const { error } = await supabase.auth.signOut();
-    if (error) return toResult(error);
-    await clearSessionCaches();
-    return toResult(null);
+    return toResult(error);
   }, []);
 
   const resetPassword = useCallback(async (email: string): Promise<AuthResult> => {

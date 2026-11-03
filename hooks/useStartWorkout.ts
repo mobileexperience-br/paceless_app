@@ -125,10 +125,16 @@ export function useStartWorkout(): UseStartWorkout {
     try {
       offline = await openWorkout(sessionId, options);
     } finally {
-      startInFlight = false;
       setStarting(false);
+      if (!offline) startInFlight = false;
     }
-    if (offline) await offerOfflineFreeRun();
+    if (offline) {
+      try {
+        await offerOfflineFreeRun();
+      } finally {
+        startInFlight = false;
+      }
+    }
   }, [offerOfflineFreeRun, openWorkout]);
 
   return { starting, startWorkout };

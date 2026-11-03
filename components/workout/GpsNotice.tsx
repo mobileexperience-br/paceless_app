@@ -37,15 +37,28 @@ export function GpsNotice({ tracker }: GpsNoticeProps): ReactElement | null {
         <Text variant="caption" center color={palettes.dark.textSecondary}>
           Localização desativada. Permita o acesso para medir distância e ritmo.
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={canAskAgain ? retryTracking : openSettings}
-          style={[styles.action, { borderColor: colors.primary }]}
-        >
-          <Text variant="captionStrong" color={colors.primary}>
-            {canAskAgain ? 'Permitir' : 'Abrir configurações'}
-          </Text>
-        </Pressable>
+        <View style={styles.actions}>
+          {canAskAgain ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={retryTracking}
+              style={[styles.action, { borderColor: colors.primary }]}
+            >
+              <Text variant="captionStrong" color={colors.primary}>
+                Permitir
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={openSettings}
+            style={[styles.action, { borderColor: colors.primary }]}
+          >
+            <Text variant="captionStrong" color={colors.primary}>
+              Abrir configurações
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -74,6 +87,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
   action: {
     minHeight: workout.topBarHeight,

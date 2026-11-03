@@ -68,7 +68,7 @@ function StartButton(): ReactElement {
         accessibilityLabel="Iniciar treino"
         accessibilityState={{ disabled: starting, busy: starting }}
         disabled={starting}
-        hitSlop={VERTICAL_HIT_SLOP}
+        hitSlop={{ bottom: sizes.hitSlop }}
         onPress={() => {
           void startWorkout();
         }}

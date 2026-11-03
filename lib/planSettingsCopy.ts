@@ -6,11 +6,10 @@ export function restartConfirmOptions(restartsPlan: boolean, nextStart: string |
   return {
     title: restartsPlan ? 'Refazer o plano?' : 'Salvar configurações?',
     message: restartsPlan
-      ? `Ao salvar, o progresso da semana atual será reiniciado.${start}`
+      ? `O progresso da semana do plano será reiniciado. Suas atividades registradas continuam salvas.${start}`
       : `Seu plano será atualizado.${start}`,
     confirmLabel: 'Salvar',
     cancelLabel: 'Cancelar',
-    destructive: restartsPlan,
   };
 }
 

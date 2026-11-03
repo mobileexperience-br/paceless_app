@@ -39,7 +39,8 @@ export interface UseGeneratePlan {
 const regenerationError = 'Não foi possível atualizar seu plano. Tente novamente.';
 const connectionError = 'Sem conexão. Verifique sua internet e tente novamente.';
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
-const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
+const rateLimitedError = 'Você mudou o plano há pouco. A configuração foi salva; aguarde alguns minutos e tente de novo.';
+const levelNotSupportedError ='Seu plano ainda não está disponível para o seu nível.';
 const downgradeConfirmError = 'Confirme a redução do plano para continuar.';
 
 const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };
@@ -47,7 +48,7 @@ const failedResult: GeneratePlanResult = { error: regenerationError, code: 'fail
 function resultFor(code: string | null): GeneratePlanResult {
   if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported', summary: null };
   if (code === 'profile_incomplete') return { error: incompleteProfileError, code: 'profile_incomplete', summary: null };
-  if (code === 'rate_limited') return { error: regenerationError, code: 'rate_limited', summary: null };
+  if (code === 'rate_limited') return { error: rateLimitedError, code: 'rate_limited', summary: null };
   if (code === 'downgrade_requires_confirmation') {
     return { error: downgradeConfirmError, code: 'downgrade_requires_confirmation', summary: null };
   }

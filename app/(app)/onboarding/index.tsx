@@ -102,10 +102,10 @@ export default function OnboardingScreen(): ReactElement {
             </SelectableCard>
           ))}
         </View>
+        <InlineError message={error ?? signOutError} />
       </ScrollView>
 
       <View style={styles.footer}>
-        <InlineError message={error ?? signOutError} />
         {isLast ? (
           <Text variant="caption" color={colors.textSecondary} center>
             {HEALTH_DISCLAIMER}
