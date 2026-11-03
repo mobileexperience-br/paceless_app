@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronDown } from 'lucide-react-native';
 import { Text } from '@/components';
 import { activityLabels, type WorkoutType } from '@/lib/activities';
-import { sizes, spacing, workout } from '@/theme';
+import { sizes, spacing, typography, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 interface WorkoutHeadingProps {
@@ -61,11 +61,13 @@ export function WorkoutHeading({
         >
           {formatted}
         </Text>
-        {paused ? (
-          <Text variant="captionStrong" center color={colors.primary}>
-            PAUSADO
-          </Text>
-        ) : null}
+        <View style={styles.statusSlot}>
+          {paused ? (
+            <Text variant="captionStrong" center color={colors.primary}>
+              PAUSADO
+            </Text>
+          ) : null}
+        </View>
         <Text variant="caption" center color={colors.textSecondary}>
           {`Tempo total ${totalFormatted}`}
         </Text>
@@ -93,5 +95,9 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     justifyContent: 'center',
     gap: spacing.sm,
+  },
+  statusSlot: {
+    height: typography.captionStrong.lineHeight,
+    justifyContent: 'center',
   },
 });

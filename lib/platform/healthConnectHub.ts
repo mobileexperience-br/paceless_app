@@ -33,9 +33,21 @@ export { requestHealthConnectPermissions as requestAccess, hasReadSessionAccess 
 export { readHealthConnectWorkouts as readRecentWorkouts } from '@/lib/platform/healthConnectRead';
 export { writeWorkoutToHealthConnect as writeWorkout } from '@/lib/platform/healthConnectWrite';
 
-export function openHubSettings(): Promise<void> {
-  openHealthConnectSettings();
-  return Promise.resolve();
+export async function openHubSettings(): Promise<void> {
+  const status = await getSdkStatus().catch((): number => SdkAvailabilityStatus.SDK_UNAVAILABLE);
+  if (status !== SdkAvailabilityStatus.SDK_AVAILABLE) {
+    await openStoreSafely();
+    return;
+  }
+  try {
+    openHealthConnectSettings();
+  } catch {
+    await openStoreSafely();
+  }
+}
+
+async function openStoreSafely(): Promise<void> {
+  await openStoreForUpdate().catch((): undefined => undefined);
 }
 
 export async function openStoreForUpdate(): Promise<void> {

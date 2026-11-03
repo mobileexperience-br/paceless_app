@@ -47,7 +47,7 @@ export function useAvatar(): UseAvatar {
           await removeAvatarFile(path).catch(() => undefined);
           throw saveError;
         }
-        if (currentPath) await removeAvatarFile(currentPath);
+        if (currentPath) await removeAvatarFile(currentPath).catch((): undefined => undefined);
         await refresh();
       } catch (caught) {
         setError(messageFrom(caught));
@@ -64,7 +64,7 @@ export function useAvatar(): UseAvatar {
     setUploading(true);
     try {
       await saveAvatarPath(userId, null);
-      await removeAvatarFile(currentPath);
+      await removeAvatarFile(currentPath).catch((): undefined => undefined);
       await refresh();
     } catch (caught) {
       setError(messageFrom(caught));

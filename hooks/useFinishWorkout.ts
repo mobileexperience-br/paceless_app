@@ -26,7 +26,7 @@ interface FinishWorkoutOptions {
   pause: () => void;
   clearSession: () => Promise<void>;
   closeSync: () => void;
-  heartRate: { finish: () => HeartRateSummary | null };
+  heartRate: { peek: () => HeartRateSummary | null; finish: () => HeartRateSummary | null };
 }
 
 interface FinishWorkout {
@@ -73,10 +73,11 @@ export function useFinishWorkout({
     pause();
     try {
       const snapshot = await tracker.stop();
-      const hr = heartRate.finish();
+      const hr = heartRate.peek();
       if (seconds < MIN_SAVE_SECONDS) {
         track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
         if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
+        heartRate.finish();
         await clearSession();
         return 'tooShort';
       }
@@ -100,6 +101,7 @@ export function useFinishWorkout({
       const status = await save(draft, hr?.samples ?? []);
       closeSync();
       if (status !== 'failed') {
+        heartRate.finish();
         track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
         await clearSession();
       }

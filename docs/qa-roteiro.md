@@ -1238,3 +1238,29 @@ Notas: cadastro por e-mail com domínios `paceless.test`/`paceless.app` volta 40
 | B-03 / advisors / plans NOT VALID | - | duplicado/infra | B5-WEBHOOK-JWT-GATE e infra já registrados |
 
 Reconfirmados abertos: D-GUIDED-SHORT-COMPLETES, R7-GPS-ON-DURING-RESUME-DIALOG, R6-GPS-WARNING-OVERLAP, R6-GPS-DRIFT-STATIONARY, R6-HOME-RETRY-PARTIAL, R2-OFFLINE-COLD-START, D-FONT13, D-TERMS-PLACEHOLDERS.
+
+## Rodada 11: correções aplicadas
+
+Status dos achados acima após o código desta rodada (verificação no aparelho pendente até a OTA ser instalada).
+
+| Achado | Status | Correção |
+|---|---|---|
+| R11-HC-MANAGE-PERMS-CRASH | corrigido (código) | `openHubSettings()` checa `getSdkStatus()`; sem SDK disponível ou com erro, abre a loja. Erros ao abrir as configurações também caem na loja. Nunca rejeita. |
+| R11-DEEPLINK-STARTS-WORKOUT | corrigido (código) | `reserveWorkoutOpen()` (fluxo interno de início) autoriza a rota por 5 s. Sem autorização e sem retomada, `workout/[id]` faz `replace('/')` sem tocar no GPS. |
+| R11-RESUME-COUNTS-DEAD-TIME | corrigido (código) | Ao retomar, o cronômetro vai para pausado no último tick persistido, sem contar o tempo com o app morto (igual ao treino livre pausado). |
+| R11-SIGNUP-NO-FIELD-ERROR-STATE | corrigido (código) | Todos os `Input` do cadastro recebem `error`, como no login. |
+| R11-SUMMARY-CONCLUIR-BELOW-FOLD | corrigido (código) | Espaçamento da seção de esforço e das ações reduzido (`spacing.lg`). Rodapé fixo não foi feito. |
+| R11-WORKOUT-LAYOUT-JUMP | corrigido (código) | Slots de altura fixa para "PAUSADO" e para a linha de GPS (`GpsNotice`). |
+| R11-LONG-NAME-HOME-WRAP | corrigido (código) | Saudação com `numberOfLines={2}` e `ellipsizeMode="tail"`. |
+| B11-GENERATE-PLAN-BODY-NOT-VALIDATED | corrigido e publicado | `isValidBody` em `_shared/plan/body.ts`: 400 `invalid_body` para body não-objeto, `force` não boolean ou `startDate` não string. Deploy de `generate-plan` feito. |
+| C10-HR-FINISH-BEFORE-SAVE | corrigido (código) | `heartRate.peek()` antes do save; `finish()` só após save aceito (ou descarte de treino curto). |
+| C10-PROGRESS-SUMMARY-RACE | corrigido (código) | `requestRef` incremental; respostas antigas ignoradas. |
+| C10-GENERATE-PLAN-8S-TIMEOUT | corrigido (código) | Timeout de 25 s. Em timeout, recarrega o plano ativo; se existir, é sucesso. |
+| C10-AVATAR-OLD-FILE-REMOVE-FAILS-WHOLE-FLOW | corrigido (código) | Remoção do arquivo antigo é best effort (`.catch`). |
+| C10-PUSH-SECRET-COMPARE | corrigido (código); deploy pendente | `timingSafeEqual` em `_shared/timingSafeEqual.ts` para push e revenuecat-webhook. Webhook: JSON inválido dá 400. Estas duas funções ainda não foram publicadas. |
+
+Play central (K-01): o código já estava assim (barra Início, Plano, play, Atividades, Perfil; Nutrição fora da barra; play chama `startWorkout()`). Nenhuma mudança nesta rodada.
+
+Login Apple: falha `provider not enabled` é configuração do Supabase (provider Apple desabilitado), fora do código.
+
+Cadastro 429: infraestrutura (rate limit de e-mail do Supabase; SMTP próprio pendente), não bug do app.

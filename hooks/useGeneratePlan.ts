@@ -4,8 +4,12 @@ import { templateVersionLabel } from '@/lib/analyticsRules';
 import { isRecord } from '@/lib/activities';
 import { errorCodeOf } from '@/lib/functionErrorCode';
 import { localToday } from '@/lib/planDates';
+import { fetchActivePlan } from '@/lib/planQueries';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
+import type { ActivePlan } from '@/types/training';
+
+const GENERATE_TIMEOUT_MS = 25000;
 
 export type GenerateCode =
   | 'ok'
@@ -60,6 +64,19 @@ function planSummaryOf(body: unknown): PlanSummary | null {
   return { weeks, fullWeeks, tier };
 }
 
+function summaryOfPlan(plan: ActivePlan): PlanSummary {
+  return { weeks: plan.weeks.length, fullWeeks: plan.fullWeeks, tier: plan.tier };
+}
+
+async function activePlanAfterTimeout(): Promise<GeneratePlanResult | null> {
+  try {
+    const plan = await withTimeout(fetchActivePlan());
+    return plan === null ? null : { error: null, code: 'ok', summary: summaryOfPlan(plan) };
+  } catch {
+    return null;
+  }
+}
+
 function generatedSummary(body: unknown): { weeks: number; generatorVersion: unknown } | null {
   if (!isRecord(body) || body['status'] !== 'generated') return null;
   const weeks = body['weeks'];
@@ -77,6 +94,7 @@ export function useGeneratePlan(): UseGeneratePlan {
         supabase.functions.invoke('generate-plan', {
           body: { startDate: localToday(), force },
         }),
+        GENERATE_TIMEOUT_MS,
       );
       if (!response.error) {
         const body: unknown = response.data;
@@ -88,7 +106,7 @@ export function useGeneratePlan(): UseGeneratePlan {
       }
       return resultFor(await errorCodeOf(response.error));
     } catch {
-      return { error: connectionError, code: 'failed', summary: null };
+      return (await activePlanAfterTimeout()) ?? { error: connectionError, code: 'failed', summary: null };
     } finally {
       setGenerating(false);
     }

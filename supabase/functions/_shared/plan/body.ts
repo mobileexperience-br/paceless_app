@@ -9,3 +9,11 @@ export async function readBody(request: Request): Promise<unknown> {
     return INVALID_BODY;
   }
 }
+
+export function isValidBody(body: unknown): boolean {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return false;
+  const fields = new Map<string, unknown>(Object.entries(body));
+  if (fields.has('force') && typeof fields.get('force') !== 'boolean') return false;
+  if (fields.has('startDate') && typeof fields.get('startDate') !== 'string') return false;
+  return true;
+}

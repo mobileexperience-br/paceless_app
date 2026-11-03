@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   effort: {
-    marginTop: layout.sectionGap,
+    marginTop: spacing.lg,
   },
   noGps: {
     flexDirection: 'row',
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   action: {
-    marginTop: layout.sectionGap,
-    marginBottom: layout.screenBottom,
+    marginTop: spacing.lg,
+    marginBottom: spacing.lg,
   },
 });

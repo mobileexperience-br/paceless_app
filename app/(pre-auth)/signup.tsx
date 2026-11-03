@@ -79,7 +79,7 @@ export default function SignUpScreen(): ReactElement {
 
         <View style={styles.form}>
           <Input
-            label="Nome completo"
+            label="Nome completo" error={error !== null}
             autoComplete="name"
             textContentType="name"
             autoCapitalize="words"
@@ -91,7 +91,7 @@ export default function SignUpScreen(): ReactElement {
             onSubmitEditing={() => { emailRef.current?.focus(); }}
           />
           <Input
-            label="E-mail"
+            label="E-mail" error={error !== null}
             inputRef={emailRef}
             autoCapitalize="none"
             autoComplete="email"
@@ -104,7 +104,7 @@ export default function SignUpScreen(): ReactElement {
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
           <Input
-            label="Senha"
+            label="Senha" error={error !== null}
             helper="Mínimo de 6 caracteres"
             inputRef={passwordRef}
             autoCapitalize="none"

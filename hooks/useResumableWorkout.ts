@@ -4,7 +4,7 @@ import { useDialog } from '@/hooks/useDialog';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { discardResumable, loadResumableSession, type ResumableSession } from '@/lib/activeSession';
 import { setResuming } from '@/lib/resumePrompt';
-import { isWorkoutMounted } from '@/lib/workoutPresence';
+import { isWorkoutMounted, isWorkoutStartAuthorized } from '@/lib/workoutPresence';
 
 interface ResumableWorkout {
   ready: boolean;
@@ -22,6 +22,12 @@ export function useResumableWorkout(
   const [resumed, setResumed] = useState<ResumableSession | null>(null);
   const [ready, setReady] = useState<boolean>(resume !== '1');
   const checkedRef = useRef<boolean>(false);
+  const [startAuthorized] = useState<boolean>(() => isWorkoutStartAuthorized());
+  const external = resume !== '1' && !startAuthorized;
+
+  useEffect(() => {
+    if (external) router.replace('/');
+  }, [external, router]);
 
   useEffect(() => {
     if (resume !== '1' || checkedRef.current) return;
@@ -65,5 +71,5 @@ export function useResumableWorkout(
     });
   }, [resume, session, decided, router, alert, askResume]);
 
-  return { ready, resumed };
+  return { ready: ready && !external, resumed };
 }

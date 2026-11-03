@@ -89,7 +89,7 @@ export default function HomeScreen(): ReactElement {
         </View>
 
         <View style={styles.greeting}>
-          <Text variant="title2" style={profileLoading ? styles.hidden : undefined}>
+          <Text variant="title2" numberOfLines={2} ellipsizeMode="tail" style={profileLoading ? styles.hidden : undefined}>
             {firstName ? `Olá, ${firstName}!` : 'Olá!'}
           </Text>
           <Text variant="body" color={colors.textSecondary}>

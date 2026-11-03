@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { timingSafeEqual } from '../_shared/timingSafeEqual.ts';
 
 const expoPushUrl = 'https://exp.host/--/api/v2/push/send';
 const chunkSize = 100;
@@ -86,8 +87,8 @@ function readConfig(): PushConfig | null {
 }
 
 function isAuthorized(request: Request, config: PushConfig): boolean {
-  if (config.secret && request.headers.get('x-push-secret') === config.secret) return true;
-  return request.headers.get('Authorization') === `Bearer ${config.serviceRoleKey}`;
+  if (config.secret && timingSafeEqual(request.headers.get('x-push-secret') ?? '', config.secret)) return true;
+  return timingSafeEqual(request.headers.get('Authorization') ?? '', `Bearer ${config.serviceRoleKey}`);
 }
 
 function tokensFrom(rows: unknown): string[] {
