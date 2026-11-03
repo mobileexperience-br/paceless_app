@@ -13,7 +13,7 @@ import type { HeartRateSummary } from '@/types/heartRate';
 
 const MIN_SAVE_SECONDS = 10;
 
-export type FinishOutcome = SaveResult | 'tooShort';
+export type FinishOutcome = SaveResult | 'tooShort' | 'error';
 
 interface FinishWorkoutOptions {
   activityId: string;
@@ -71,55 +71,59 @@ export function useFinishWorkout({
   const runFinish = async (): Promise<FinishOutcome> => {
     const seconds = elapsedRef.current;
     pause();
-    closeSync();
-    const snapshot = await tracker.stop();
-    const hr = heartRate.finish();
-    if (seconds < MIN_SAVE_SECONDS) {
-      track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
-      if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
-      await clearSession();
-      return 'tooShort';
+    try {
+      const snapshot = await tracker.stop();
+      closeSync();
+      const hr = heartRate.finish();
+      if (seconds < MIN_SAVE_SECONDS) {
+        track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
+        if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
+        await clearSession();
+        return 'tooShort';
+      }
+      const distanceMeters = Math.round(snapshot.distanceMeters);
+      const averagePace = averagePaceFor(snapshot.distanceMeters, seconds);
+      const draft: NewActivity = {
+        id: activityId,
+        type,
+        started_at: startedAtRef.current.toISOString(),
+        ended_at: new Date().toISOString(),
+        duration_seconds: seconds,
+        distance_meters: distanceMeters,
+        avg_pace_seconds_per_km: averagePace,
+        route: snapshot.route.length > 0 ? snapshot.route : null,
+        splits: snapshot.splits.length > 0 ? snapshot.splits : null,
+        user_plan_workout_id: userPlanWorkoutId,
+        avg_heart_rate: hr?.avg ?? null,
+        max_heart_rate: hr?.max ?? null,
+        perceived_effort: null,
+      };
+      const status = await save(draft, hr?.samples ?? []);
+      if (status !== 'failed') {
+        track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
+        await clearSession();
+      }
+      setWorkoutSummary({
+        type,
+        startedAt: draft.started_at,
+        durationSeconds: seconds,
+        distanceMeters,
+        averagePaceSecondsPerKm: averagePace,
+        splits: snapshot.splits,
+        status,
+        distanceUnit,
+        draft,
+        heartRate: hr,
+        discardSession: clearSession,
+      });
+      if (mountedRef.current) {
+        setFinished(true);
+        router.replace('/workout/summary');
+      }
+      return status;
+    } catch {
+      return 'error';
     }
-    const distanceMeters = Math.round(snapshot.distanceMeters);
-    const averagePace = averagePaceFor(snapshot.distanceMeters, seconds);
-    const draft: NewActivity = {
-      id: activityId,
-      type,
-      started_at: startedAtRef.current.toISOString(),
-      ended_at: new Date().toISOString(),
-      duration_seconds: seconds,
-      distance_meters: distanceMeters,
-      avg_pace_seconds_per_km: averagePace,
-      route: snapshot.route.length > 0 ? snapshot.route : null,
-      splits: snapshot.splits.length > 0 ? snapshot.splits : null,
-      user_plan_workout_id: userPlanWorkoutId,
-      avg_heart_rate: hr?.avg ?? null,
-      max_heart_rate: hr?.max ?? null,
-      perceived_effort: null,
-    };
-    const status = await save(draft, hr?.samples ?? []);
-    if (status !== 'failed') {
-      track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
-      await clearSession();
-    }
-    setWorkoutSummary({
-      type,
-      startedAt: draft.started_at,
-      durationSeconds: seconds,
-      distanceMeters,
-      averagePaceSecondsPerKm: averagePace,
-      splits: snapshot.splits,
-      status,
-      distanceUnit,
-      draft,
-      heartRate: hr,
-      discardSession: clearSession,
-    });
-    if (mountedRef.current) {
-      setFinished(true);
-      router.replace('/workout/summary');
-    }
-    return status;
   };
 
   const finish = async (): Promise<FinishOutcome> => {

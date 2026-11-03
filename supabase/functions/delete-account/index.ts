@@ -18,11 +18,11 @@ function respond(status: number, body: ResponseBody): Response {
   });
 }
 
-async function deleteRevenueCatSubscriber(userId: string): Promise<boolean> {
+async function deleteRevenueCatSubscriber(userId: string, hasActiveSubscription: boolean): Promise<boolean> {
   const secretKey = Deno.env.get('REVENUECAT_SECRET_KEY');
   if (!secretKey) {
     console.warn('[delete-account] REVENUECAT_SECRET_KEY ausente: assinatura do RevenueCat não removida');
-    return true;
+    return !hasActiveSubscription;
   }
   try {
     const response = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
@@ -67,7 +67,16 @@ async function handle(request: Request): Promise<Response> {
   const adminClient = createClient(url, serviceRoleKey, {
     auth: { persistSession: false },
   });
-  if (!(await deleteRevenueCatSubscriber(data.user.id))) {
+  const { data: activeSubscriptions, error: subscriptionError } = await adminClient
+    .from('subscriptions')
+    .select('user_id')
+    .eq('user_id', data.user.id)
+    .eq('is_active', true)
+    .limit(1);
+  if (subscriptionError) {
+    return respond(500, { error: 'Could not delete account' });
+  }
+  if (!(await deleteRevenueCatSubscriber(data.user.id, activeSubscriptions.length > 0))) {
     return respond(502, { error: 'Could not delete account' });
   }
 

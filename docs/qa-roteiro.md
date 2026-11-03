@@ -113,7 +113,7 @@ rollback;
 | # | Alvo | Casos |
 |---|---|---|
 | B01 | `enroll_in_plan` | plano inexistente, de outro usuário, data passada/futura, chamar 2x (idempotência) |
-| B02 | `transition_plan_session` | todas as transições válidas; inválidas (completed→in_progress, cancelled→*, sessão de outro usuário, id inexistente); repetir a mesma transição; duas transações concorrentes |
+| B02 | `transition_plan_session` | todas as transições válidas; inválidas (completed→in_progress, cancelled→*, sessão de outro usuário, id inexistente); repetir a mesma transição; duas transações concorrentes; sessão agendada para dia futuro → `session_not_current` (R5-TRANSITION-FUTURE-DATE) |
 | B03 | `get_plan_week_status` | sem plano, semana vazia, só descanso, mínimo 2/3 (DP-31) |
 | B04 | `advance_plan_week` / `repeat_plan_week` | semana aberta (deve recusar), encerrada, chamar 2x, concorrência, última semana do plano |
 | B05 | `get_progress_summary` | sem atividades, com importadas (`source` externa), com apagadas |
@@ -908,10 +908,10 @@ Frente A não rodou: outro agente usava o aparelho ao mesmo tempo. Isso é probl
 
 | id | severidade | status |
 |---|---|---|
-| R5-TRANSITION-FUTURE-DATE | minor | aberto (novo) |
-| R5-CHECKS-GAPS | minor | aberto (novo; o teto de pace é o mesmo de A-AVG-PACE-INVALID) |
-| R5-USER-PLANS-DELETE-GRANT | minor | aberto (novo; o app não usa delete em user_plans) |
-| R5-DELETE-ACCOUNT-RC-SKIP | minor | aberto (novo) |
+| R5-TRANSITION-FUTURE-DATE | minor | corrigido: `20261103140000_transition_future_session.sql` aplicada no remoto (`session_not_current` para sessão de dia futuro) |
+| R5-CHECKS-GAPS | minor | corrigido: `20261103160000_activity_profile_checks.sql` aplicada no remoto (FC máx >= média, pace <= 3600, `training_days` com até 7 dias sem repetidos; 3 checks NOT VALID validados após conferir linhas) |
+| R5-USER-PLANS-DELETE-GRANT | minor | corrigido: `20261103150000_user_plans_delete_revoke.sql` aplicada no remoto (sem DELETE para `authenticated`, política removida) |
+| R5-DELETE-ACCOUNT-RC-SKIP | minor | corrigido no código (`delete-account` responde 502 sem `REVENUECAT_SECRET_KEY` quando há assinatura ativa); NÃO implantado: exige a chave criada antes do deploy |
 | C-FINISH-REJECT-STUCK | minor | aberto (novo) |
 | R5-SUMMARY-COUNTS-IMPORTED | minor | decisão de produto pendente (Pedro), não é bug |
 | B-03 (B-03-CONFIRM) | major | já registrado; segue aberto (secrets e verify_jwt do webhook) |
@@ -919,3 +919,22 @@ Frente A não rodou: outro agente usava o aparelho ao mesmo tempo. Isso é probl
 | C-START-SILENT-GUARD | minor | descartado: especulativo, sem observação no aparelho |
 | R5-DEVICE-CONTENTION-LIVE | processo | descartado como bug do app; o workflow deve rodar um só agente por aparelho |
 | R5-OTA-UNCONFIRMED / R5-K01-TABBAR-OBSERVED | info | só observação; repetir na rodada 6 |
+
+## Rodada 6 — Frente B (backend, remoto, 03/11)
+
+Tudo em transação com rollback, exceto chamadas HTTP à Edge Function. Contas: qa4, qa5, qa6.
+
+Confirmados corrigidos (regressão ok): `advance/repeat/get_plan_week_status/get_progress_summary(null ou data fora de janela)` lançam `invalid_today`; avançar/repetir semana aberta recusa (`cannot_*:not_closed`); `transition_plan_session` (sessão alheia/inexistente/nula = `session_not_found`, inválidas = `invalid_transition`, nova `in_progress` marca a anterior como `interrupted/superseded`); RLS cruzada (select/update/delete/insert em profiles, activities, samples, user_plans, workouts, achievements, settings, push_tokens, devices) sem vazamento; `created_at` e `user_achievements` não graváveis; goal/level antigos recusados; `ended_at<started_at`, distância negativa, atividade futura e esforço 11 recusados; id e `external_id` duplicados recusados; atividade importada não gera conquista; `generate-plan`: 401 sem token, 400 `invalid_body`/`invalid_start_date`, 405 GET, 422 `level_not_supported`, 409 `downgrade_requires_confirmation`; `delete-account`: 401 sem token/JWT inválido/anon key.
+
+Novos / ainda abertos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| R6-QA-LOGIN-QA1-QA2 | processo | qa1 e qa2 não entram via `/auth/v1/token` (invalid_credentials) com nenhuma das duas senhas, embora o hash em `auth.users` confira (qa1=QaPaceless123, qa2=PacelessQA#2026 por `crypt`). qa3 usa PacelessQA#2026; qa4/qa5/qa6 usam QaPaceless123 | curl de login; `select encrypted_password = crypt(...)` retorna true |
+| R5-CHECKS-GAPS (reconfirmado) | minor | `avg_pace_seconds_per_km=999999` e `training_days` com 9 itens repetidos continuam aceitos | insert/update em rollback |
+| R5-TRANSITION-FUTURE-DATE (reconfirmado) | minor | `in_progress` aceita sessão de 09/11 em 03/11 | qa4, sessão 937b3a3d |
+| R6-PLAN-STARTS-NEXT-WEEK | info | plano gerado em 03/11 (terça) tem `week_started_on=2026-11-09` e primeira sessão só em 09/11; confirmar se é a regra pretendida (ver R3-PLAN-GENERATION-DAYS) | `get_plan_week_status('2026-11-03')` qa4 |
+| B-03 (reconfirmado) | major (deploy) | `push` e `revenuecat-webhook` respondem 500 "Function is not configured"; webhook com `verify_jwt=true` rejeita o RevenueCat | curl |
+| B-INFRA-ADVISORS (reconfirmado) | info | leaked password protection off; 6 RPCs SECURITY DEFINER executáveis por `authenticated` (intencional); `device_credentials` com RLS sem política; 6 índices sem uso | get_advisors |
+
+Logs (api/postgres/edge) sem 5xx nem erro novo desde 12:00Z. Não coberto: concorrência real, `delete-account` real, upload de avatar, push.

@@ -26,16 +26,30 @@ export function useWorkoutFinish(
   const { finishing, finished, saving, finish } = useFinishWorkout(finishOptions);
   const confirmingRef = useRef<boolean>(false);
 
-  const finishWorkout = (): void => {
-    void finish().then(async (outcome) => {
-      if (outcome !== 'tooShort') return;
-      await alert({
-        title: 'Treino muito curto',
-        message: 'Treinos com menos de 10 segundos não são salvos.',
-        tone: 'dark',
-      });
-      router.back();
+  const showFinishError = async (): Promise<void> => {
+    await alert({
+      title: 'Não foi possível finalizar',
+      message: 'Não conseguimos encerrar o treino agora. Tente finalizar de novo.',
+      tone: 'dark',
     });
+  };
+
+  const finishWorkout = (): void => {
+    finish()
+      .then(async (outcome) => {
+        if (outcome === 'error') {
+          await showFinishError();
+          return;
+        }
+        if (outcome !== 'tooShort') return;
+        await alert({
+          title: 'Treino muito curto',
+          message: 'Treinos com menos de 10 segundos não são salvos.',
+          tone: 'dark',
+        });
+        router.back();
+      })
+      .catch(showFinishError);
   };
 
   const requestFinish = (): void => {
