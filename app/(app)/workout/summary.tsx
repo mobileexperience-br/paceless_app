@@ -12,7 +12,8 @@ import { useSummaryExit } from '@/hooks/useSummaryExit';
 import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
 import { activityLabels, type PerceivedEffort } from '@/lib/activities';
-import { distanceLabel, formatDistanceStat, formatPaceForUnit, paceLabel } from '@/lib/units';
+import { distanceLabel, formatDistanceStat } from '@/lib/units';
+import { paceValue } from '@/components/workout/workoutStats';
 import {
   formatWorkoutDateTime,
   getWorkoutSummary,
@@ -39,10 +40,9 @@ function WorkoutSummaryContent(): ReactElement {
     activityId: summary?.draft.id ?? null,
     unsavedEffort: unsavedEffortRef,
   });
-  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (outcome) => {
+  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (summary?.draft.user_plan_workout_id ?? null) !== null, (outcome) => {
     setStatus(queuedOutcomeStatus[outcome]);
   });
-
   if (!summary) return <Redirect href="/" />;
   const failed = status === 'failed';
   const linkedToPlan = summary.draft.user_plan_workout_id !== null && status !== 'failed' && status !== 'saved_unlinked';
@@ -55,7 +55,7 @@ function WorkoutSummaryContent(): ReactElement {
       label: `Distância (${distanceLabel(summary.distanceUnit)})`,
     },
     { value: formatElapsed(summary.durationSeconds * MS_PER_SECOND), label: 'Tempo ativo' },
-    { value: formatPaceForUnit(summary.averagePaceSecondsPerKm, summary.distanceUnit), label: `Ritmo médio (${paceLabel(summary.distanceUnit)})` },
+    { value: paceValue(summary.averagePaceSecondsPerKm, summary.distanceUnit), label: 'Ritmo médio' },
   ];
 
   const retry = async (): Promise<void> => {

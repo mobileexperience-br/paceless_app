@@ -18,6 +18,7 @@ import {
   hasNextWeek,
   isPlanLocked,
   nextSession,
+  planStartsOn,
 } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
 import { createStyles, layout, sizes, spacing } from '@/theme';
@@ -52,6 +53,7 @@ export default function PlanScreen(): ReactElement {
   const currentWeek = findWeek(plan, weekNumber);
   const next = nextSession(plan, today);
   const isToday = next?.date === today;
+  const startsOn = planStartsOn(plan, today);
 
   return (
     <Screen scroll flush edges={['top', 'left', 'right']}>
@@ -64,9 +66,10 @@ export default function PlanScreen(): ReactElement {
           weekTitle={currentWeek?.title ?? ''}
           done={currentWeek?.done ?? 0}
           total={currentWeek?.total ?? 0}
+          startsOn={startsOn}
         />
 
-        {week.status !== null ? (
+        {week.status !== null && startsOn === null ? (
           <WeekStatusCard
             status={withRunCounts(week.status, currentWeekRunCounts(plan))}
             busy={week.busy}

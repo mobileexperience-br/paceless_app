@@ -49,14 +49,15 @@ export function useStartWorkout(): UseStartWorkout {
   const { confirm, alert } = useDialog();
   const [starting, setStarting] = useState<boolean>(false);
 
-  const openWorkout = useCallback(async (sessionId: string | undefined, options: StartOptions): Promise<void> => {
-    const open = (target: WorkoutRoute): void => {
-      reserveWorkoutOpen();
-      router.push(target);
-    };
+  const open = useCallback((target: WorkoutRoute): void => {
+    reserveWorkoutOpen();
+    router.push(target);
+  }, [router]);
+
+  const openWorkout = useCallback(async (sessionId: string | undefined, options: StartOptions): Promise<boolean> => {
     if (isWorkoutOpen() || isResumePromptOpen() || isResuming()) {
       if (isWorkoutMounted()) router.navigate(RESUME_ROUTE);
-      return;
+      return false;
     }
     const saved = await loadResumableSession();
     if (saved !== null) {
@@ -64,14 +65,14 @@ export function useStartWorkout(): UseStartWorkout {
       const resume = (options.directResume === true && samePlanSession) || (await askResume());
       if (resume) {
         open(RESUME_ROUTE);
-        return;
+        return false;
       }
       await discardResumable(saved);
     }
 
     if (options.freeRun === true) {
       open('/workout/atual');
-      return;
+      return false;
     }
 
     if (sessionId !== undefined) {
@@ -81,50 +82,54 @@ export function useStartWorkout(): UseStartWorkout {
           title: 'Sem conexão',
           message: 'Não foi possível verificar este treino agora. Tente novamente.',
         });
-        return;
+        return false;
       }
       if (!isStartableSession(planLookup.plan, sessionId, localToday())) {
         await alert({
           title: 'Treino indisponível',
           message: 'Este treino não está mais disponível para iniciar. Confira o plano.',
         });
-        return;
+        return false;
       }
       open({ pathname: '/workout/[id]', params: { id: 'atual', session: sessionId } });
-      return;
+      return false;
     }
 
     const lookup = await fetchPlanOrFailure();
-    if (!lookup.ok) {
-      const freeRun = await confirm({
-        title: 'Sem conexão: iniciar corrida livre?',
-        message: 'Não foi possível carregar o plano de hoje. Você pode iniciar uma corrida livre agora.',
-        confirmLabel: 'Iniciar corrida livre',
-        cancelLabel: 'Cancelar',
-      });
-      if (freeRun) open('/workout/atual');
-      return;
-    }
+    if (!lookup.ok) return true;
 
     const session = startableRunToday(lookup.plan, localToday());
     if (session !== null) {
       open({ pathname: '/workout/[id]', params: { id: 'atual', session: session.id } });
-      return;
+      return false;
     }
     open('/workout/atual');
-  }, [alert, askResume, confirm, router]);
+    return false;
+  }, [alert, askResume, open, router]);
+
+  const offerOfflineFreeRun = useCallback(async (): Promise<void> => {
+    const freeRun = await confirm({
+      title: 'Sem conexão: iniciar corrida livre?',
+      message: 'Não foi possível carregar o plano de hoje. Você pode iniciar uma corrida livre agora.',
+      confirmLabel: 'Iniciar corrida livre',
+      cancelLabel: 'Cancelar',
+    });
+    if (freeRun) open('/workout/atual');
+  }, [confirm, open]);
 
   const startWorkout = useCallback(async (sessionId?: string, options: StartOptions = {}): Promise<void> => {
     if (startInFlight) return;
     startInFlight = true;
     setStarting(true);
+    let offline = false;
     try {
-      await openWorkout(sessionId, options);
+      offline = await openWorkout(sessionId, options);
     } finally {
       startInFlight = false;
       setStarting(false);
     }
-  }, [openWorkout]);
+    if (offline) await offerOfflineFreeRun();
+  }, [offerOfflineFreeRun, openWorkout]);
 
   return { starting, startWorkout };
 }

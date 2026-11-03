@@ -12,8 +12,8 @@ import {
   stateOn,
   todaySessions,
 } from '@/lib/planProgress';
-import { formatDayCaption, weekdayName } from '@/lib/planCalendar';
-import { createStyles, opacity, sizes, spacing } from '@/theme';
+import { formatDayCaption, formatLongDate, weekdayName } from '@/lib/planCalendar';
+import { createStyles, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import type { ActivePlan, PlanSession } from '@/types/training';
 
@@ -21,8 +21,25 @@ interface TodayCardProps {
   plan: ActivePlan | null;
   loading: boolean;
   today: string;
+  startsOn: string | null;
   failed: boolean;
   onRetry: () => void;
+}
+
+const loadingView: TodayView = {
+  title: 'Carregando seu treino',
+  detail: 'Aguarde um instante.',
+  route: '/plan',
+  icon: CalendarCheck,
+};
+
+function startsOnView(startsOn: string): TodayView {
+  return {
+    title: `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}`,
+    detail: 'Toque para ver as semanas do plano.',
+    route: '/plan',
+    icon: CalendarCheck,
+  };
 }
 
 const failedView: TodayView = {
@@ -62,7 +79,7 @@ function sessionIcon(session: PlanSession): LucideIcon {
   return session.workout.kind === 'strength' ? Dumbbell : Footprints;
 }
 
-function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
+function todayViewOf(plan: ActivePlan | null, today: string, startsOn: string | null): TodayView {
   if (plan === null) {
     return {
       title: 'Nenhum treino agendado',
@@ -71,6 +88,7 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
       icon: Moon,
     };
   }
+  if (startsOn !== null) return startsOnView(startsOn);
   const todayRuns = todaySessions(plan, today).filter(
     (session) => isRunSession(session) && session.weekNumber === plan.currentWeek,
   );
@@ -112,20 +130,20 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
   };
 }
 
-export function TodayCard({ plan, loading, today, failed, onRetry }: TodayCardProps): ReactElement {
+export function TodayCard({ plan, loading, today, startsOn, failed, onRetry }: TodayCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const showFailed = failed && plan === null;
-  const view = showFailed ? failedView : todayViewOf(plan, today);
+  const showLoading = loading && plan === null && !showFailed;
+  const view = showFailed ? failedView : showLoading ? loadingView : todayViewOf(plan, today, startsOn);
   const Icon = view.icon;
-  const hidden = loading && plan === null ? styles.hidden : undefined;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${view.title}. ${view.detail}`}
-      accessibilityState={{ busy: loading && plan === null }}
+      accessibilityState={{ busy: showLoading }}
       onPress={() => {
         if (showFailed) onRetry();
         else router.push(view.route);
@@ -138,7 +156,7 @@ export function TodayCard({ plan, loading, today, failed, onRetry }: TodayCardPr
             <IconBadge tone="primary" size={sizes.badgeLg}>
               <Icon size={sizes.iconLg} color={colors.onPrimary} strokeWidth={sizes.iconStroke} />
             </IconBadge>
-            <View style={[styles.texts, hidden]}>
+            <View style={styles.texts}>
               <Text variant="bodyStrong" numberOfLines={2}>
                 {view.title}
               </Text>
@@ -165,9 +183,6 @@ const makeStyles = createStyles((colors) =>
       flexGrow: 1,
       flexShrink: 1,
       gap: spacing.xs,
-    },
-    hidden: {
-      opacity: opacity.hidden,
     },
     pressed: {
       backgroundColor: colors.track,

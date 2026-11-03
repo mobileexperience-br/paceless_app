@@ -9,7 +9,10 @@ import {
 import { useSession } from '@/hooks/useSession';
 import { exportToHealthHub } from '@/lib/healthExport';
 import { enqueueSamples, persistSamples } from '@/lib/activitySamples';
+import { withTimeout } from '@/lib/timeout';
 import type { HeartRateSample } from '@/types/heartRate';
+
+const SAMPLES_TIMEOUT_MS = 10000;
 
 export type SaveResult = 'saved' | 'saved_unlinked' | 'queued' | 'failed';
 
@@ -18,6 +21,14 @@ export type NewActivity = Omit<ActivityDraft, 'user_id'>;
 interface UseSaveActivity {
   saving: boolean;
   save: (activity: NewActivity, samples?: HeartRateSample[]) => Promise<SaveResult>;
+}
+
+async function persistSamplesOrQueue(activityId: string, userId: string, samples: HeartRateSample[]): Promise<void> {
+  try {
+    await withTimeout(persistSamples(activityId, userId, samples), SAMPLES_TIMEOUT_MS);
+  } catch {
+    await enqueueSamples(activityId, userId, samples);
+  }
 }
 
 export function useSaveActivity(): UseSaveActivity {
@@ -40,7 +51,7 @@ export function useSaveActivity(): UseSaveActivity {
       if (outcome === 'sent' || outcome === 'sent_unlinked') {
         notifyActivitiesChanged();
         void exportToHealthHub(draft);
-        await persistSamples(draft.id, userId, samples);
+        await persistSamplesOrQueue(draft.id, userId, samples);
         return outcome === 'sent_unlinked' ? 'saved_unlinked' : 'saved';
       }
       if (!(await enqueueActivity(draft))) return 'failed';

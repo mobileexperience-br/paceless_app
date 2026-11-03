@@ -117,6 +117,18 @@ export function planProgress(plan: ActivePlan): { done: number; total: number } 
   return countRunSessions(sortedSessions(plan));
 }
 
+const FIRST_WEEK = 1;
+
+export function planStartsOn(plan: ActivePlan, today: string): string | null {
+  if (plan.currentWeek !== FIRST_WEEK) return null;
+  const firstDate = (findWeek(plan, FIRST_WEEK)?.sessions ?? [])
+    .filter((session) => session.attempt === plan.currentAttempt)
+    .map((session) => session.date)
+    .sort()
+    .at(0);
+  return firstDate !== undefined && firstDate > today ? firstDate : null;
+}
+
 export function currentWeekRunCounts(plan: ActivePlan): { eligible: number; completed: number } {
   const week = findWeek(plan, plan.currentWeek);
   const sessions = (week?.sessions ?? []).filter((session) => session.attempt === plan.currentAttempt);

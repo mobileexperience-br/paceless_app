@@ -5,6 +5,7 @@ import { isRecord } from '@/lib/activities';
 import { errorCodeOf } from '@/lib/functionErrorCode';
 import { localToday } from '@/lib/planDates';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 
 export type GenerateCode = 'ok' | 'level_not_supported' | 'profile_incomplete' | 'rate_limited' | 'failed';
 
@@ -62,9 +63,11 @@ export function useGeneratePlan(): UseGeneratePlan {
     if (!supabase) return failedResult;
     setGenerating(true);
     try {
-      const response = await supabase.functions.invoke('generate-plan', {
-        body: { startDate: localToday(), force },
-      });
+      const response = await withTimeout(
+        supabase.functions.invoke('generate-plan', {
+          body: { startDate: localToday(), force },
+        }),
+      );
       if (!response.error) {
         const body: unknown = response.data;
         const summary = generatedSummary(body);

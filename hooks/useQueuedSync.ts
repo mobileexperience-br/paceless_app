@@ -1,11 +1,30 @@
 import { useEffect, useRef } from 'react';
-import { activityStoredOnServer, flushPendingActivities, readQueue } from '@/lib/activityQueue';
+import { AppState } from 'react-native';
+import {
+  activityStoredOnServer,
+  flushPendingActivities,
+  readQueue,
+  subscribeActivityChanges,
+} from '@/lib/activityQueue';
 
 const QUEUE_RETRY_MS = 15000;
 
 export type QueuedOutcome = 'synced' | 'synced_unlinked' | 'dropped';
 
-export function useQueuedSync(queuedId: string | null, onOutcome: (outcome: QueuedOutcome) => void): void {
+async function resolveOutcome(queuedId: string, linkExpected: boolean): Promise<QueuedOutcome | null> {
+  const queue = await readQueue();
+  if (queue === null || queue.some((draft) => draft.id === queuedId)) return null;
+  const stored = await activityStoredOnServer(queuedId);
+  if (stored === null) return null;
+  if (!stored.stored) return 'dropped';
+  return linkExpected && !stored.linked ? 'synced_unlinked' : 'synced';
+}
+
+export function useQueuedSync(
+  queuedId: string | null,
+  linkExpected: boolean,
+  onOutcome: (outcome: QueuedOutcome) => void,
+): void {
   const outcomeRef = useRef(onOutcome);
 
   useEffect(() => {
@@ -15,29 +34,30 @@ export function useQueuedSync(queuedId: string | null, onOutcome: (outcome: Queu
   useEffect(() => {
     if (queuedId === null) return undefined;
     let active = true;
-    const id = setInterval(() => {
+    const report = (outcome: QueuedOutcome | null): void => {
+      if (active && outcome !== null) outcomeRef.current(outcome);
+    };
+    const check = (): void => {
+      void resolveOutcome(queuedId, linkExpected).then(report).catch(() => undefined);
+    };
+    const flushAndCheck = (): void => {
       void flushPendingActivities()
-        .then(async (result) => {
-          if (!active) return;
-          if (result.dropped.includes(queuedId)) {
-            outcomeRef.current('dropped');
-            return;
-          }
-          if (result.unlinkedIds.includes(queuedId)) {
-            outcomeRef.current('synced_unlinked');
-            return;
-          }
-          const queue = await readQueue();
-          if (queue === null || queue.some((draft) => draft.id === queuedId)) return;
-          const stored = await activityStoredOnServer(queuedId);
-          if (stored === null) return;
-          outcomeRef.current(stored ? 'synced' : 'dropped');
+        .then((result) => {
+          if (result.dropped.includes(queuedId)) report('dropped');
+          else check();
         })
         .catch(() => undefined);
-    }, QUEUE_RETRY_MS);
+    };
+    const intervalId = setInterval(flushAndCheck, QUEUE_RETRY_MS);
+    const unsubscribe = subscribeActivityChanges(check);
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
     return (): void => {
       active = false;
-      clearInterval(id);
+      clearInterval(intervalId);
+      unsubscribe();
+      appState.remove();
     };
-  }, [queuedId]);
+  }, [queuedId, linkExpected]);
 }

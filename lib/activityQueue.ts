@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import type { ActivityDraft, PerceivedEffort } from '@/lib/activities';
+import { activityStoredOnServer } from '@/lib/activityStored';
 import { flushPendingSamples, forgetPendingSamples } from '@/lib/activitySamples';
 import { flushPendingEfforts, forgetPendingEfforts, storePendingEffort, updateEffort } from '@/lib/perceivedEffort';
 import { decimateRoute, readQueue, writeQueue } from '@/lib/activityQueueStorage';
@@ -7,6 +8,7 @@ import { addDroppedNotice, forgetRejections, recordRejections } from '@/lib/acti
 import { supabase } from '@/lib/supabase';
 
 export { PENDING_ACTIVITIES_KEY, readQueue } from '@/lib/activityQueueStorage';
+export { activityStoredOnServer } from '@/lib/activityStored';
 
 const INSERT_TIMEOUT_MS = 10000;
 const ROW_SECURITY_VIOLATION = '42501';
@@ -70,12 +72,6 @@ export async function currentUserId(): Promise<string | null> {
   }
 }
 
-export async function activityStoredOnServer(id: string): Promise<boolean | null> {
-  if (!supabase) return null;
-  const { data, error } = await supabase.from('activities').select('id').eq('id', id).maybeSingle();
-  return error === null ? data !== null : null;
-}
-
 export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcome> {
   if (!supabase) return 'transient';
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -90,7 +86,7 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
         .from('activities')
         .upsert(draft, { onConflict: 'id', ignoreDuplicates: true });
       if (error === null) return 'sent';
-      if (error.code === ROW_SECURITY_VIOLATION && ((await activityStoredOnServer(draft.id)) === true)) return 'sent';
+      if (error.code === ROW_SECURITY_VIOLATION && (await activityStoredOnServer(draft.id))?.stored === true) return 'sent';
       const linkRejected =
         error.code === ROW_SECURITY_VIOLATION ||
         error.code === FOREIGN_KEY_VIOLATION ||

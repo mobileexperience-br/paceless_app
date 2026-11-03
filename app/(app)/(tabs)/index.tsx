@@ -19,7 +19,7 @@ import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProfile } from '@/hooks/useProfile';
 import { PlanError } from '@/components/plan/PlanStates';
 import { localToday } from '@/lib/planDates';
-import { currentWeekRunCounts, startableRunToday } from '@/lib/planProgress';
+import { currentWeekRunCounts, planStartsOn, startableRunToday } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
 import { createStyles, layout, opacity, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -31,15 +31,16 @@ export default function HomeScreen(): ReactElement {
   const insets = useSafeAreaInsets();
   const { name, avatarUrl, loading: profileLoading } = useProfile();
   const firstName = name?.split(/\s+/)[0];
-  const { activities, load, failed: activitiesFailed } = useActivities();
+  const { activities, load, loading: activitiesLoading, failed: activitiesFailed } = useActivities();
   const lastActivity = activities[0];
+  const today = localToday();
   const { plan, loading: planLoading, error: planError, reload: reloadPlan } = useActivePlan();
-  const { status } = usePlanWeekStatus();
+  const { status, loading: weekLoading } = usePlanWeekStatus();
   const noPlan = !planLoading && plan === null && planError === null;
   const { starting, startWorkout } = useStartWorkout();
-  const today = localToday();
   const hasRunToday = startableRunToday(plan, today) !== null;
   const weekStatus = status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null;
+  const startsOn = plan ? planStartsOn(plan, today) : null;
   const startLabel = hasRunToday || planLoading ? 'Iniciar treino' : 'Corrida livre';
 
   const { alert } = useDialog();
@@ -101,6 +102,8 @@ export default function HomeScreen(): ReactElement {
         <WeekProgressCard
           activities={activities}
           status={weekStatus}
+          loading={activitiesLoading || weekLoading}
+          startsOn={startsOn}
           failed={activitiesFailed || (plan === null && planError !== null)}
         />
 
@@ -108,6 +111,7 @@ export default function HomeScreen(): ReactElement {
           plan={plan}
           loading={planLoading}
           today={today}
+          startsOn={startsOn}
           failed={planError !== null}
           onRetry={() => { void reloadPlan(); }}
         />

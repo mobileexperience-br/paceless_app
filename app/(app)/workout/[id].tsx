@@ -113,17 +113,21 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     else router.replace('/');
   };
 
-  useHardwareBack((): void => { if (!locked && !finishing && !finished) confirmDiscard(leave); });
+  const finishLocked = finishing || finished;
+
+  const discardIfIdle = (): void => {
+    if (!finishLocked) confirmDiscard(leave);
+  };
+
+  useHardwareBack((): void => { if (!locked) discardIfIdle(); });
 
   return (
     <View style={styles.root}>
       <FocusedSystemBars scheme="dark" />
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
         <WorkoutTopBar
-          disabled={locked}
-          onBack={() => {
-            confirmDiscard(leave);
-          }}
+          disabled={locked || finishLocked}
+          onBack={discardIfIdle}
           onMore={() => {
             setMenuView('menu');
           }}
@@ -179,9 +183,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
           setMenuView('closed');
         }}
         onSelectType={setType}
-        onDiscard={() => {
-          confirmDiscard(leave);
-        }}
+        onDiscard={discardIfIdle}
         onHelp={showGpsHelp}
       />
     </View>

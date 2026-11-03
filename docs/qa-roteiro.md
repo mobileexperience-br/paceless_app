@@ -820,3 +820,30 @@ Aparelho exclusivo (qa1 e uma conta descartável criada por SQL), backend parcia
 - D5-A11Y-STALE-DIALOG-TREE: só indício pelo uiautomator, sem TalkBack.
 - C4-FAB-TOP-EDGE-ANDROID: hipótese não confirmada no aparelho; repetir na próxima rodada.
 - C-D-SIGNUP-EMAIL: cadastro devolveu 400 email_address_invalid para qa+cad0311@paceless.app (infra de e-mail/SMTP pendente; a mensagem do app é genérica). Login Apple: configuração do Supabase.
+
+## Rodada 5: correções implementadas (implementador, fix/device-qa)
+
+Sem migração e sem deploy de função: só código do app. Sem mudança nativa (app.json, plugins, libs). Decisões em `docs/decisoes-provisorias-prd.md` (DP-74 a DP-76).
+
+| Item | Status | Onde |
+|---|---|---|
+| K-01 play central | já estava implementado (DP-46, DP-47, DP-73); sem mudança nesta rodada. Barra: Início, Plano, play, Atividades (`Activity`), Perfil | `components/navigation/PlayTabBar.tsx`, `app/(app)/(tabs)/_layout.tsx` |
+| C4-SAVE-SAMPLES-NO-TIMEOUT | feito: 10 s; timeout ou erro cai na fila de amostras e o treino segue como salvo | `hooks/useSaveActivity.ts` |
+| C4-NO-TIMEOUT-CRITICAL-REQUESTS | feito por chamada, com `withTimeout` (DP-75). Erro com "Tentar novamente" em plano pronto, configurações e paywall; perfil cai no cache | `hooks/useGeneratePlan.ts`, `hooks/useProfile.ts`, `lib/onboardingSave.ts`, `hooks/useCompleteOnboarding.ts`, `hooks/usePlanSettings.ts`, `hooks/useDeleteAccount.ts` (com `finally`) |
+| C4-PROFILE-REFRESH-STALE-CACHE | feito: `fromCache` no resultado; `refresh()` só publica dado do servidor. Carga inicial segue usando o cache | `hooks/useProfile.ts` |
+| D5-SETTINGS-RESET-LOSES-PROGRESS | feito: diálogo antes de salvar com a data do novo início; "Seu plano começa em" no Início e no Plano enquanto não começou (semana 1). Manter a semana é decisão do Pedro (DP-28, DP-74) | `app/(app)/(tabs)/plan/settings.tsx`, `lib/planSettingsCopy.ts`, `hooks/usePlanSettings.ts`, `lib/planProgress.ts` (`planStartsOn`), `lib/planCalendar.ts` (`firstSessionDate`), `components/home/TodayCard.tsx`, `components/home/WeekProgressCard.tsx`, `components/plan/PlanHero.tsx` |
+| C4-DISCARD-DURING-FINISH | feito: topo e Descartar do menu ficam inativos durante finalizar e depois de finalizado | `app/(app)/workout/[id].tsx` |
+| C4-WEEKSTATUS-RACE-AND-STALE | feito: `requestRef` descarta resposta antiga; recarrega ao voltar para `active` | `hooks/usePlanWeekStatus.ts` |
+| C4-ACTIVITIES-FLUSH-BLOCKS-LIST | feito: flush em segundo plano com `catch`; `loading` e `refreshing` voltam sempre (`finally`) | `hooks/useActivities.ts` |
+| D5-SUMMARY-PACE-LABEL-TRUNC | feito: rótulo "Ritmo médio" e a unidade no valor, como na corrida | `app/(app)/workout/summary.tsx`, `components/workout/workoutStats.ts` (`paceValue`) |
+| D5-GUIDED-TITLE-DIM | feito: o título do treino guiado sai sem opacidade; chevron só quando o tipo é editável | `components/workout/WorkoutHeading.tsx` |
+| D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG | feito: o diálogo "Sem conexão: iniciar corrida livre?" abre depois que `starting` volta a falso | `hooks/useStartWorkout.ts` |
+| D5-SYNC-BANNER-LATENCY | feito: confere após cada flush, em mudanças da fila e ao voltar para `active`. Sem NetInfo (DP-76) | `hooks/useQueuedSync.ts` |
+| C4-QUEUED-UNLINKED-LOST-ON-FLUSH-RACE | feito: `activityStoredOnServer` devolve `linked` a partir de `user_plan_workout_id`; o desfecho não depende do resultado de quem fez o flush | `lib/activityStored.ts` (novo), `lib/activityQueue.ts`, `hooks/useQueuedSync.ts`, `app/(app)/workout/summary.tsx` |
+| D5-HOME-OFFLINE-COLD-FALSE-STATE | feito: cards do Início mostram "Carregando" até plano e semana resolverem; as buscas já rodam em paralelo (o flush deixou de bloquear a lista) | `app/(app)/(tabs)/index.tsx`, `components/home/TodayCard.tsx`, `components/home/WeekProgressCard.tsx` |
+
+Testes: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` passam (77 testes; novos: `firstSessionDate` em `lib/planCalendar.test.ts`).
+
+Ainda sem teste automatizado: `planStartsOn` e os textos dos cards. Validar no aparelho na próxima rodada: salvar configurações no meio da semana, plano que ainda não começou, timeout com rede lenta, play offline.
+
+Fora do código: 429 de cadastro (infra, SMTP próprio pendente); login Apple "provider not enabled" (configuração do Supabase).

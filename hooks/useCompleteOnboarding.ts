@@ -9,6 +9,7 @@ import { offerReminderPermission, syncReminders } from '@/lib/notificationSettin
 import { registerPushToken } from '@/lib/pushTokens';
 import { parseProfileRow } from '@/lib/profileRow';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import { onboardingStepKeys, type OnboardingStepKey } from '@/types/onboarding';
 import type { ProfileRow } from '@/types/database';
 
@@ -27,7 +28,7 @@ const completionError = 'Não foi possível concluir. Tente novamente.';
 async function readFreshProfile(userId: string): Promise<ProfileRow | null> {
   if (!supabase) return null;
   try {
-    const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    const result = await withTimeout(supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
     return result.error ? null : parseProfileRow(result.data);
   } catch {
     return null;
@@ -48,11 +49,13 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
   const markCompleted = useCallback(async (): Promise<boolean> => {
     if (!supabase || userId === null) return false;
     try {
-      const result = await supabase
-        .from('profiles')
-        .update({ onboarding_completed_at: new Date().toISOString() })
-        .eq('id', userId)
-        .select('id');
+      const result = await withTimeout(
+        supabase
+          .from('profiles')
+          .update({ onboarding_completed_at: new Date().toISOString() })
+          .eq('id', userId)
+          .select('id'),
+      );
       const rows: unknown = result.data;
       return !result.error && Array.isArray(rows) && rows.length > 0;
     } catch {

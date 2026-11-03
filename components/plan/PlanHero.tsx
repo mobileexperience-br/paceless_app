@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, ProgressBar, Text } from '@/components';
+import { formatLongDate } from '@/lib/planCalendar';
 import { createStyles, layout, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -11,6 +12,7 @@ interface PlanHeroProps {
   weekTitle: string;
   done: number;
   total: number;
+  startsOn: string | null;
 }
 
 export function PlanHero({
@@ -20,6 +22,7 @@ export function PlanHero({
   weekTitle,
   done,
   total,
+  startsOn,
 }: PlanHeroProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -50,7 +53,9 @@ export function PlanHero({
           accessibilityValue={{ min: 0, max: total, now: done }}
         />
         <Text variant="caption" color={colors.textSecondary}>
-          {`${String(done)} de ${String(total)} treinos nesta semana`}
+          {startsOn !== null
+            ? `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}`
+            : `${String(done)} de ${String(total)} treinos nesta semana`}
         </Text>
       </View>
     </Card>

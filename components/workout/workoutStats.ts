@@ -5,8 +5,12 @@ import type { DistanceUnit } from '@/types/preferences';
 
 const EMPTY_VALUE = '—';
 
-function withUnit(value: string, unit: string): string {
+export function withUnit(value: string, unit: string): string {
   return value === EMPTY_VALUE ? value : `${value} ${unit}`;
+}
+
+export function paceValue(secondsPerKm: number | null, unit: DistanceUnit): string {
+  return withUnit(formatPaceForUnit(secondsPerKm, unit), paceLabel(unit));
 }
 
 export function buildWorkoutStats(tracker: RunTracker, unit: DistanceUnit): Stat[] {

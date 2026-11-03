@@ -43,6 +43,12 @@ export function useActivities(): UseActivities {
     setPending(queue.filter((draft) => draft.user_id === userId).map(draftToActivity));
   }, [userId]);
 
+  const flushInBackground = useCallback((): void => {
+    void flushPendingActivities()
+      .then(() => readPending())
+      .catch(() => undefined);
+  }, [readPending]);
+
   const fetchAll = useCallback(async (): Promise<void> => {
     requestRef.current += 1;
     const requestId = requestRef.current;
@@ -54,8 +60,7 @@ export function useActivities(): UseActivities {
       setError('Serviço não configurado.');
       return;
     }
-    await flushPendingActivities();
-    await readPending();
+    flushInBackground();
     try {
       const { data, error: queryError } = await withTimeout(
         supabase
@@ -76,7 +81,7 @@ export function useActivities(): UseActivities {
       if (!isLatest()) return;
       setError('Sem conexão. Puxe para atualizar.');
     }
-  }, [readPending]);
+  }, [flushInBackground, readPending]);
 
   useEffect(
     () =>
@@ -87,14 +92,20 @@ export function useActivities(): UseActivities {
   );
 
   const load = useCallback(async (): Promise<void> => {
-    await fetchAll();
-    setLoading(false);
+    try {
+      await fetchAll();
+    } finally {
+      setLoading(false);
+    }
   }, [fetchAll]);
 
   const refresh = useCallback(async (): Promise<void> => {
     setRefreshing(true);
-    await fetchAll();
-    setRefreshing(false);
+    try {
+      await fetchAll();
+    } finally {
+      setRefreshing(false);
+    }
   }, [fetchAll]);
 
   const activities = useMemo<Activity[]>(() => {

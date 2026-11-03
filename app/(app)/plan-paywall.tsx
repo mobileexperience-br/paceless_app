@@ -24,7 +24,7 @@ export default function PlanPaywallScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const { alert } = useDialog();
+  const { alert, confirm } = useDialog();
   const { generate } = useGeneratePlan();
   const { reload } = useActivePlan();
   const closedRef = useRef<boolean>(false);
@@ -51,7 +51,16 @@ export default function PlanPaywallScreen(): ReactElement {
     }
     const plan = await reload();
     if (last?.error) {
-      await alert({ title: 'Plano não atualizado', message: last.error });
+      const retry = await confirm({
+        title: 'Plano não atualizado',
+        message: last.error,
+        confirmLabel: 'Tentar novamente',
+        cancelLabel: 'Fechar',
+      });
+      if (retry) {
+        await completeUpgrade();
+        return;
+      }
     } else if (plan?.tier === 'free') {
       await alert({
         title: 'Assinatura confirmada',
