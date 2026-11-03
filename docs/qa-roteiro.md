@@ -479,3 +479,41 @@ Status após a implementação da rodada 1. "Feito" = código alterado e checado
 | D-PLANO-COPY, D-FORM-FEEDBACK, D-FONT13, D-STATUSBAR-OVERLAP | pendente | |
 | Botão central de play (K-01, DP-46) | feito | barra customizada em `components/navigation/PlayTabBar.tsx`; Nutrição sai da barra (DP-47) |
 | B3-04/B3-05 | registrado | fora do escopo do app nesta rodada |
+
+## Rodada 2 (loop QA): tabela consolidada de achados
+
+APK preview novo (build 8a566526): o APK anterior tinha fingerprint 57c5ef e não recebia o OTA "QA rodada 1" (runtime c339f499). Regra de processo: branch com mudança nativa exige APK novo antes da rodada. K-01 (play central) PASS em Início, Plano e Atividades. Senhas reais: qa1 e qa4 usam `QaPaceless123`, qa2 usa `PacelessQA#2026`. O SQL de reset deve incluir `training_days = '{}'`.
+
+### Novos
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R2-STRENGTH-UNCOMPLETABLE | blocker | aberto | sessão de Fortalecimento gerada e contada (eligible 4, min 3) sem execução; card "Treino de hoje: Fortalecimento" e "Iniciar treino"/play abrem corrida livre |
+| R2-START-LOCK-WINDOW | major | aberto | trava liberada após `router.push`; "Começar treino" + play em 1 s → "Nada para retomar" sobre o treino e o usuário é expulso (aparelho + código) |
+| R2-OFFLINE-COLD-START | major | aberto | abrir offline mostra só "Não foi possível carregar sua conta"; sem corrida livre, tela sem layout |
+| R2-PAUSED-BLOCK-OVERFLOW | major | aberto | treino guiado pausado: "Bloco 1 de 10" fora do card, sobre a Distância |
+| R2-REDO-BYPASSES-START-FLOW | minor | aberto | "Fazer de novo" faz `router.push` direto, sem trava, sem checar sessão salva |
+| R2-QUEUED-DROPPED-AS-SAVED | minor | aberto | item descartado após 3 rejeições some da fila e o resumo diz "Treino salvo" |
+| R2-EFFORT-UNSAVED-ON-CONCLUDE | minor | aberto | sensação escolhida e "Concluir" sem "Salvar sensação": perceived_effort nulo |
+| R2-TAB-GAP-CLIP | minor | aberto | scroll de Início/Plano termina ~85 px acima da tab bar, conteúdo cortado |
+| R2-PLAN-WEEK-DUP-SUBTITLE | minor | aberto | lista de semanas: "Semana N" como título e subtítulo, sem datas |
+| R2-NOTIF-DENIED-TOGGLE-ON | minor | aberto | permissão negada: lembrete aparece ligado e sem aviso ao abrir |
+| R2-DIALOG-THEME | minor | aberto | diálogos Retomar/Descartar escuros no tema claro; "Retomar treino" abre segundo diálogo; "Começar"/"Iniciar" |
+| R2-HOME-NEXT-SESSION | minor | aberto | Início mostra sessão da semana 1 como "de hoje concluído" na semana 2; diverge do Plano |
+
+### Reabertos (já registrados, fix ausente ou parcial)
+
+| id | status | evidência da rodada 2 |
+|---|---|---|
+| D-ONB-BACK-HEADER | reaberto | seta não responde no A12; `ScreenHeader.tsx` passa `pointerEvents` como prop do Text |
+| D-RESUME-DUAL-DIALOG | parcial | flag do prompt levantada só depois de `loadResumableSession` |
+| D-RESUME-FINISHED-SESSION | parcial | `clearSession` só após `save` (janela de até 10 s) |
+| C-EFFORT-LOST-ON-DUP-RETRY | parcial | retorno de `updateEffort` ignorado no flush |
+| C-SETTINGS-STALE-PLAN | parcial | `needsRegeneration` só em memória |
+| D-ATIV-OFFLINE-ZEROS | parcial | "Esta semana" ainda 0/0,0/0 junto do erro |
+| D-K04 | parcial | rótulo quebra; ritmo abaixo de 100 m; parciais com 0,14 km de deriva |
+| D-FORM-FEEDBACK, D-FONT13, D-TERMS-PLACEHOLDERS, D-GUIDED-SHORT-COMPLETES, D-PLAN-SETTINGS | aberto | reverificados no aparelho |
+| D-SIGNUP-EMAIL | infra | 400 email_address_invalid (request 01a19ffc...) |
+| B3-01, B3-02, B3-03, B3-04/05, B3-08, B3-12, B3-13, B3-14/15, B3-16 | aberto (deploy/backend) | migrações plan_week_guards e transition_session_lock não aplicadas; 5 migrações fora do histórico |
+
+Descartados como novos: R2-ENV-OTA-FINGERPRINT (processo), R2-ENV-PASSWORDS (ambiente, B3-18), B3-17 (sem recorrência).
