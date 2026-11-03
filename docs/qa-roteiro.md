@@ -847,3 +847,37 @@ Testes: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` passam 
 Ainda sem teste automatizado: `planStartsOn` e os textos dos cards. Validar no aparelho na próxima rodada: salvar configurações no meio da semana, plano que ainda não começou, timeout com rede lenta, play offline.
 
 Fora do código: 429 de cadastro (infra, SMTP próprio pendente); login Apple "provider not enabled" (configuração do Supabase).
+
+## Rodada 6 — achados consolidados
+
+| id | severidade | status |
+|---|---|---|
+| C5-SPLIT-FIRST-ABSORBS-STOPS | major | novo, aberto |
+| C5-DELETE-ACCOUNT-TIMEOUT-AND-LEFTOVERS | major | novo, aberto |
+| B5-WEBHOOK-JWT-GATE | major | novo, aberto (deploy) |
+| R6-HOME-RETRY-PARTIAL | major | novo, aberto |
+| R6-PACE-UNIT-WRAP | minor | novo, aberto (regressão do D5-SUMMARY-PACE-LABEL-TRUNC) |
+| R6-EFFORT-BANNER-STALE | minor | novo, aberto |
+| R6-REPEAT-NO-CONFIRM | minor | novo, aberto |
+| R6-GPS-WARNING-OVERLAP | minor | novo, aberto |
+| R6-GPS-DRIFT-STATIONARY | minor | novo, aberto |
+| R6-WORKOUT-A11Y-TREE | minor | novo, aberto (indício via uiautomator) |
+| R6-WORKOUT-STARTED-AT-STALE | minor | novo, aberto |
+| C5-PROFILE-CACHE-NEVER-CLEARED-ON-SIGNOUT | minor | novo, aberto |
+| C5-IDLE-DISCARD-NO-SERVER-REPORT | minor | novo, aberto |
+| C5-TRANSITION-NOTIFY-STORM | minor | novo, aberto |
+| C5-GUIDE-BLOCKS-DEPEND-ON-PLAN-FETCH | minor | novo, aberto |
+| D-FONT13 | major | reaberto (treino com fonte 1.3, filtros de Atividades) |
+| R3-PLAN-GENERATION-DAYS | major | reaberto (4–6 dias geram 3 sessões) |
+| R2-NOTIF-DENIED-TOGGLE-ON | minor | reaberto (parcial) |
+| R2-OFFLINE-COLD-START | minor | melhorou; ainda 12–15 s até o erro |
+| R3-COPY-INCONSISTENT | minor | reaberto ("Pronto para o seu treino de hoje?", "Sua conta") |
+| R3-WORKOUT-UX-MISC | minor | aberto (layout pula ao pausar) |
+| B3-03, B-19, B3-13, B3-16 | major | abertos (backend) |
+| B3-04, B3-05, B4-02, B3-11, B3-14, B-18, B3-07 | minor | abertos (backend) |
+| K-01 play central | blocker | corrigido e confirmado no aparelho |
+| D-ONB-BACK-HEADER, D-ATIV-OFFLINE-ZEROS, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D5-GUIDED-TITLE-DIM, D5-SETTINGS-RESET-LOSES-PROGRESS, R2-EFFORT-UNSAVED-ON-CONCLUDE, B3-01, B4-04, B3-02, B4-01 | — | corrigidos e confirmados |
+
+Descartados nesta rodada: R6-REMINDER-TIME-LOST-WRITE (não reproduzido), B5-GP-PARALLEL-500 (1 de 18, sem log), B5-DURATION-WINDOW (coberto por B3-05), B5-PUSH-FK-409 e B3-18 (efeito de outros agentes), R6-SIGNUP-TEST-DOMAIN (infra: domínio .test é rejeitado pelo Supabase; usar contas criadas por SQL).
+
+Processo (B5-QA-DOC): qa1 e qa4 entram com `QaPaceless123`, qa2 e qa3 com `PacelessQA#2026`; usar uma conta por agente. qa+r6b@paceless.test ficou no banco e pode ser apagada.
