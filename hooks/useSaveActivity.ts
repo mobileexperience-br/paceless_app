@@ -56,7 +56,6 @@ export function useSaveActivity(): UseSaveActivity {
       }
       if (!(await enqueueActivity(draft))) return 'failed';
       if (samples.length > 0) await enqueueSamples(draft.id, userId, samples);
-      void exportToHealthHub(draft);
       return 'queued';
     } finally {
       setSaving(false);

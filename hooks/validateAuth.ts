@@ -1,4 +1,6 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_MIN_LENGTH = 2;
+const NAME_MAX_LENGTH = 60;
 
 export function validateEmail(email: string): string | null {
   return emailPattern.test(email.trim()) ? null : 'Informe um e-mail válido.';
@@ -15,9 +17,18 @@ export function validateCredentials(email: string, password: string): string | n
   return null;
 }
 
+export function validateName(value: string): string | null {
+  const length = value.trim().length;
+  if (length < NAME_MIN_LENGTH || length > NAME_MAX_LENGTH) {
+    return `O nome deve ter entre ${NAME_MIN_LENGTH.toString()} e ${NAME_MAX_LENGTH.toString()} caracteres.`;
+  }
+  return null;
+}
+
 export function validateSignUp(name: string, email: string, password: string): string | null {
-  if (name.trim().length === 0) {
-    return 'Informe seu nome.';
+  const invalidName = validateName(name);
+  if (invalidName) {
+    return invalidName;
   }
   return validateCredentials(email, password);
 }

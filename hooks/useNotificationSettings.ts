@@ -51,6 +51,8 @@ export function useNotificationSettings(): UseNotificationSettings {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTime = useRef<ReminderTime | null>(null);
+  const persistRef = useRef<(value: ReminderTime) => Promise<void>>(() => Promise.resolve());
 
   useEffect(() => {
     if (!userId) return;
@@ -82,15 +84,10 @@ export function useNotificationSettings(): UseNotificationSettings {
     };
   }, []);
 
-  useEffect(() => {
-    return (): void => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, []);
-
   const clearPending = useCallback((): void => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    pendingTime.current = null;
   }, []);
 
   const persistTime = useCallback(
@@ -114,6 +111,20 @@ export function useNotificationSettings(): UseNotificationSettings {
     },
     [userId, days, saved],
   );
+
+  useEffect(() => {
+    persistRef.current = persistTime;
+  }, [persistTime]);
+
+  useEffect(() => {
+    return (): void => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const pending = pendingTime.current;
+      pendingTime.current = null;
+      if (pending) void persistRef.current(pending);
+    };
+  }, []);
 
   const toggle = useCallback(
     async (next: boolean): Promise<void> => {
@@ -154,8 +165,10 @@ export function useNotificationSettings(): UseNotificationSettings {
       clearPending();
       setTime(next);
       setError(null);
+      pendingTime.current = enabled ? next : null;
       timer.current = setTimeout(() => {
         timer.current = null;
+        pendingTime.current = null;
         if (enabled) void persistTime(next);
       }, debounceMs);
     },

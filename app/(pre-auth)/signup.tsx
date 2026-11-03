@@ -83,13 +83,11 @@ export default function SignUpScreen(): ReactElement {
             autoComplete="name"
             textContentType="name"
             autoCapitalize="words"
+            maxLength={60}
             returnKeyType="next"
             submitBehavior="submit"
             value={name}
-            onChangeText={(value: string) => {
-              setName(value);
-              setError(null);
-            }}
+            onChangeText={(value: string) => { setName(value); setError(null); }}
             onSubmitEditing={() => { emailRef.current?.focus(); }}
           />
           <Input

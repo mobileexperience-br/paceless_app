@@ -6,7 +6,7 @@ import {
   ListRow,
   Ring,
   Screen,
-  ScreenTitle,
+  ScreenHeader,
   SegmentedTabs,
   Text,
 } from '@/components';
@@ -30,7 +30,7 @@ export default function NutritionScreen(): ReactElement {
 
   return (
     <Screen scroll flush>
-      <ScreenTitle title="Nutrição" />
+      <ScreenHeader showBack title="Nutrição" />
 
       <SegmentedTabs items={tabs} value={tab} onChange={setTab} />
 

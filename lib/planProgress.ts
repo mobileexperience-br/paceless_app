@@ -63,7 +63,7 @@ export function isRunSession(session: PlanSession): boolean {
 }
 
 export function nextSession(plan: ActivePlan, today: string): PlanSession | null {
-  return sortedSessions(plan).find((session) => isRunSession(session) && isOpenSession(plan, session, today)) ?? null;
+  return sortedSessions(plan).find((session) => isRunSession(session) && isOpenSession(plan, session, today) && stateOn(session, today) !== 'missed') ?? null;
 }
 
 export function hasNextWeek(plan: ActivePlan): boolean {

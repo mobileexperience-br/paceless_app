@@ -18,6 +18,7 @@ import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProfile } from '@/hooks/useProfile';
 import { PlanError } from '@/components/plan/PlanStates';
 import { localToday } from '@/lib/planDates';
+import { isEligibleLevel } from '@/lib/onboardingProgress';
 import { currentWeekRunCounts, planStartsOn, startableRunToday } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
 import { createStyles, layout, opacity, sizes, spacing } from '@/theme';
@@ -27,7 +28,7 @@ export default function HomeScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const { name, avatarUrl, loading: profileLoading } = useProfile();
+  const { name, avatarUrl, loading: profileLoading, profile } = useProfile();
   const firstName = name?.split(/\s+/)[0];
   const { activities, load, loading: activitiesLoading, failed: activitiesFailed } = useActivities();
   const retryHome = (): void => {
@@ -40,6 +41,8 @@ export default function HomeScreen(): ReactElement {
   const { plan, loading: planLoading, error: planError, reload: reloadPlan } = useActivePlan();
   const { status, loading: weekLoading, error: weekError, reload: reloadWeek } = usePlanWeekStatus();
   const noPlan = !planLoading && plan === null && planError === null;
+  const level = profile?.level ?? null;
+  const levelUnavailable = level !== null && !isEligibleLevel(level);
   const { starting, startWorkout } = useStartWorkout();
   const hasRunToday = startableRunToday(plan, today) !== null;
   const weekStatus = status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null;
@@ -90,14 +93,14 @@ export default function HomeScreen(): ReactElement {
             {firstName ? `Olá, ${firstName}!` : 'Olá!'}
           </Text>
           <Text variant="body" color={colors.textSecondary}>
-            {noPlan ? 'Vamos montar seu plano de treino?' : 'Pronto para o seu treino de hoje?'}
+            {noPlan && !levelUnavailable ? 'Vamos montar seu plano de treino?' : 'Pronto para o seu treino de hoje?'}
           </Text>
         </View>
 
         {planError !== null && plan === null ? (
           <PlanError message={planError} onRetry={retryHome} />
         ) : noPlan ? (
-          <NoPlanCard />
+          <NoPlanCard levelUnavailable={levelUnavailable} />
         ) : (
           <PlanCard plan={plan} loading={planLoading} />
         )}
@@ -117,6 +120,7 @@ export default function HomeScreen(): ReactElement {
           today={today}
           startsOn={startsOn}
           failed={planError !== null}
+          levelUnavailable={levelUnavailable}
           onRetry={retryHome}
         />
 

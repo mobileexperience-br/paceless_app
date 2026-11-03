@@ -1152,3 +1152,23 @@ Observação: o branch `fix/device-qa` não contém o commit `ccedf0f` (correç�
 | R9-SIGNUP-STALE-EMAIL-ERROR | — | descartado (signup.tsx limpa o erro no onChangeText; provável DEL do adb sem evento) |
 
 Corrigidos confirmados no aparelho: K-01 (play central), R8-SIGNUP-429-COPY, R8-PROFILE-NAME-STALE-ERROR, R8-ONBOARDING-NO-SIGNOUT, R7-SETTINGS-INELIGIBLE-LEVEL, R6-REPEAT-NO-CONFIRM, R2-NOTIF-DENIED-TOGGLE-ON, R6-GPS-WARNING-OVERLAP (corrida livre), C-START-LOCK. Seguem abertos: R7-GPS-ON-DURING-RESUME-DIALOG, R2-OFFLINE-COLD-START, R6-HOME-RETRY-PARTIAL, R6-GPS-DRIFT-STATIONARY, D-GUIDED-SHORT-COMPLETES, D-FONT13, B-03/B5-WEBHOOK-JWT-GATE, B-09, B-10.
+
+## Rodada 9 — correções aplicadas (branch `fix/device-qa`)
+
+| id | status |
+|---|---|
+| R9-QUICK-ACCESS-NUTRITION-DEAD | corrigido: tela movida para `app/(app)/nutrition.tsx` (DP-102) |
+| B9-GENERATE-PLAN-FORCE-COOLDOWN-RACE | corrigido no banco (migração aplicada no remoto, DP-94). Edge Function `generate-plan` ainda não redeployada: aguarda confirmação |
+| CQA-QUEUED-SYNC-FORGETS-PENDING-EFFORT | corrigido (DP-95) |
+| CQA-HR-SAMPLES-LOST-ON-RESUME | corrigido (DP-97) |
+| CQA-HEALTH-EXPORT-OFFLINE-NEVER-RETRIED | corrigido (DP-96) |
+| CQA-NOTIF-TIME-LOST-ON-LEAVE | corrigido (DP-98) |
+| CQA-SIGNUP-NAME-NO-MAX-LENGTH | corrigido (DP-99) |
+| CQA-SIGNOUT-PREFLUSH-NO-FEEDBACK | corrigido (DP-100) |
+| R9-INELIGIBLE-HOME-COPY | corrigido (DP-101) |
+| R9-HOME-PAST-NEXT-SESSION | corrigido (DP-92) |
+| R9-LOCK-HINT-OVERLAP | corrigido, verificar no aparelho (DP-103) |
+| R9-ACTIVE-GT-TOTAL | corrigido (DP-104) |
+| R9-STATUSBAR-OVERLAP-STILL-OPEN | corrigido: commit `ccedf0f` trazido para o branch (cherry-pick `e0b5d94`) |
+| R9-PLAN-START-SKIPS-REMAINING-DAYS, B9-WEEK-GAP-AFTER-REPEAT | só registrado como regra de produto (DP-93), sem código |
+
