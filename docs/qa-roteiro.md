@@ -377,3 +377,74 @@ regra violada). Erros das contas qa servem de evidência dos testes.
 5. Achado marcado como resolvido citando as duas evidências.
 
 Fora de escopo: barra de navegação do Android (outra frente).
+
+## Rodada 3: Frente B (backend), execução de 03/11
+
+Execução contra o remoto `twfqvvfpnspbdaytrerm`, sem DDL. Casos com escrita foram rodados em `DO` com
+`raise exception` final (rollback) ou em contas qa, depois restauradas. Senhas: qa2 e qa3 usam
+`PacelessQA#2026`; qa1 e qa4..qa7 usam `QaPaceless123` (corrigir a nota da Rodada 3).
+
+| ID | Caso | Severidade | Descrição | Evidência |
+|---|---|---|---|---|
+| B3-01 | B03/B04 | alta | B-01 segue aberto no remoto: `p_today` nulo passa pelas guardas. `repeat_plan_week(null)` cria tentativa 2 em semana ABERTA; `get_plan_week_status(null)` devolve `closed: null` e `block_reason: below_minimum`; `get_progress_summary(null)` devolve semana vazia. Migração `20261102090000_plan_week_guards.sql` não está em `list_migrations` | REST `rpc/get_plan_week_status {"p_today":null}` 200; SQL (rollback) como qa3: `select public.repeat_plan_week(null)` retornou `current_attempt: 2, week_started_on: 2026-11-09` |
+| B3-02 | B02 | média | B-06 voltou sob concorrência: duas chamadas paralelas de `transition_plan_session(..., 'in_progress')` em sessões diferentes deixam as DUAS `in_progress`. Cada transação trava só a sua linha e não vê a outra. Sugestão: índice único parcial `(user_id) where status = 'in_progress'` ou advisory lock por usuário na função | 24 chamadas REST paralelas como qa4: `select id,status from user_plan_workouts where user_plan_id='4c1e6b28-...'` retornou 2 linhas `in_progress` (revertido por SQL) |
+| B3-03 | B06 | média | DP-19 furado para atividade vinculada: reenvio do mesmo `id` (resposta perdida) falha com 42501, mesmo com `ON CONFLICT DO NOTHING`, porque o WITH CHECK exige sessão em `scheduled/in_progress/paused/interrupted` e a sessão já está `completed`. O app cai no fallback e mostra "salvo sem vínculo" sem ser verdade (`lib/activityQueue.ts:78-85`) | SQL (rollback) como qa3: 1º insert ok; 2º insert do mesmo id: `ERR 42501 new row violates row-level security policy for table "activities"` |
+| B3-04 | B06 | baixa | Atividade de 60 s e 10 m (caminhada) conclui sessão de corrida do plano; também conclui sessão de sábado com atividade de terça. Sem mínimo no servidor (reason `too_short` só vem do cliente) | SQL (rollback) como qa3, ids `...a3` e `...a4` |
+| B3-05 | B16 | baixa | Limites de atividade aceitam duração e distância incoerentes (5 s com 500 km) e `avg_pace_seconds_per_km = -5` | SQL (rollback) como qa7, casos 17 e 24 |
+| B3-06 | B09 | baixa | `profiles.name` sem limite (10 000 caracteres aceitos); `training_days` aceita duplicatas `[2,2,2,2]` (B-18) | REST PATCH como qa4 (restaurado) |
+| B3-07 | B09 | baixa | `register_push_token` aceita token de 100 000 caracteres e `device_id` nulo | SQL (rollback) como qa2, casos 07 e 08 |
+| B3-08 | B11 | baixa | Chamadas paralelas de `generate-plan` (6) devolvem `status: generated` em 5 delas para o MESMO plano (1 só criado). Corpo inválido (`not json`) é tratado como `{}` e responde 200 | curl como qa5 e qa4 |
+| B3-09 | B11 | produto | Plano idêntico para qualquer objetivo/nível elegível: nome "Rumo aos 5 km" e título "Caminhada e corrida" para `race`, `fitness`, `weight_loss`; `total_beginner` e `beginner` iguais | 8 combinações em qa5, mesmas 6 sessões |
+| B3-10 | B09 | baixa | Acúmulo de linhas: cada regeração cria `plans`+`plan_weeks`+`plan_workouts` e mantém após cancelar (28 planos, 68 semanas, 184 sessões, 21 `user_plans` cancelados) | `select count(*)` nas tabelas |
+| B3-11 | B09 | baixa | B-09 segue aberto: `plans_goal_check`/`plans_level_check` e 3 CHECK de `activities` seguem `NOT VALID`; plano legado `start_running/never_ran` pertence a usuário real (`7299cd9c...`, plano ativo, generator_version 2) | `pg_constraint.convalidated = false` |
+| B3-12 | B10 | média (deploy) | `delete-account` implantado (v3) é o antigo e não remove o subscriber no RevenueCat (B-05). O código local retorna 502 se `REVENUECAT_SECRET_KEY` não estiver configurada, o que bloquearia TODA exclusão de conta (requisito de loja) ao publicar. Também apaga o avatar antes de falhar no RevenueCat (parcial) | `index.ts:21-23,89`; teste real: conta qa+del1@paceless.test excluída com 200 e cascata completa (users, identities, sessions, profiles, activities, samples, user_plans, upw, plans, push, notification_settings, meals, achievements, storage) em 0 linhas |
+| B3-13 | B12 | alta (deploy) | B-02 aberto: `revenuecat-webhook` 404 (`NOT_FOUND`); B-03 aberto: `push` 500 `Function is not configured` e implantado do worktree `paceless_app` (`verify_jwt:false`, autenticação própria por segredo/service role) | curl |
+| B3-14 | B12 | média (infra) | Leaked password protection desligada (advisor). `device_credentials` com RLS sem policy (INFO, intencional) | `get_advisors security` |
+| B3-15 | infra | baixa | Histórico de migrações do remoto sem 4 migrações locais: `plan_session_link`, `activities_external_source`, `ble_heart_rate` (efeitos presentes) e `plan_week_guards` (efeito ausente). `supabase db push` tentaria reaplicar | `list_migrations` x `ls supabase/migrations` |
+| B3-16 | R3.4 | alta | Contas reais travadas no onboarding: das 16 contas não-qa, 15 têm `goal/level` nulos e `onboarding_completed_at` nulo; as 2 criadas em 03/11 (`ken***`, `amo***`) escolheram `weight_loss/intermediate` (nível sem plano) e NÃO concluíram o onboarding, sem plano. Confirmar se rodam o OTA com A-ONB-INELIGIBLE | `select ... from auth.users u left join profiles p ... where email not like 'qa%@paceless.app'` |
+| B3-17 | R3.4 | info | 9 respostas 409 `notification_settings_pkey` entre 22:57 e 23:25 (okhttp, POST sem `on_conflict`): código antigo; sem recorrência depois | `edge_logs` |
+| B3-18 | contas | baixa | Sessões: `signOut` global (logout de um agente invalida os tokens dos demais da mesma conta; vi `session_not_found` em qa6) | `auth/v1/user` 403 |
+
+Passaram sem achado: B01 (`enroll_in_plan` sem EXECUTE para `authenticated`; `plan_week_state`, `replace_generated_plan`, `rls_auto_enable` idem), B02 (todas as transições válidas e inválidas, repetição idempotente, sessão alheia/inexistente/nula: `session_not_found`, semana futura: `session_not_current`, plano inativo: `plan_not_active`, escrita direta: 42501, anon: 42501), B03 (sem plano `null`, ±1 dia, `invalid_today`), B04 (semana aberta recusada, fechada por conclusão antecipada 2/2, `below_minimum`, `locked` no plano gratuito, repetir, última semana conclui o plano e depois `plan_not_found`), B05, B07 (importada não conta, DP-30; apagar mantém conquista com `activity_id` nulo, DP-33; `first_week_completed` ao concluir as 3), B08 (leitura, escrita, delete cruzados e anon: tudo vazio ou 401/403; storage de outra pasta: 403), B09 (4 objetivos x 4 níveis: elegíveis geram plano, intermediário/avançado 422 `level_not_supported`; valores antigos recusados), B11 (401 sem token e com anon key, 405, 204, 422 `profile_incomplete`, 400 `invalid_start_date`, `unchanged` na 2ª chamada, `force` 2x: 429 `rate_limited`).
+
+## Rodada 1 (loop QA): tabela consolidada de achados
+
+K-01 (play central inicia corrida, barra Início/Plano/play/Atividades/Perfil, Nutrição fora da barra, DP-47) verificado no A12: PASS. K-02 (Apple "provider not enabled") segue como configuração do Supabase, só iOS. K-03 (429) não reproduzido; a tentativa deu 400 email_address_invalid (infra, ver D-SIGNUP-EMAIL).
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| D-K05 | blocker | aberto | "Retomar treino?" sobre o onboarding, em laço; Descartar não fecha |
+| D-RESUME-DUAL-DIALOG | major | aberto | Retomar perguntado 2x (layout + workout); descarte não limpa sessão |
+| C-START-LOCK-PER-INSTANCE | major | aberto | trava de início por instância; FAB + Início empilham 2 treinos |
+| D-RESUME-FINISHED-SESSION | major | aberto | treino já salvo oferecido para retomar após kill |
+| C-SAVE-REJECTED-AS-QUEUED | major | aberto | rejeição 22/23 exibida como "guardado" e depois descartada |
+| D-STOPWATCH-PERSIST | major | aberto | tempo ativo só persiste em eventos; kill perde tempo |
+| D-ONB-BACK-HEADER | major | aberto | seta Voltar do ScreenHeader coberta pelo centerLabel absoluto |
+| D-OFFLINE-SYNC-BANNER | major | aberto | fila não reenvia ao voltar a rede com o resumo aberto |
+| D-ATIV-OFFLINE-ZEROS | major | aberto | Atividades offline mostra totais zerados falsos |
+| D-PLAN-SETTINGS | major | aberto | 4 dias geram 3 sessões; início na semana seguinte; nome do plano |
+| D-GUIDED-SHORT-COMPLETES | major | aberto (produto) | sessão guiada de 16 s conta como concluída |
+| D-TERMS-PLACEHOLDERS | major | aberto (conteúdo) | Termos com [DATA]/[CNPJ]; bloqueia loja |
+| D-K04 | major | parcial | rótulo de ritmo quebra; ritmo exibido com 0,02 km |
+| B3-01 | major | aberto (deploy) | migração plan_week_guards não aplicada; p_today nulo passa |
+| B3-02 | major | aberto | duas sessões in_progress sob concorrência |
+| B3-03 | major | aberto | reenvio de atividade vinculada dá 42501 e vira sent_unlinked falso |
+| B3-12 | major | aberto | delete-account: deploy antigo; código local dá 502 sem secret RC |
+| B3-13 | major | aberto (deploy) | revenuecat-webhook 404; push 500 sem segredos |
+| B3-16 | major | investigar | contas reais presas no onboarding (nível não elegível / OTA antigo) |
+| C-SETTINGS-STALE-PLAN | minor | aberto | regeneração falha deixa plano dessincronizado sem retry |
+| C-REMINDERS-WIPED-ON-FETCH-ERROR | minor | aberto | erro no fetch cancela/sobrescreve lembretes |
+| C-DISCARD-NO-SERVER-INTERRUPT | minor | aberto | descartar sessão salva não reporta interrupted |
+| C-PAYWALL-CLOSE-AFTER-LEAVE | minor | aberto | close() duplo e códigos sem alerta no plan-paywall |
+| C-SUMMARY-FAILED-EXIT | minor | aberto | sair do resumo em failed sem aviso |
+| C-EFFORT-LOST-ON-DUP-RETRY | minor | aberto | esforço perdido em retry com ignoreDuplicates |
+| D-DURATION-ZERO | minor | aberto | treinos curtos como "0 min" |
+| D-PLANO-COPY | minor | aberto | copy "Continue no Premium" com semana grátis liberada |
+| D-FORM-FEEDBACK | minor | aberto | erro de validação não some; nome salvo sem confirmação |
+| D-SIGNUP-EMAIL | minor | infra | 400 email_address_invalid mostrado como "e-mail válido" |
+| D-FONT13 | minor | aberto | aba Musculação quebra com fonte 1.3 |
+| D-STATUSBAR-OVERLAP | minor | aberto | conteúdo rola sob a status bar; GPS ligado antes de retomar |
+| D-MISC-UX | minor | aberto | itens diversos de UI (seletor, layout ao bloquear, erro offline) |
+| B3-04..B3-11, B3-14, B3-15 | minor | aberto (backend) | validações/constraints/acúmulo/advisors/migrações |
+| D-LOCK-UNLOCK | — | precisa teste manual | adb não simula o segurar; não confirmado |
+| B3-17, B3-18 | — | descartado | logs de código antigo; senhas das contas QA (nota de ambiente) |
