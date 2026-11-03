@@ -611,3 +611,48 @@ Frentes: aparelho (qa3, cobertura parcial da Frente A), backend (remoto) e códi
 - A-EXTRA-RESUME-PROMPT: sem repro limpa (toques às cegas no meio); repetir na rodada 4.
 - B-26: regra de produto (sessão de força somada), decisão do Pedro, não bug.
 - B-28 e A-QA-ACCOUNT-CONTENTION: processo de QA. qa4 não existe; usar uma conta por agente.
+
+## Rodada 3 (loop QA, consolidação final): aparelho completo, backend e código
+
+Frente A completa no A12 (OTA "QA rodada 2 review"). K-01 passa: o play central inicia a corrida em todas as abas, Nutrição fora da barra e toque triplo sem empilhar treino.
+
+### Novos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| R3-PLAN-TAB-STUCK-ON-SETTINGS | major | aberto | Depois de "Criar meu plano" no Início, a aba Plano fica presa em Configurações do plano (`plan/_layout.tsx` sem `initialRouteName: 'index'`) |
+| R3-QUEUE-NO-FLUSH-ON-RECONNECT | major | aberto | Fila offline só envia quando uma tela chama o flush; sem listener de rede ou timer global |
+| C-NEXT-SESSION-FALSE-PLAN-DONE | major | aberto | `nextSession` ignora missed/interrupted e semana encerrada; "Plano concluído" falso e Início x Plano divergentes após descartar (absorve R3-HOME-PLAN-NEXT-MISMATCH) |
+| R3-LOGIN-PROFILE-401-RACE | major | aberto (intermitente) | Logo após login, GET profiles 401 mostra "Não foi possível carregar sua conta" |
+| R3-OFFLINE-NO-RETRY-BUTTON | minor | aberto | Erros offline de Início/Atividades sem botão "Tentar novamente"; onboarding offline não cita conexão |
+| R3-WORKOUT-UX-MISC | minor | aberto | Treino: "Retomar" rotulado "Iniciar treino", salto de layout ao pausar, tempo total conta app morto, diálogo Descartar claro |
+| R3-PLAN-GENERATION-DAYS | minor | aberto | Dias escolhidos x sessões geradas e lembretes divergem; plano começa semana seguinte sem aviso |
+| R3-COPY-INCONSISTENT | minor | aberto | "todas liberadas" x "2 primeiras semanas"; paywall promete nutrição; sessão guiada aparece como "Corrida" |
+| C-ONBOARDING-COMPLETE-STALE-PROFILE | minor | aberto | `run()` do plan-ready usa profile null: sem evento onboarding_completed e lembretes com dias [] |
+| C-SUMMARY-BACK-BYPASSES-EXIT | minor | aberto | Voltar do sistema no resumo pula `useSummaryExit` |
+| C-QUEUED-UNLINKED-SHOWN-AS-LINKED | minor | aberto | Reenvio `sent_unlinked` mostrado como "Treino do plano concluído" |
+| C-SIGNOUT-OFFLINE-LEAVES-STATE-HALF-CLEARED | minor | aberto | Logout offline falha mas já cancelou lembretes e push |
+| C-PENDING-EFFORTS-OTHER-USER-DROPPED | minor | aberto | `flushPendingEfforts` apaga sensações pendentes de outro usuário |
+| C-START-DIRECT-RESUME-IGNORES-CHOSEN-SESSION | minor | aberto | Iniciar sessão do plano retoma treino salvo de outra sessão sem perguntar |
+| C-PLAY-LONG-HANG-NO-FEEDBACK | minor | aberto | Play sem indicador durante até 8 s de timeout |
+
+### Reabertos
+
+| ID | Severidade | Status | Resumo |
+|---|---|---|---|
+| B3-12 (R3-DELETE-ACCOUNT-502) | blocker | reaberto (deploy) | `delete-account` remota (v4) devolve 502 sem `REVENUECAT_SECRET_KEY`; publicar a versão do branch |
+| R2-PAUSED-BLOCK-OVERFLOW (R3-WORKOUT-CONTROLS-OVERLAP) | major | reaberto | Sessão guiada: controle central cobre "Abrir configurações" do GPS e linha de FC; rótulos truncados em fonte 1.3 |
+| B3-01, B3-02, B3-13, B3-16 (B4-01..04) | major | aberto (deploy) | Migrações plan_week_guards e transition_session_lock não aplicadas; revenuecat-webhook 404, push 500; nenhuma conta real concluiu onboarding |
+| D-PLANO-COPY | minor | reaberto | "Continue no Premium" com semana 2 gratuita |
+| D-FORM-FEEDBACK | minor | reaberto | Erro não some ao editar; nome salvo sem confirmação |
+| D-FONT13 | minor | reaberto | "Musculação" quebra no meio da palavra |
+| R2-NOTIF-DENIED-TOGGLE-ON | minor | reaberto | Lembrete ligado com permissão negada até tocar no interruptor |
+| D-K04 | minor | reaberto | Deriva de GPS parado acumula distância |
+| D-GUIDED-SHORT-COMPLETES | minor | reaberto | Sessão guiada de segundos conclui e fecha semana |
+| D-STATUSBAR-OVERLAP | minor | reaberto | Header do Início rola sob a status bar |
+
+### Descartados / infra
+
+- C-OFFLINE-EXPIRED-TOKEN-LOGS-OUT-AND-WIPES-WORKOUT: duplicado de C-RESUME-DISCARD-OFFLINE.
+- R3-SIGNUP-INFRA, K-02-GOOGLE-APPLE: infra (SMTP e provedor Apple).
+- B4-05 (constraints NOT VALID) e B4-06 (advisors): conhecidos e intencionais.
