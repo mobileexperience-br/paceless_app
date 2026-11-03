@@ -710,3 +710,34 @@ O paywall está desligado (`EXPO_PUBLIC_PAYWALL_ENABLED` ausente). Não registre
 Não feito nesta rodada: 6 (controles do treino guiado), 11 (ver nota abaixo), 16 e 17 (copy e regras de lembrete e geração), e os itens 15 e 16 restantes.
 
 Nota do item 11: a ordem atual (desregistrar o push antes do `auth.signOut`) é intencional, do commit a056269. O delete em `push_tokens` depende da sessão (RLS); chamando `signOut` antes, o desregistro falharia e o aparelho continuaria recebendo push da conta antiga. Mantido; precisa de decisão.
+
+## Rodada 4 (loop QA): tabela consolidada de achados
+
+Frente A (aparelho) não executada de forma confiável: outro agente usou o RX8T10EZ26E ao mesmo tempo (logcat mostra `pm revoke`, toques e `font_scale` de outra origem). Repetir a frente A com o aparelho exclusivo.
+
+Senhas das contas de teste: qa1, qa4 e qa5 usam `QaPaceless123`; qa2 e qa3 usam `PacelessQA#2026`.
+
+### Novos
+
+| id | severidade | status |
+|----|-----------|--------|
+| B4-01 regeneração mantém semana atual sem sessões nela; sessões futuras iniciáveis | major | aberto |
+| C-QUEUE-POLL-REFETCH-STORM polling da fila notifica sempre e conta itens de outro usuário | major | aberto |
+| C-WALK-TYPE-COMPLETES-RUN-SESSION troca para Caminhada conclui sessão de corrida (decisão Pedro) | minor | aberto |
+| C-FINISH-BACK-POPS-WORKOUT Voltar durante "Salvando" desmonta a tela de treino | minor | aberto |
+| C-SUMMARY-BACK-DOUBLE-EXIT exit do resumo sem trava de reentrada | minor | aberto |
+| C-QUEUED-SYNC-REPORTS-DROPPED-AS-SYNCED resumo mostra salvo quando outro flush descartou | minor | aberto |
+| B4-02 generate-plan não valida start_date quando o plano está inalterado | minor | aberto |
+| B4-04 get_progress_summary(null) não lança invalid_today | minor | aberto |
+
+### Reabertos / ainda abertos
+
+B3-03 (major), B3-13 (major, webhook e push sem secrets; webhook com verify_jwt=true), B3-16 (major, funil), B3-04, B3-05 (parcial), B3-08, B3-09, B3-12, B3-14 (minor).
+Corrigidos confirmados no backend: B3-01, B3-02/B-27, B-26.
+
+### Descartados / pendentes
+
+- R4-ENV-DEVICE-SHARED: processo de QA, não é bug do app.
+- R4-TAB-PERFIL-JUMPS-TO-PLANO: não confirmado (interferência de outro agente); repetir na próxima rodada.
+- R4-PLANO-PREMIUM-COPY-FLAG-OFF: decisão de produto (Pedro) sobre o cartão de assinatura com a flag desligada.
+- B4-03: correção de documentação (feita acima).
