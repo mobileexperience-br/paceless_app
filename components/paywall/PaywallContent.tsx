@@ -5,6 +5,7 @@ import { Button, IconBadge, SubscriptionDisclosure, Text } from '@/components';
 import { PlanSelector } from '@/components/paywall/PlanSelector';
 import { useOfferings, type PlanId } from '@/hooks/useOfferings';
 import { usePremium, type PurchaseResult } from '@/hooks/usePremium';
+import { paywallEnabled } from '@/lib/featureFlags';
 import { subscriptionsUnavailableMessage } from '@/lib/platform/subscriptionsUnavailableMessage';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -36,7 +37,7 @@ export function PaywallContent({ intro, hint, secondary, onPurchased }: PaywallC
   const [selectedId, setSelectedId] = useState<PlanId>('annual');
   const [message, setMessage] = useState<string | null>(null);
   const selected = plans.find((plan) => plan.id === selectedId) ?? plans[0];
-  const ready = status === 'ready' && selected !== undefined;
+  const ready = paywallEnabled && status === 'ready' && selected !== undefined;
 
   const finish = (result: PurchaseResult): void => {
     setMessage(result.error);
@@ -75,32 +76,40 @@ export function PaywallContent({ intro, hint, secondary, onPurchased }: PaywallC
           ))}
         </View>
 
-        {status === 'loading' ? (
-          <View style={styles.status}>
-            <ActivityIndicator accessibilityLabel="Carregando planos" color={colors.primaryDeep} />
-          </View>
-        ) : null}
+        {paywallEnabled ? (
+          <>
+            {status === 'loading' ? (
+              <View style={styles.status}>
+                <ActivityIndicator accessibilityLabel="Carregando planos" color={colors.primaryDeep} />
+              </View>
+            ) : null}
 
-        {status === 'unavailable' ? (
-          <Text variant="body" color={colors.textSecondary}>
-            {subscriptionsUnavailableMessage}
+            {status === 'unavailable' ? (
+              <Text variant="body" color={colors.textSecondary}>
+                {subscriptionsUnavailableMessage}
+              </Text>
+            ) : null}
+
+            {status === 'error' ? (
+              <View style={styles.status}>
+                <Text variant="body" color={colors.danger}>
+                  Não foi possível carregar os planos.
+                </Text>
+                <Button label="Tentar novamente" variant="text" onPress={reload} />
+              </View>
+            ) : null}
+
+            {status === 'ready' ? (
+              <PlanSelector plans={plans} selectedId={selected?.id} onSelect={setSelectedId} />
+            ) : null}
+
+            {ready ? <SubscriptionDisclosure plan={selected} /> : null}
+          </>
+        ) : (
+          <Text variant="body" center color={colors.textSecondary}>
+            As assinaturas chegam em breve. Por enquanto, aproveite as semanas liberadas do seu plano.
           </Text>
-        ) : null}
-
-        {status === 'error' ? (
-          <View style={styles.status}>
-            <Text variant="body" color={colors.danger}>
-              Não foi possível carregar os planos.
-            </Text>
-            <Button label="Tentar novamente" variant="text" onPress={reload} />
-          </View>
-        ) : null}
-
-        {status === 'ready' ? (
-          <PlanSelector plans={plans} selectedId={selected?.id} onSelect={setSelectedId} />
-        ) : null}
-
-        {ready ? <SubscriptionDisclosure plan={selected} /> : null}
+        )}
       </ScrollView>
 
       <View style={styles.footer}>
