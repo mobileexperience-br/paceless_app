@@ -11,5 +11,6 @@ declare namespace NodeJS {
     EXPO_PUBLIC_ACCOUNT_DELETION_URL?: string;
     EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?: string;
     EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?: string;
+    EXPO_PUBLIC_PAYWALL_ENABLED?: string;
   }
 }

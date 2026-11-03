@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarCheck, ClipboardList, Hourglass } from 'lucide-r
 import { Button, InlineError, Screen, Text } from '@/components';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { paywallEnabled } from '@/lib/featureFlags';
 import { onboardingSteps } from '@/lib/onboardingSteps';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
@@ -42,7 +43,7 @@ export default function PlanReadyScreen(): ReactElement {
               label="Continuar"
               style={styles.cta}
               onPress={() => {
-                router.replace('/plan-paywall');
+                router.replace(paywallEnabled ? '/plan-paywall' : '/(app)');
               }}
             />
           </>
