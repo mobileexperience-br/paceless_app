@@ -1274,3 +1274,30 @@ Cadastro 429: infraestrutura (rate limit de e-mail do Supabase; SMTP próprio pe
 | `signup.tsx`: `error={...}` na mesma linha de `label` | Um prop por linha. Para manter o arquivo em 200 linhas (limite do lint), o import de `@/components` ficou em uma linha. |
 | `reserveWorkoutOpen` (janela de 5 s): atraso de render ou travamento de JS maior que 5 s devolve um início legítimo para `/` | Sem mudança de código (risco baixo). Registrado aqui como limitação conhecida. Se aparecer no aparelho, trocar por confirmação de montagem da rota. |
 | Deploy pendente de `push` e `revenuecat-webhook` (C10-PUSH-SECRET-COMPARE) | Não bloqueante e fora deste ajuste. Continua pendente. |
+
+## Rodada 12 — achados consolidados (A + B + C)
+
+Verificação do Rodada 11 no aparelho: R11-LONG-NAME-HOME-WRAP e R11-HC-MANAGE-PERMS-CRASH corrigidos; play central (K-01) funciona de todas as abas; toque triplo abre um só treino. tsc, eslint e npm test (86/86) limpos.
+
+### Novos
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R12-SIGNUP-ALL-FIELDS-RED | minor | aberto | Cadastro: qualquer erro pinta os 3 campos (`error={error !== null}` em todos os Input de `signup.tsx`); mensagem não some ao editar |
+| R12-HOME-STATS-INCLUDE-PRE-PLAN-ACTIVITY | minor | aberto | Progresso da semana soma atividade de antes do plano novo ("Seu plano começa em quarta" + "1 min") |
+| R12-INELIGIBLE-PROMISES-NOTIFY | minor | aberto | Copy "Avisaremos quando..." sem mecanismo de aviso; sem atalho para Configurações do plano no estado sem plano |
+| B12-LINK-ACCEPTS-ANY-TYPE-AND-DURATION | minor | aberto | Trigger `link_activity_to_plan_workout` conclui sessão com tipo incompatível e duração de 1 s |
+| B12-ACTIVITY-PLAUSIBILITY-UNBOUNDED | minor | aberto | activities aceita ended_at 9999, started_at 1970, duração incoerente com a janela e pace impossível |
+| B12-UNBOUNDED-CLIENT-WRITES | minor | aberto | Sem limites de tamanho: timezone/device_id 100k, 200k samples, restriction de 1 MB, t_offset_s sem teto |
+| B12-RPC-RAW-ERRORS | minor | aberto | `p_today='infinity'` escapa da guarda; `register_push_token` com platform inválida devolve erro cru |
+| C11-TRANSITION-RPC-UNORDERED | minor | aberto | Transições `transition_plan_session` fire-and-forget, sem ordem nem retry; sessão descartada fica `in_progress` |
+
+### Reconfirmados abertos (duplicados, não contam como novos)
+
+R6-GPS-WARNING-OVERLAP (piorou com os slots fixos do R11-WORKOUT-LAYOUT-JUMP: 2ª linha do aviso cortada com o treino pausado), R2-NOTIF-DENIED-TOGGLE-ON, R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL, R6-GPS-DRIFT-STATIONARY, D-GUIDED-SHORT-COMPLETES, R11-SUMMARY-CONCLUIR-BELOW-FOLD (rodapé fixo não feito), D-FONT13, D-TERMS-PLACEHOLDERS.
+
+### Descartados / fora de escopo
+
+- R12-SIGNUP-TEST-DOMAIN-400-AND-DOUBLE-SUBMIT: o Auth recusa `.test` (400) e o 2º envio dá 429 (K-03, SMTP próprio pendente). Infra.
+- R12-INFRA-REVENUECAT-OFFERINGS, R12-INFRA-APPLE-PROVIDER-MISSING (K-02), B12-EDGE-SECRETS-MISSING (segredos do remoto; já em B-03/B3-12/B5-WEBHOOK-JWT-GATE): configuração, fora do código.
+- B12-QA1-PASSWORD-DRIFT: divergência de senha das contas de teste (B5-QA-DOC), ambiente.
