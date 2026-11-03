@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useDialog } from '@/hooks/useDialog';
 import { loadResumableSession, type ResumableSession } from '@/lib/activeSession';
+import { isWorkoutMounted } from '@/lib/workoutPresence';
 
 interface ResumableWorkout {
   ready: boolean;
@@ -21,6 +22,10 @@ export function useResumableWorkout(resume: string | undefined, session: string 
     void loadResumableSession().then((loaded) => {
       if (loaded !== null) {
         setResumed(loaded);
+        setReady(true);
+        return;
+      }
+      if (isWorkoutMounted()) {
         setReady(true);
         return;
       }

@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from 'react';
-import { CircleHelp, Flag, Play, Trash2, type LucideIcon } from 'lucide-react-native';
+import { CircleHelp, Flag, type LucideIcon } from 'lucide-react-native';
 import { useDialog } from '@/hooks/useDialog';
 import { palettes, sizes } from '@/theme';
 
@@ -33,8 +33,6 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Continuar',
           destructive: true,
-          icon: renderIcon(Trash2),
-          tone: 'dark',
         }).then((confirmed) => {
           if (confirmed) onConfirm();
         });
@@ -55,10 +53,8 @@ export function useWorkoutDialogs(): WorkoutDialogs {
         const resume = await confirm({
           title: 'Retomar treino?',
           message: 'Você tem um treino em andamento que foi interrompido.',
-          confirmLabel: 'Retomar treino',
+          confirmLabel: 'Iniciar treino',
           cancelLabel: 'Descartar',
-          icon: renderIcon(Play),
-          tone: 'dark',
         });
         if (resume) return true;
         const discard = await confirm({
@@ -67,8 +63,6 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Voltar',
           destructive: true,
-          icon: renderIcon(Trash2),
-          tone: 'dark',
         });
         return !discard;
       },

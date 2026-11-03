@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/hooks/useSession';
 import { avatarPublicUrl } from '@/lib/avatar';
 import { parseProfileRow } from '@/lib/profileRow';
+import { readProfileCache, storeProfileCache } from '@/lib/profileCache';
 import { supabase } from '@/lib/supabase';
 import type { ProfileRow } from '@/types/database';
 
@@ -32,15 +33,21 @@ function nonEmpty(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
+async function cachedOrFailed(userId: string): Promise<LoadedRow> {
+  const cached = await readProfileCache(userId);
+  return cached ? { row: cached, failed: false } : { row: null, failed: true };
+}
+
 async function fetchProfile(userId: string): Promise<LoadedRow> {
-  if (!supabase) return { row: null, failed: true };
+  if (!supabase) return await cachedOrFailed(userId);
   try {
     const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-    if (result.error) return { row: null, failed: true };
-    const raw: unknown = result.data;
-    return { row: parseProfileRow(raw), failed: false };
+    if (result.error) return await cachedOrFailed(userId);
+    const row = parseProfileRow(result.data);
+    if (row) void storeProfileCache(userId, row);
+    return { row, failed: false };
   } catch {
-    return { row: null, failed: true };
+    return await cachedOrFailed(userId);
   }
 }
 

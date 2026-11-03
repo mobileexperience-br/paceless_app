@@ -3,11 +3,13 @@ import { flushPendingActivities, readQueue } from '@/lib/activityQueue';
 
 const QUEUE_RETRY_MS = 15000;
 
-export function useQueuedSync(queuedId: string | null, onSynced: () => void): void {
-  const onSyncedRef = useRef(onSynced);
+type QueuedOutcome = 'synced' | 'dropped';
+
+export function useQueuedSync(queuedId: string | null, onOutcome: (outcome: QueuedOutcome) => void): void {
+  const outcomeRef = useRef(onOutcome);
 
   useEffect(() => {
-    onSyncedRef.current = onSynced;
+    outcomeRef.current = onOutcome;
   });
 
   useEffect(() => {
@@ -15,9 +17,14 @@ export function useQueuedSync(queuedId: string | null, onSynced: () => void): vo
     let active = true;
     const id = setInterval(() => {
       void flushPendingActivities()
-        .then(() => readQueue())
-        .then((queue) => {
-          if (active && !queue.some((draft) => draft.id === queuedId)) onSyncedRef.current();
+        .then(async (result) => {
+          if (!active) return;
+          if (result.dropped.includes(queuedId)) {
+            outcomeRef.current('dropped');
+            return;
+          }
+          const queue = await readQueue();
+          if (!queue.some((draft) => draft.id === queuedId)) outcomeRef.current('synced');
         })
         .catch(() => undefined);
     }, QUEUE_RETRY_MS);

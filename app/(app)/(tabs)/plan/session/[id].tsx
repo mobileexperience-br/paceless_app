@@ -83,7 +83,6 @@ interface SessionContentProps {
 function SessionContent({ plan, session, resumable }: SessionContentProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const router = useRouter();
   const { startWorkout } = useStartWorkout();
   const insets = useSafeAreaInsets();
   const today = localToday();
@@ -104,7 +103,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
     : formatLongDate(session.date);
 
   const startPlanSession = (): void => {
-    void startWorkout(session.id);
+    void startWorkout(session.id, { directResume: resumable });
   };
 
   return (
@@ -139,12 +138,12 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
             label="Fazer de novo"
             variant="secondary"
             onPress={() => {
-              router.push('/workout/atual');
+              void startWorkout(undefined, { freeRun: true });
             }}
           />
         ) : null}
         {!isCompleted && isRun && startable ? (
-          <Button label={resumable ? 'Retomar treino' : 'Começar treino'} onPress={startPlanSession} />
+          <Button label="Iniciar treino" onPress={startPlanSession} />
         ) : null}
         {!isCompleted && isRun && !startable && upcoming ? (
           <Text variant="caption" color={colors.textSecondary} center>

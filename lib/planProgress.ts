@@ -64,13 +64,26 @@ export function isPlanLocked(plan: ActivePlan): boolean {
   return plan.tier === 'free' && plan.fullWeeks > plan.weeks.length;
 }
 
+export function isRunSession(session: PlanSession): boolean {
+  return session.workout.kind === 'run';
+}
+
 export function nextSession(plan: ActivePlan, today: string): PlanSession | null {
   return (
     sortedSessions(plan).find((session) => {
-      if (session.weekNumber > plan.currentWeek) return false;
+      if (!isRunSession(session) || session.weekNumber > plan.currentWeek) return false;
       const state = stateOn(session, today);
       return state === 'today' || state === 'pending' || state === 'in_progress';
     }) ?? null
+  );
+}
+
+export function startableRunToday(plan: ActivePlan | null, today: string): PlanSession | null {
+  if (plan === null) return null;
+  return (
+    todaySessions(plan, today).find(
+      (session) => isRunSession(session) && canStartSession(plan, session, today),
+    ) ?? null
   );
 }
 
@@ -94,12 +107,23 @@ export function findWeek(plan: ActivePlan, weekNumber: number): PlanWeek | null 
   return plan.weeks.find((week) => week.weekNumber === weekNumber) ?? null;
 }
 
-export function planProgress(plan: ActivePlan): { done: number; total: number } {
-  const sessions = sortedSessions(plan);
+export function countRunSessions(sessions: readonly PlanSession[]): { done: number; total: number } {
+  const runs = sessions.filter((session) => isRunSession(session) && session.status !== 'cancelled');
   return {
-    done: sessions.filter((session) => session.status === 'completed').length,
-    total: sessions.length,
+    done: runs.filter((session) => session.status === 'completed').length,
+    total: runs.length,
   };
+}
+
+export function planProgress(plan: ActivePlan): { done: number; total: number } {
+  return countRunSessions(sortedSessions(plan));
+}
+
+export function currentWeekRunCounts(plan: ActivePlan): { eligible: number; completed: number } {
+  const week = findWeek(plan, plan.currentWeek);
+  const sessions = (week?.sessions ?? []).filter((session) => session.attempt === plan.currentAttempt);
+  const counts = countRunSessions(sessions);
+  return { eligible: counts.total, completed: counts.done };
 }
 
 export function weekDays(week: PlanWeek, anchorDate: string): WeekDay[] {

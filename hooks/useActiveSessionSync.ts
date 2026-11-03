@@ -9,6 +9,7 @@ interface ActiveSessionSyncOptions extends Omit<ActiveSession, 'updatedAt' | 'st
 }
 
 interface ActiveSessionSync {
+  close: () => void;
   clear: () => Promise<void>;
 }
 
@@ -66,12 +67,16 @@ export function useActiveSessionSync(snapshot: ActiveSessionSyncOptions): Active
     [],
   );
 
-  const clear = useCallback(async (): Promise<void> => {
+  const close = useCallback((): void => {
     closedRef.current = true;
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = null;
-    await clearActiveSession();
   }, []);
 
-  return { clear };
+  const clear = useCallback(async (): Promise<void> => {
+    close();
+    await clearActiveSession();
+  }, [close]);
+
+  return { close, clear };
 }

@@ -62,3 +62,14 @@ export function parsePlanWeekStatus(value: unknown): PlanWeekStatus | null {
   };
 }
 
+export function withRunCounts(
+  status: PlanWeekStatus,
+  counts: { eligible: number; completed: number },
+): PlanWeekStatus {
+  return {
+    ...status,
+    eligible: counts.eligible,
+    completed: counts.completed,
+    adherence: counts.eligible > 0 ? counts.completed / counts.eligible : null,
+  };
+}

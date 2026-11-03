@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { AlertTriangle, CalendarCheck, Check, CloudOff, HeartOff } from 'lucide-react-native';
@@ -11,7 +11,7 @@ import { useSaveActivity } from '@/hooks/useSaveActivity';
 import { useSummaryExit } from '@/hooks/useSummaryExit';
 import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
-import { activityLabels } from '@/lib/activities';
+import { activityLabels, type PerceivedEffort } from '@/lib/activities';
 import { distanceLabel, formatDistanceStat, formatPaceForUnit, paceLabel } from '@/lib/units';
 import {
   formatWorkoutDateTime,
@@ -26,20 +26,24 @@ import { ThemeScope } from '@/providers/ThemeProvider';
 
 const MS_PER_SECOND = 1000;
 
-
 function WorkoutSummaryContent(): ReactElement {
   const { colors } = useTheme();
   const { showGpsHelp } = useWorkoutDialogs();
   const { save, saving } = useSaveActivity();
   const summary = getWorkoutSummary();
   const [status, setStatus] = useState<SummaryStatus>(summary?.status ?? 'failed');
-  const finish = useSummaryExit({ failed: status === 'failed', discardSession: summary?.discardSession ?? ((): Promise<void> => Promise.resolve()) });
-  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, () => {
-    setStatus('saved');
+  const unsavedEffortRef = useRef<PerceivedEffort | null>(null);
+  const finish = useSummaryExit({
+    failed: status === 'failed',
+    discardSession: summary?.discardSession ?? ((): Promise<void> => Promise.resolve()),
+    activityId: summary?.draft.id ?? null,
+    unsavedEffort: unsavedEffortRef,
+  });
+  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (outcome) => {
+    setStatus(outcome === 'synced' ? 'saved' : 'failed');
   });
 
   if (!summary) return <Redirect href="/" />;
-
   const failed = status === 'failed';
   const linkedToPlan = summary.draft.user_plan_workout_id !== null && status !== 'failed' && status !== 'saved_unlinked';
   const StatusIcon = failed ? AlertTriangle : status === 'queued' ? CloudOff : Check;
@@ -61,7 +65,6 @@ function WorkoutSummaryContent(): ReactElement {
     setWorkoutSummary({ ...summary, status: result });
     setStatus(result);
   };
-
   return (
     <Screen dark scroll edges={['top', 'bottom', 'left', 'right']}>
       <FocusedSystemBars scheme="dark" />
@@ -134,7 +137,7 @@ function WorkoutSummaryContent(): ReactElement {
 
       {failed ? null : (
         <View style={styles.effort}>
-          <PerceivedEffortPicker activityId={summary.draft.id} />
+          <PerceivedEffortPicker activityId={summary.draft.id} unsavedRef={unsavedEffortRef} />
         </View>
       )}
 

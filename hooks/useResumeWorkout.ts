@@ -22,10 +22,10 @@ export function useResumeWorkout({ ready, onboardingDone }: ResumeGate): void {
         await discardActiveSession();
         return;
       }
-      const resumable = await loadResumableSession();
-      if (!resumable) return;
       setResumePromptOpen(true);
       try {
+        const resumable = await loadResumableSession();
+        if (!resumable) return;
         const resume = await askResume();
         if (resume) {
           router.push({ pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } });

@@ -3,8 +3,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
-import { isPlanLocked, nextSession, sessionTargetLabel, stateOn, todaySessions } from '@/lib/planProgress';
-import { weekdayName } from '@/lib/planCalendar';
+import {
+  isPlanLocked,
+  isRunSession,
+  nextSession,
+  sessionTargetLabel,
+  stateOn,
+  todaySessions,
+} from '@/lib/planProgress';
+import { formatDayCaption, weekdayName } from '@/lib/planCalendar';
 import { createStyles, opacity, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import type { ActivePlan, PlanSession } from '@/types/training';
@@ -47,8 +54,10 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
       icon: Moon,
     };
   }
-  const sessions = todaySessions(plan, today);
-  const pending = sessions.find((session) => stateOn(session, today) !== 'completed');
+  const todayRuns = todaySessions(plan, today).filter(
+    (session) => isRunSession(session) && session.weekNumber === plan.currentWeek,
+  );
+  const pending = todayRuns.find((session) => stateOn(session, today) !== 'completed');
   if (pending) {
     return {
       title: 'Treino de hoje',
@@ -57,7 +66,7 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
       icon: sessionIcon(pending),
     };
   }
-  const finished = sessions.at(0);
+  const finished = todayRuns.at(0);
   if (finished) {
     return {
       title: 'Treino de hoje concluído',
@@ -68,9 +77,10 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
   }
   const next = nextSession(plan, today);
   if (next) {
+    const restingToday = todaySessions(plan, today).length === 0;
     return {
-      title: 'Hoje é dia de descanso',
-      detail: `Próximo: ${next.workout.title}, ${weekdayName(next.date)}`,
+      title: restingToday ? 'Hoje é dia de descanso' : 'Sem corrida hoje',
+      detail: `Próximo: ${next.workout.title}, ${weekdayName(next.date)} ${formatDayCaption(next.date)}`,
       route: `/plan/session/${next.id}`,
       icon: Moon,
     };

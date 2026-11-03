@@ -124,12 +124,19 @@ export async function patchQueuedEffort(id: string, effort: PerceivedEffort): Pr
   });
 }
 
-export async function flushPendingActivities(): Promise<number> {
-  if (flushing || !supabase) return 0;
+export interface FlushResult {
+  sent: string[];
+  dropped: string[];
+}
+
+const NOTHING_FLUSHED: FlushResult = { sent: [], dropped: [] };
+
+export async function flushPendingActivities(): Promise<FlushResult> {
+  if (flushing || !supabase) return NOTHING_FLUSHED;
   flushing = true;
   try {
     const userId = await currentUserId();
-    if (userId === null) return 0;
+    if (userId === null) return NOTHING_FLUSHED;
     const queue = await readQueue();
     const sentIds = new Set<string>();
     const rejectedIds: string[] = [];
@@ -138,7 +145,10 @@ export async function flushPendingActivities(): Promise<number> {
       const outcome = await insertActivity(draft);
       if (outcome === 'sent' || outcome === 'sent_unlinked') {
         sentIds.add(draft.id);
-        if (draft.perceived_effort !== null) await updateEffort(draft.id, draft.perceived_effort);
+        if (draft.perceived_effort !== null) {
+          const effortSaved = await updateEffort(draft.id, draft.perceived_effort);
+          if (!effortSaved) await storePendingEffort(draft.id, userId, draft.perceived_effort);
+        }
       }
       if (outcome === 'rejected') rejectedIds.push(draft.id);
     }
@@ -147,7 +157,7 @@ export async function flushPendingActivities(): Promise<number> {
     void flushPendingEfforts(userId);
     const exhausted = rejectedIds.length > 0 ? await recordRejections(rejectedIds) : [];
     await forgetRejections([...sentIds]);
-    if (sentIds.size === 0 && exhausted.length === 0) return 0;
+    if (sentIds.size === 0 && exhausted.length === 0) return NOTHING_FLUSHED;
     const dropIds = new Set(exhausted);
     await withQueueLock(async () => {
       const latest = await readQueue();
@@ -168,7 +178,7 @@ export async function flushPendingActivities(): Promise<number> {
       console.warn('[activityQueue] atividades descartadas após falhas permanentes', exhausted);
     }
     notifyActivitiesChanged();
-    return sentIds.size;
+    return { sent: [...sentIds], dropped: exhausted };
   } finally {
     flushing = false;
   }

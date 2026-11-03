@@ -49,9 +49,11 @@ export function ScreenHeader({
         ) : null}
 
         {centerLabel ? (
-          <Text variant="body" center color={tint} style={styles.centerLabel} pointerEvents="none">
-            {centerLabel}
-          </Text>
+          <View pointerEvents="none" style={styles.centerLabel}>
+            <Text variant="body" center color={tint}>
+              {centerLabel}
+            </Text>
+          </View>
         ) : null}
 
         <View style={styles.spacer} />

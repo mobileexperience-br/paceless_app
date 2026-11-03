@@ -25,6 +25,7 @@ interface FinishWorkoutOptions {
   distanceUnit: DistanceUnit;
   pause: () => void;
   clearSession: () => Promise<void>;
+  closeSync: () => void;
   heartRate: { finish: () => HeartRateSummary | null };
 }
 
@@ -45,6 +46,7 @@ export function useFinishWorkout({
   distanceUnit,
   pause,
   clearSession,
+  closeSync,
   heartRate,
 }: FinishWorkoutOptions): FinishWorkout {
   const router = useRouter();
@@ -61,6 +63,7 @@ export function useFinishWorkout({
   const runFinish = async (): Promise<FinishOutcome> => {
     const seconds = elapsedRef.current;
     pause();
+    closeSync();
     const snapshot = await tracker.stop();
     const hr = heartRate.finish();
     if (seconds < MIN_SAVE_SECONDS) {

@@ -13,9 +13,10 @@ type EffortPhase = 'choosing' | 'saving' | 'saved' | 'queued' | 'skipped' | 'fai
 
 interface PerceivedEffortPickerProps {
   activityId: string;
+  unsavedRef?: { current: PerceivedEffort | null };
 }
 
-export function PerceivedEffortPicker({ activityId }: PerceivedEffortPickerProps): ReactElement {
+export function PerceivedEffortPicker({ activityId, unsavedRef }: PerceivedEffortPickerProps): ReactElement {
   const { colors } = useTheme();
   const [phase, setPhase] = useState<EffortPhase>('choosing');
   const [choice, setChoice] = useState<PerceivedEffort | null>(null);
@@ -24,6 +25,7 @@ export function PerceivedEffortPicker({ activityId }: PerceivedEffortPickerProps
   const submit = async (effort: PerceivedEffort): Promise<void> => {
     setPhase('saving');
     const result = await savePerceivedEffort(activityId, effort);
+    if (unsavedRef) unsavedRef.current = result === 'failed' ? effort : null;
     setPhase(result);
   };
 
@@ -87,6 +89,7 @@ export function PerceivedEffortPicker({ activityId }: PerceivedEffortPickerProps
             accessibilityLabel={perceivedEffortLabels[effort]}
             onPress={() => {
               setChoice(effort);
+              if (unsavedRef) unsavedRef.current = effort;
             }}
           >
             <Text variant="body">{perceivedEffortLabels[effort]}</Text>
@@ -105,6 +108,7 @@ export function PerceivedEffortPicker({ activityId }: PerceivedEffortPickerProps
         variant="text"
         disabled={busy}
         onPress={() => {
+          if (unsavedRef) unsavedRef.current = null;
           setPhase('skipped');
         }}
       />

@@ -517,3 +517,31 @@ APK preview novo (build 8a566526): o APK anterior tinha fingerprint 57c5ef e nã
 | B3-01, B3-02, B3-03, B3-04/05, B3-08, B3-12, B3-13, B3-14/15, B3-16 | aberto (deploy/backend) | migrações plan_week_guards e transition_session_lock não aplicadas; 5 migrações fora do histórico |
 
 Descartados como novos: R2-ENV-OTA-FINGERPRINT (processo), R2-ENV-PASSWORDS (ambiente, B3-18), B3-17 (sem recorrência).
+
+## Rodada 2: correções de código (fix/device-qa, implementador)
+
+Status por item do pedido de correção. "Aparelho" = ainda precisa de validação no A12 após a OTA.
+
+| Item | Achado | Status | Onde |
+|---|---|---|---|
+| 1 | R2-STRENGTH-UNCOMPLETABLE (blocker) | feito (UI); RPC pendente (frente B) | `lib/planProgress.ts`, `lib/planQueries.ts`, `lib/planWeekStatusParser.ts` (`withRunCounts`), `components/home/TodayCard.tsx`, `app/(app)/(tabs)/index.tsx`, `app/(app)/(tabs)/plan/index.tsx`; DP-56 |
+| 2 | R2-START-LOCK-WINDOW | feito; aparelho pendente | `lib/workoutPresence.ts`, `hooks/useStartWorkout.ts`, `hooks/useResumableWorkout.ts`; DP-59 |
+| 3 | R2-OFFLINE-COLD-START | feito; aparelho pendente | `lib/profileCache.ts`, `hooks/useProfile.ts`; DP-57 |
+| 4 | R2-PAUSED-BLOCK-OVERFLOW | feito; aparelho pendente | `components/workout/BlockGuide.tsx` (card sem encolher, "Pausado" dentro do card), `components/StatRow.tsx` (rótulo em uma linha) |
+| 5 | D-ONB-BACK-HEADER | feito; aparelho pendente | `components/ScreenHeader.tsx` (`pointerEvents` em `View` envolvente) |
+| 6 | R2-REDO-BYPASSES-START-FLOW | feito | `app/(app)/(tabs)/plan/session/[id].tsx` ("Fazer de novo" usa `startWorkout(undefined, { freeRun: true })`) |
+| 7 | R2-QUEUED-DROPPED-AS-SAVED | feito | `lib/activityQueue.ts` (flush devolve `sent` e `dropped`), `hooks/useQueuedSync.ts`, `app/(app)/workout/summary.tsx` |
+| 8 | C-EFFORT-LOST-ON-DUP-RETRY | feito | `lib/activityQueue.ts` (`storePendingEffort` quando `updateEffort` falha) |
+| 9 | D-RESUME-DUAL-DIALOG | feito | `hooks/useResumeWorkout.ts` (`setResumePromptOpen(true)` antes da leitura) |
+| 10 | D-RESUME-FINISHED-SESSION | feito (sync parada antes do save) | `hooks/useActiveSessionSync.ts` (`close`), `hooks/useFinishWorkout.ts`, `app/(app)/workout/[id].tsx`. Descarte por id na fila/servidor em `loadResumableSession` não foi feito |
+| 11 | R2-EFFORT-UNSAVED-ON-CONCLUDE | feito | `components/workout/PerceivedEffortPicker.tsx` (`unsavedRef`), `hooks/useSummaryExit.ts` (salva ao concluir) |
+| 12 | D-ATIV-OFFLINE-ZEROS | feito | `components/activities/HistoryHeader.tsx`, `app/(app)/(tabs)/activities.tsx` (sem "Esta semana" no erro) |
+| 13 | R2-TAB-GAP-CLIP | feito; aparelho pendente | Início e Plano com `edges` sem `bottom` (a barra já trata a inset) |
+| 14 | R2-PLAN-WEEK-DUP-SUBTITLE | feito | `components/plan/WeekList.tsx` (intervalo de datas) |
+| 15 | R2-NOTIF-DENIED-TOGGLE-ON | parcial | `app/(app)/(tabs)/profile/notifications.tsx` (switch desligado com permissão negada; o card com "Abrir configurações" já aparecia ao abrir) |
+| 16 | R2-DIALOG-THEME | feito | `components/workout/workoutDialogs.tsx` (sem `tone` escuro; "Iniciar treino"), `plan/session/[id].tsx`; DP-60 |
+| 17 | R2-HOME-NEXT-SESSION | feito | `components/home/TodayCard.tsx` ("concluído" só para a semana atual; próxima corrida com data do Plano) |
+| 18 | D-K04 | feito; aparelho pendente | `lib/trackProcessor.ts` (100 m, filtro de deriva); DP-58 |
+
+Mudanças não pedidas (para revisão): botão de Início vira "Corrida livre" quando não há corrida startável hoje; "Sem corrida hoje" é o título quando há musculação pendente hoje; a mínima de 100 m vale também para o ritmo médio (antes 200 m); `withRunCounts` em `lib/planWeekStatusParser.ts` recalcula eligible/completed/aderência no cliente, mas `minimum` e `canAdvance` seguem do servidor.
+

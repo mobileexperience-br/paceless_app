@@ -3,17 +3,22 @@ import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useDialog } from '@/hooks/useDialog';
 import { discardResumable, loadResumableSession } from '@/lib/activeSession';
+import { startableRunToday } from '@/lib/planProgress';
 import { localToday } from '@/lib/planDates';
-import { canStartSession, todaySessions } from '@/lib/planProgress';
 import { fetchActivePlan } from '@/lib/planQueries';
 import { withTimeout } from '@/lib/timeout';
 import { isResumePromptOpen } from '@/lib/resumePrompt';
-import { isWorkoutOpen } from '@/lib/workoutPresence';
-import type { ActivePlan, PlanSession } from '@/types/training';
+import { isWorkoutMounted, isWorkoutOpen, reserveWorkoutOpen } from '@/lib/workoutPresence';
+import type { ActivePlan } from '@/types/training';
+
+export interface StartOptions {
+  freeRun?: boolean;
+  directResume?: boolean;
+}
 
 export interface UseStartWorkout {
   starting: boolean;
-  startWorkout: (sessionId?: string) => Promise<void>;
+  startWorkout: (sessionId?: string, options?: StartOptions) => Promise<void>;
 }
 
 type PlanLookup = { ok: true; plan: ActivePlan | null } | { ok: false };
@@ -32,42 +37,34 @@ async function fetchPlanOrFailure(): Promise<PlanLookup> {
   }
 }
 
-function startableRunToday(plan: ActivePlan | null): PlanSession | null {
-  if (plan === null) return null;
-  const today = localToday();
-  return (
-    todaySessions(plan, today).find(
-      (session) => session.workout.kind === 'run' && canStartSession(plan, session, today),
-    ) ?? null
-  );
-}
-
 export function useStartWorkout(): UseStartWorkout {
   const router = useRouter();
   const { askResume } = useWorkoutDialogs();
   const { confirm } = useDialog();
   const [starting, setStarting] = useState<boolean>(false);
 
-  const openWorkout = useCallback(async (sessionId: string | undefined): Promise<void> => {
+  const openWorkout = useCallback(async (sessionId: string | undefined, options: StartOptions): Promise<void> => {
     const open = (target: WorkoutRoute): void => {
-      if (isWorkoutOpen()) {
-        router.navigate(RESUME_ROUTE);
-        return;
-      }
+      reserveWorkoutOpen();
       router.push(target);
     };
     if (isWorkoutOpen() || isResumePromptOpen()) {
-      if (isWorkoutOpen()) router.navigate(RESUME_ROUTE);
+      if (isWorkoutMounted()) router.navigate(RESUME_ROUTE);
       return;
     }
     const saved = await loadResumableSession();
     if (saved !== null) {
-      const resume = await askResume();
+      const resume = options.directResume === true || (await askResume());
       if (resume) {
         open(RESUME_ROUTE);
         return;
       }
       await discardResumable(saved);
+    }
+
+    if (options.freeRun === true) {
+      open('/workout/atual');
+      return;
     }
 
     if (sessionId !== undefined) {
@@ -87,7 +84,7 @@ export function useStartWorkout(): UseStartWorkout {
       return;
     }
 
-    const session = startableRunToday(lookup.plan);
+    const session = startableRunToday(lookup.plan, localToday());
     if (session !== null) {
       open({ pathname: '/workout/[id]', params: { id: 'atual', session: session.id } });
       return;
@@ -95,12 +92,12 @@ export function useStartWorkout(): UseStartWorkout {
     open('/workout/atual');
   }, [askResume, confirm, router]);
 
-  const startWorkout = useCallback(async (sessionId?: string): Promise<void> => {
+  const startWorkout = useCallback(async (sessionId?: string, options: StartOptions = {}): Promise<void> => {
     if (startInFlight) return;
     startInFlight = true;
     setStarting(true);
     try {
-      await openWorkout(sessionId);
+      await openWorkout(sessionId, options);
     } finally {
       startInFlight = false;
       setStarting(false);

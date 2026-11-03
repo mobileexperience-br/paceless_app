@@ -96,10 +96,10 @@ export function BlockGuide({ blocks, activeSeconds, paused }: BlockGuideProps): 
         <Text variant="caption" color={colors.textSecondary} style={styles.blockLabel}>
           {current.label}
         </Text>
+        {paused ? (
+          <Text variant="captionStrong" color={colors.textSecondary}>Pausado</Text>
+        ) : null}
       </View>
-      {paused ? (
-        <Text variant="captionStrong" color={colors.textSecondary}>Pausado</Text>
-      ) : null}
       <Text variant="metric" color={colors.ink} style={styles.remaining} numberOfLines={1} adjustsFontSizeToFit>
         {formatBlockTime(remainingSec)}
       </Text>
@@ -119,7 +119,7 @@ export function BlockGuide({ blocks, activeSeconds, paused }: BlockGuideProps): 
 const makeStyles = createStyles((colors) =>
   StyleSheet.create({
     card: {
-      flexShrink: 1,
+      flexShrink: 0,
       gap: spacing.sm,
       marginBottom: spacing.xl,
       padding: layout.cardPadding,

@@ -17,6 +17,8 @@ import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProfile } from '@/hooks/useProfile';
 import { PlanError } from '@/components/plan/PlanStates';
 import { localToday } from '@/lib/planDates';
+import { currentWeekRunCounts, startableRunToday } from '@/lib/planProgress';
+import { withRunCounts } from '@/lib/planWeekStatusParser';
 import { createStyles, layout, opacity, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -33,6 +35,10 @@ export default function HomeScreen(): ReactElement {
   const { status } = usePlanWeekStatus();
   const noPlan = !planLoading && plan === null && planError === null;
   const { starting, startWorkout } = useStartWorkout();
+  const today = localToday();
+  const hasRunToday = startableRunToday(plan, today) !== null;
+  const weekStatus = status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null;
+  const startLabel = hasRunToday || planLoading ? 'Iniciar treino' : 'Corrida livre';
 
   useFocusEffect(
     useCallback((): void => {
@@ -41,7 +47,7 @@ export default function HomeScreen(): ReactElement {
   );
 
   return (
-    <Screen scroll flush edges={['left', 'right', 'bottom']}>
+    <Screen scroll flush edges={['left', 'right']}>
       <View style={styles.body}>
         <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
           <Pressable
@@ -82,16 +88,16 @@ export default function HomeScreen(): ReactElement {
 
         <WeekProgressCard
           activities={activities}
-          status={plan ? status : null}
+          status={weekStatus}
           failed={activitiesFailed || (plan === null && planError !== null)}
         />
 
-        <TodayCard plan={plan} loading={planLoading} today={localToday()} />
+        <TodayCard plan={plan} loading={planLoading} today={today} />
 
         {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
 
         <Button
-          label="Iniciar treino"
+          label={startLabel}
           disabled={starting}
           onPress={() => {
             void startWorkout();

@@ -69,7 +69,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     splitMeters: splitMetersFor(distanceUnit),
     restored: resumed?.session.track ?? null,
   });
-  const { clear } = useActiveSessionSync({
+  const { close: closeSync, clear } = useActiveSessionSync({
     startedAtRef,
     userId,
     activityId,
@@ -88,7 +88,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     tracker,
     distanceUnit,
     pause,
-    clearSession: clear,
+    clearSession: clear, closeSync,
     heartRate,
   });
 

@@ -5,8 +5,8 @@ import type { ActivePlan, PlanSession, PlanWeek, UserPlanWorkoutStatus } from '@
 
 const today = '2026-11-02';
 
-function session(date: string, status: UserPlanWorkoutStatus, id = date): PlanSession {
-  return { id, date, status, weekNumber: 1, attempt: 1, workout: { position: 0 } } as unknown as PlanSession;
+function session(date: string, status: UserPlanWorkoutStatus, id = date, kind = 'run'): PlanSession {
+  return { id, date, status, weekNumber: 1, attempt: 1, workout: { position: 0, kind } } as unknown as PlanSession;
 }
 
 describe('estados de sessao', () => {
@@ -59,5 +59,21 @@ describe('progresso do plano', () => {
     ];
     const plan = { weeks } as unknown as ActivePlan;
     assert.deepEqual(planProgress(plan), { done: 1, total: 3 });
+  });
+
+  it('musculacao e sessoes canceladas nao entram na contagem', () => {
+    const weeks = [
+      {
+        weekNumber: 1,
+        sessions: [
+          session('2026-11-02', 'completed', 'a'),
+          session('2026-11-04', 'completed', 'b', 'strength'),
+          session('2026-11-06', 'cancelled', 'c'),
+          session('2026-11-07', 'scheduled', 'd'),
+        ],
+      },
+    ];
+    const plan = { weeks } as unknown as ActivePlan;
+    assert.deepEqual(planProgress(plan), { done: 1, total: 2 });
   });
 });

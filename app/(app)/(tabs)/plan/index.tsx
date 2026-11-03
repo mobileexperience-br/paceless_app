@@ -11,7 +11,14 @@ import { WeekStatusCard } from '@/components/plan/WeekStatusCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { localToday } from '@/lib/planDates';
-import { currentWeekNumber, findWeek, isPlanLocked, nextSession } from '@/lib/planProgress';
+import {
+  currentWeekNumber,
+  currentWeekRunCounts,
+  findWeek,
+  isPlanLocked,
+  nextSession,
+} from '@/lib/planProgress';
+import { withRunCounts } from '@/lib/planWeekStatusParser';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -46,7 +53,7 @@ export default function PlanScreen(): ReactElement {
   const isToday = next?.date === today;
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenTitle title="Plano" />
       <View style={styles.body}>
         <PlanHero
@@ -60,7 +67,7 @@ export default function PlanScreen(): ReactElement {
 
         {week.status !== null ? (
           <WeekStatusCard
-            status={week.status}
+            status={withRunCounts(week.status, currentWeekRunCounts(plan))}
             busy={week.busy}
             error={week.error}
             onAdvance={() => {

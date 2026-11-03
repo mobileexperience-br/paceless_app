@@ -27,7 +27,8 @@ export interface TrackState {
 
 export const MAX_ACCURACY_METERS = 25;
 export const MIN_STEP_METERS = 2;
-export const MIN_AVERAGE_PACE_METERS = 200;
+export const MIN_AVERAGE_PACE_METERS = 100;
+const STATIONARY_SPEED_METERS_PER_SECOND = 0.5;
 const MAX_SPEED_METERS_PER_SECOND = 12;
 const MAX_CONSECUTIVE_JUMPS = 3;
 const MS_PER_SECOND = 1000;
@@ -39,7 +40,6 @@ const MIN_WINDOW_SECONDS = 5;
 const MIN_WINDOW_METERS = 10;
 const STALE_MS = 15000;
 const PACE_MIN_METERS = 100;
-const PACE_MIN_SECONDS = 30;
 
 export type GpsSignal = 'searching' | 'weak' | 'good';
 
@@ -73,6 +73,10 @@ function trimSamples(samples: Sample[], latest: number): Sample[] {
   return samples.filter((sample) => latest - sample.timestamp <= SAMPLE_RETENTION_MS);
 }
 
+function isStationaryDrift(meters: number, seconds: number, accuracy: number): boolean {
+  return meters < accuracy && meters / seconds < STATIONARY_SPEED_METERS_PER_SECOND;
+}
+
 export function applyFix(state: TrackState, fix: RawFix, active: boolean): TrackState {
   if (fix.accuracy === null || fix.accuracy > MAX_ACCURACY_METERS) return state;
   const point: RoutePoint = {
@@ -98,6 +102,7 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   const base: TrackState = { ...state, jumps: 0, last: point };
   if (!active) return { ...base, samples: [] };
   if (!isJump && meters < MIN_STEP_METERS) return base;
+  if (!isJump && isStationaryDrift(meters, seconds, fix.accuracy)) return base;
   if (isJump) {
     return {
       ...base,
@@ -136,10 +141,9 @@ export function averagePaceFor(distanceMeters: number, seconds: number): number 
 
 export function currentPace(
   state: TrackState,
-  elapsedSeconds: number,
   nowMs: number,
 ): number | null {
-  if (state.distanceMeters < PACE_MIN_METERS && elapsedSeconds < PACE_MIN_SECONDS) return null;
+  if (state.distanceMeters < PACE_MIN_METERS) return null;
   const { samples } = state;
   const latest = samples[samples.length - 1];
   if (!latest || nowMs - latest.timestamp > STALE_MS) return null;
