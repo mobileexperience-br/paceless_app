@@ -88,6 +88,11 @@ export async function insertSamples(
   }
 }
 
+export async function hasPendingSamplesFor(userId: string): Promise<boolean> {
+  const pending = await readPending();
+  return Object.values(pending).some((entry) => entry.userId === userId);
+}
+
 export function clearPendingSamples(): Promise<void> {
   return withPendingLock(() => writePending({}));
 }

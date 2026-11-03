@@ -1193,3 +1193,19 @@ Deduplicado contra os registrados. Confirmado no código: `lib/planProgress.ts` 
 | B10-TRANSITION-FUTURE-GUARD-ORDER | — | descartado: só o código de erro muda, sem efeito no app |
 
 Notas: cadastro por e-mail com domínios `paceless.test`/`paceless.app` volta 400 `email_address_invalid` (infra de teste, não é bug). qa1/qa4 usam outra senha (QaPaceless123). Reconfirmados abertos: R7-GPS-ON-DURING-RESUME-DIALOG, R6-GPS-WARNING-OVERLAP, D-FONT13, D-GUIDED-SHORT-COMPLETES, R2-STRENGTH-UNCOMPLETABLE, R2-OFFLINE-COLD-START, R6-HOME-RETRY-PARTIAL, R2-DIALOG-THEME, R6-GPS-DRIFT-STATIONARY.
+
+## Rodada 10: correções de código
+
+| ID | Severidade | Status | Correção |
+|----|------------|--------|----------|
+| C9-PLAN-NEXT-CARD-FALSE-DONE | major | corrigido | Plano usa `hasMissedRunSessions`; `NextSessionCard` mostra "Semana atrasada" com o texto do Início (DP-92) |
+| R10-PLAN-TAB-INELIGIBLE-COPY | minor | corrigido | Aba Plano sem plano e nível não elegível mostra a mesma mensagem do Início; configurações explicam que só o nível Iniciante gera plano |
+| R10-RESUME-BACKDROP-OPENS-DISCARD | minor | corrigido | Diálogo "Retomar treino?" não dispensável (`dismissable: false`); toque no fundo não abre "Descartar treino?" |
+| B10-SIGNUP-TRIGGER-NAME-LENGTH | minor | corrigido | Migração `20261103210000_handle_new_user_name_length.sql` aplicada no remoto: nome cortado em 80 caracteres |
+| B10-FORCE-RACE-RETURNS-500 | minor | corrigido | `generate-plan` responde 429 `rate_limited` quando a mensagem da RPC contém `rate_limited`; função publicada |
+| C9-QUEUE-TIMER-FOREVER-OTHER-USER-SIDE-ITEMS | minor | corrigido | Timer da fila checa só itens do usuário atual (`hasPendingEffortsFor`, `hasPendingSamplesFor`). Descarte por idade não foi feito |
+| R10-ATIV-FILTER-STATS-IGNORE | minor | corrigido | "Esta semana" usa a lista filtrada; "Desde o início" só aparece em "Todas", porque o resumo do servidor não separa por tipo |
+| R10-DELETE-ACCOUNT-ERROR-COPY | minor | corrigido | Falha de rede ou timeout mostra "Sem conexão. Verifique sua internet e tente novamente." |
+| C9-ELAPSED-DISPLAY-LAGS-ACTIVE-TIME | minor | corrigido | Tempo ativo mostrado sem clamp; total exibido é `max(total, ativo)`, então nunca fica menor que o ativo |
+| R10-PLAY-CENTRAL (K-01) | blocker | já estava implementado | Barra Início, Plano, play, Atividades, Perfil; play usa `startWorkout()`. Sem mudança nesta rodada |
+| A-INFRA-APPLE-PROVIDER | infra | fora do código | "provider not enabled": habilitar o provedor Apple no Supabase |

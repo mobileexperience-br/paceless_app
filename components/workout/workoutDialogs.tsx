@@ -57,6 +57,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           message: 'Você tem um treino em andamento que foi interrompido.',
           confirmLabel: 'Retomar treino',
           cancelLabel: 'Descartar',
+          dismissable: false,
         });
         if (resume) return true;
         const discard = await confirm({

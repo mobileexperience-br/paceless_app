@@ -166,7 +166,7 @@ async function handle(request: Request): Promise<Response> {
     p_force: force,
     p_plan: plan,
   });
-  if (rpcResult.error?.message === 'rate_limited') {
+  if (rpcResult.error?.message.includes('rate_limited') === true) {
     return respond(429, { error: 'rate_limited' });
   }
   const userPlanId: unknown = unwrap(rpcResult);

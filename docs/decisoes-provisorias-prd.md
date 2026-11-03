@@ -118,3 +118,6 @@ significa revisar a spec da fase correspondente.
 | DP-102 | Nutrição fora de `(tabs)` (QA r9, R9-QUICK-ACCESS-NUTRITION-DEAD) | A tela vive em `app/(app)/nutrition.tsx`, com cabeçalho de voltar. Voltar leva ao Início quando não há histórico. Continua fora da barra (DP-47). | QA r9 |
 | DP-103 | Dica de desbloqueio junto ao cadeado (QA r9, R9-LOCK-HINT-OVERLAP) | "Segure para desbloquear" fica abaixo do cadeado, em posição absoluta, com até 2 linhas. Não empurra os controles nem cobre FC e GPS. Verificar em aparelho com font_scale 1.3. | QA r9 |
 | DP-104 | Tempo ativo nunca maior que o total (QA r9, R9-ACTIVE-GT-TOTAL) | O relógio ativo mostrado é `min(ativo, total)`, porque o total é amostrado em outro tick. | QA r9 |
+
+| DP-105 | Estatísticas de Atividades respeitam o filtro (QA r10, R10-ATIV-FILTER-STATS-IGNORE) | "Esta semana" calcula sobre a lista filtrada. "Desde o início" aparece só em "Todas", porque o resumo do servidor não separa por tipo. Separar por tipo exige RPC nova; decisão do Pedro. | QA r10 |
+| DP-106 | Tempo total nunca menor que o ativo (QA r10, C9-ELAPSED-DISPLAY-LAGS-ACTIVE-TIME) | Substitui o clamp de DP-104: o tempo ativo é mostrado sem clamp e o total exibido é `max(total, ativo)`. | QA r10 |

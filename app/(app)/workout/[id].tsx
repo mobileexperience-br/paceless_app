@@ -135,8 +135,8 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
           <WorkoutHeading
             type={type}
-            formatted={formatElapsed(Math.min(elapsedMs, totalMs))}
-            totalFormatted={formatElapsed(totalMs)}
+            formatted={formatElapsed(elapsedMs)}
+            totalFormatted={formatElapsed(Math.max(totalMs, elapsedMs))}
             paused={!running}
             typeDisabled={locked || userPlanWorkoutId !== null}
             sessionTitle={sessionTitle}
