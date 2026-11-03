@@ -1328,3 +1328,42 @@ Achados de infraestrutura e ambiente:
 - Pace inconsistente: 15 de 30 atividades têm pace nulo. Nenhuma tem pace preenchido fora da tolerância.
 
 Verificação: `npx tsc --noEmit` limpo, `npx eslint . --max-warnings 0` limpo, `npm test` com 89/89 aprovados.
+
+## Fechamento final do QA (orquestrador, 03/11, após a Rodada 12)
+
+Substitui o "Fechamento do QA" da Rodada 8 acima, que fica como histórico.
+
+### Veredito
+
+**Pronto para testadores, com ressalvas.** Corrida, gravação, plano e salvamento funcionam e foram vistos no aparelho (A12, build preview): onboarding, geração do plano, play central iniciando corrida de qualquer aba (K-01: sessão do plano de hoje se pendente, senão corrida livre, mesmo fluxo do "Iniciar treino"), sessão guiada e livre, retomada, conclusão com esforço e gravação em `activities` com rota. Não há blocker nem major aberto no código.
+
+O que falta antes de entregar:
+
+1. OTA no canal `preview` com as correções da Rodada 12 (`55f2566`) e conferência rápida no aparelho (conclusão de sessão por tipo/duração, cadastro com campo vermelho certo, switch de notificação negada). Não há registro de OTA desta rodada.
+2. SMTP próprio no Supabase: cadastro por e-mail esbarra no 429 (K-03) e o Auth recusa `.test`. Sem isso testadores novos não criam conta por e-mail em volume.
+3. Secrets e deploy de `push` e `revenuecat-webhook` (B-03 / B5-WEBHOOK-JWT-GATE; código com `timingSafeEqual` não publicado) e `delete-account` (exige `REVENUECAT_SECRET_KEY`). Paywall segue desligado por flag; não bloqueia o teste de corrida.
+4. Provedor Apple no Supabase (K-02, "provider not enabled"). Só afeta iOS.
+5. Conteúdo dos Termos (D-TERMS-PLACEHOLDERS) e decisões do Pedro listadas abaixo.
+
+### Status final por severidade
+
+| severidade | corrigidos e vistos no aparelho | corrigidos só em código/banco (sem verificação no aparelho) | pendentes |
+|---|---|---|---|
+| blocker | K-01 (play central, barra Início/Plano/play/Atividades/Perfil, Nutrição fora da barra, DP-102/DP-112), D-01 (chave de teste do RevenueCat no APK) | — | — |
+| major | R7-SETTINGS-INELIGIBLE-LEVEL, R7-SETTINGS-DIRTY-AFTER-SAVE, R6-REPEAT-NO-CONFIRM, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS, R11-HC-MANAGE-PERMS-CRASH | R8-PLAN-RESUME-WEEK-SKIPS-WEEK1, C8-AVG-PACE-CHECK-UNCLAMPED, C8-HEALTH-IMPORT-BATCH-POISON, R9-QUICK-ACCESS-NUTRITION-DEAD, C9-PLAN-NEXT-CARD-FALSE-DONE, R11-DEEPLINK-STARTS-WORKOUT, D-GUIDED-SHORT-COMPLETES / B12-LINK-ACCEPTS-ANY-TYPE-AND-DURATION (R12) | B-03 (deploy/secrets, infra) |
+| minor | R8-SIGNUP-429-COPY, R8-PROFILE-NAME-STALE-ERROR, R8-ONBOARDING-NO-SIGNOUT, R6-GPS-WARNING-OVERLAP (corrida livre), C-START-LOCK, R11-LONG-NAME-HOME-WRAP, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D-ATIV-OFFLINE-ZEROS, D-ONB-BACK-HEADER | itens das Rodadas 9 a 12 (CQA-*, R9-*, R10-*, B10-*, C9-*, R11-*, B11-*, C10-*, R12-*, B12-*, C11-*), R8-WEEK1-COMPLETED-CARRYOVER, C8-RESUMING-FLAG-STUCK, C8-QUEUE-SILENT-DROP-UNKNOWN-ITEMS, R2-NOTIF-DENIED-TOGGLE-ON (R12) | R6-GPS-WARNING-OVERLAP com treino pausado (piorou no R11), R11-SUMMARY-CONCLUIR-BELOW-FOLD (sem rodapé fixo), R7-GPS-ON-DURING-RESUME-DIALOG, R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL, R6-GPS-DRIFT-STATIONARY, R2-DIALOG-THEME, D-FONT13, R2-STRENGTH-UNCOMPLETABLE, D-TERMS-PLACEHOLDERS (conteúdo), teto de amostras por atividade (opcional) |
+| decisão do Pedro | — | — | R8-SERVER-STRENGTH-COUNT, R11-NO-ACHIEVEMENT-FEEDBACK, R11-HELP-NO-CONTACT (e-mail de suporte), C10-TZ-CLIENT-VS-SERVER-TODAY / C8-LOCALTODAY-VS-SAO-PAULO (só Brasil?), C10-HEALTH-IMPORT-CROSS-SOURCE-DUPES, B11-DELETE-ACTIVITY-LEAVES-SESSION-COMPLETED |
+| info / infra | — | — | cadastro 429 e domínio `.test` recusado (SMTP próprio), login Apple "provider not enabled" (K-02), B-INFRA-ADVISORS (leaked password protection desligado), B11-QA-ACCOUNT-PASSWORDS-DIVERGE (qa1/qa4 usam outra senha), RevenueCat offerings, limitação conhecida da janela de 5 s do `reserveWorkoutOpen` |
+
+### Cobertura
+
+- **Aparelho (RX8T10EZ26E, Android 13, build preview):** onboarding, geração e troca de plano, play central em todas as abas (com e sem sessão hoje), sessão guiada e corrida livre, retomada após force-stop, conclusão com esforço, Atividades e filtros, Perfil e Minha conta, configurações do plano, offline no Início e Atividades, login, logout, exclusão de conta (A23), Health Connect ausente, fonte 1.3, tema claro.
+- **Backend (remoto `twfqvvfpnspbdaytrerm`):** RPCs do plano (transição, avanço, repetição, status, resumo, retomada), RLS cruzada, checks e triggers de dados, `generate-plan` (validação de body, cooldown, 429), `delete-account` e webhook (respostas de erro), advisors.
+- **Código:** revisão estática em cada rodada; ao fim da Rodada 12 `npx tsc --noEmit` e `npx eslint . --max-warnings 0` limpos, `npm test` 89/89.
+- **Não coberto:** correções da Rodada 12 no aparelho (sem OTA registrada); corrida longa real ao ar livre e com tela bloqueada por muito tempo (drift parado segue aberto); iOS (sem aparelho, Apple desligado); compra real, webhook e push reais; `delete-account` com o código novo; cadastro por e-mail e recuperação de senha (sem SMTP); upload de avatar; rotação; concorrência real entre aparelhos; logs do Supabase.
+
+### Publicado no remoto
+
+- Migrations (todas aplicadas, conferido em `list_migrations`): da `transition_session_lock` até `plan_resume_from_today` (R8), `replace_plan_force_cooldown` (R9), `handle_new_user_name_length` (R10), `link_completion_guards` e `activity_and_input_guards` (R12).
+- Edge Functions publicadas: `generate-plan` (R9 a R11, com `isValidBody` e 429 `rate_limited`), `revenuecat-webhook` (ordem de eventos, R8). Não publicadas: `push` e `revenuecat-webhook` com `timingSafeEqual` (C10), `delete-account` novo.
+- OTAs no canal `preview`: rodadas 1 a 7 e a usada na verificação da Rodada 12 (correções R11 vistas no aparelho). Correções da Rodada 12 sem OTA registrada.
