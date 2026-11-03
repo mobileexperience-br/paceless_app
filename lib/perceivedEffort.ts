@@ -91,17 +91,29 @@ async function writePendingEfforts(efforts: PendingEfforts): Promise<boolean> {
   }
 }
 
+let effortLock: Promise<unknown> = Promise.resolve();
+
+function withEffortLock<T>(job: () => Promise<T>): Promise<T> {
+  const run = effortLock.then(job, job);
+  effortLock = run.catch(() => undefined);
+  return run;
+}
+
 export async function storePendingEffort(activityId: string, userId: string, effort: PerceivedEffort): Promise<boolean> {
-  const pending = await readPendingEfforts();
-  if (pending === null) return false;
-  return writePendingEfforts({ ...pending, [activityId]: { userId, effort } });
+  return withEffortLock(async () => {
+    const pending = await readPendingEfforts();
+    if (pending === null) return false;
+    return writePendingEfforts({ ...pending, [activityId]: { userId, effort } });
+  });
 }
 
 export async function forgetPendingEfforts(activityIds: readonly string[]): Promise<void> {
-  const pending = await readPendingEfforts();
-  if (pending === null) return;
-  const remaining = Object.fromEntries(Object.entries(pending).filter(([id]) => !activityIds.includes(id)));
-  await writePendingEfforts(remaining);
+  await withEffortLock(async () => {
+    const pending = await readPendingEfforts();
+    if (pending === null) return;
+    const remaining = Object.fromEntries(Object.entries(pending).filter(([id]) => !activityIds.includes(id)));
+    await writePendingEfforts(remaining);
+  });
 }
 
 export async function clearPendingEfforts(): Promise<void> {
@@ -114,23 +126,30 @@ export async function clearPendingEfforts(): Promise<void> {
 
 let flushing = false;
 
-export async function flushPendingEfforts(userId: string): Promise<void> {
-  if (flushing || !supabase) return;
+async function sendPendingEfforts(userId: string): Promise<boolean> {
+  const pending = await readPendingEfforts();
+  if (pending === null) return false;
+  const sent: [string, PerceivedEffort][] = [];
+  for (const [activityId, entry] of Object.entries(pending)) {
+    if (entry.userId !== userId) continue;
+    if (await updateEffort(activityId, entry.effort)) sent.push([activityId, entry.effort]);
+  }
+  const latest = await readPendingEfforts();
+  if (latest === null) return sent.length > 0;
+  const remaining = Object.fromEntries(
+    Object.entries(latest).filter(
+      ([activityId, entry]) => !sent.some(([sentId, effort]) => sentId === activityId && effort === entry.effort),
+    ),
+  );
+  await writePendingEfforts(remaining);
+  return sent.length > 0;
+}
+
+export async function flushPendingEfforts(userId: string): Promise<boolean> {
+  if (flushing || !supabase) return false;
   flushing = true;
   try {
-    const pending = await readPendingEfforts();
-    if (pending === null) return;
-    const sentIds: string[] = [];
-    for (const [activityId, entry] of Object.entries(pending)) {
-      if (entry.userId !== userId) continue;
-      if (await updateEffort(activityId, entry.effort)) sentIds.push(activityId);
-    }
-    const latest = await readPendingEfforts();
-    if (latest === null) return;
-    const remaining = Object.fromEntries(
-      Object.entries(latest).filter(([activityId]) => !sentIds.includes(activityId)),
-    );
-    await writePendingEfforts(remaining);
+    return await withEffortLock(() => sendPendingEfforts(userId));
   } finally {
     flushing = false;
   }

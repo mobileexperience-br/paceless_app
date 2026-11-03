@@ -70,10 +70,10 @@ export async function currentUserId(): Promise<string | null> {
   }
 }
 
-async function alreadyStored(id: string): Promise<boolean> {
-  if (!supabase) return false;
+export async function activityStoredOnServer(id: string): Promise<boolean | null> {
+  if (!supabase) return null;
   const { data, error } = await supabase.from('activities').select('id').eq('id', id).maybeSingle();
-  return error === null && data !== null;
+  return error === null ? data !== null : null;
 }
 
 export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcome> {
@@ -90,7 +90,7 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
         .from('activities')
         .upsert(draft, { onConflict: 'id', ignoreDuplicates: true });
       if (error === null) return 'sent';
-      if (error.code === ROW_SECURITY_VIOLATION && (await alreadyStored(draft.id))) return 'sent';
+      if (error.code === ROW_SECURITY_VIOLATION && ((await activityStoredOnServer(draft.id)) === true)) return 'sent';
       const linkRejected =
         error.code === ROW_SECURITY_VIOLATION ||
         error.code === FOREIGN_KEY_VIOLATION ||
@@ -136,9 +136,10 @@ export async function patchQueuedEffort(id: string, effort: PerceivedEffort): Pr
 export interface FlushResult {
   sent: string[];
   dropped: string[];
+  unlinkedIds: string[];
 }
 
-const NOTHING_FLUSHED: FlushResult = { sent: [], dropped: [] };
+const NOTHING_FLUSHED: FlushResult = { sent: [], dropped: [], unlinkedIds: [] };
 
 export async function flushPendingActivities(): Promise<FlushResult> {
   if (flushing || !supabase) return NOTHING_FLUSHED;
@@ -150,11 +151,13 @@ export async function flushPendingActivities(): Promise<FlushResult> {
     if (queue === null) return NOTHING_FLUSHED;
     const sentIds = new Set<string>();
     const rejectedIds: string[] = [];
+    const unlinkedIds: string[] = [];
     for (const draft of queue) {
       if (draft.user_id !== userId) continue;
       const outcome = await insertActivity(draft);
       if (outcome === 'sent' || outcome === 'sent_unlinked') {
         sentIds.add(draft.id);
+        if (outcome === 'sent_unlinked') unlinkedIds.push(draft.id);
         if (draft.perceived_effort !== null) {
           const effortSaved = await updateEffort(draft.id, draft.perceived_effort);
           if (!effortSaved) await storePendingEffort(draft.id, userId, draft.perceived_effort);
@@ -190,7 +193,7 @@ export async function flushPendingActivities(): Promise<FlushResult> {
       console.warn('[activityQueue] atividades descartadas após falhas permanentes', exhausted);
     }
     notifyActivitiesChanged();
-    return { sent: [...sentIds], dropped: exhausted };
+    return { sent: [...sentIds], dropped: exhausted, unlinkedIds };
   } finally {
     flushing = false;
   }

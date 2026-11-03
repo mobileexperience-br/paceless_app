@@ -5,7 +5,7 @@ import { palettes, sizes } from '@/theme';
 
 interface WorkoutDialogs {
   confirmDiscard: (onConfirm: () => void) => void;
-  confirmStop: (onConfirm: () => void) => Promise<void>;
+  confirmStop: (onConfirm: () => void, onCancel: () => void) => Promise<void>;
   showGpsHelp: () => void;
   askResume: () => Promise<boolean>;
 }
@@ -38,7 +38,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           if (confirmed) onConfirm();
         });
       },
-      confirmStop: (onConfirm: () => void): Promise<void> => {
+      confirmStop: (onConfirm: () => void, onCancel: () => void): Promise<void> => {
         return confirm({
           title: 'Finalizar treino?',
           message: 'O treino será encerrado e salvo.',
@@ -48,6 +48,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           tone: 'dark',
         }).then((confirmed) => {
           if (confirmed) onConfirm();
+          else onCancel();
         });
       },
       askResume: async (): Promise<boolean> => {

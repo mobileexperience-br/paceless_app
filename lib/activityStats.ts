@@ -66,7 +66,7 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 export function formatWeekDistance(distanceMeters: number, unit: DistanceUnit): string {
-  return formatDistance(distanceMeters, unit, 1);
+  return formatDistance(distanceMeters, unit, 2);
 }
 
 export function dayLabel(date: Date, now: Date): string {

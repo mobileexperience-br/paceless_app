@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { usePreventRemove, useRouter } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/tabs';
 import { Button, InlineError, Screen, ScreenHeader, Text } from '@/components';
 import { CheckCircle } from '@/components/CheckCircle';
 import { OptionSection } from '@/components/plan/OptionSection';
@@ -30,6 +31,7 @@ const strengthOptions = onboardingOptions.strength.map((id) => ({
 export default function PlanSettingsScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
+  const tabBarHeight = useBottomTabBarHeight();
   const { confirm, alert } = useDialog();
   const {
     loading,
@@ -77,11 +79,12 @@ export default function PlanSettingsScreen(): ReactElement {
       message: missingPlan ? 'Seu plano foi gerado.' : 'Seu plano foi atualizado.',
       icon: <CheckCircle checked decorative size={sizes.badgeLg} />,
     });
-    router.back();
+    if (missingPlan) router.replace('/plan');
+    else router.back();
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']} style={{ paddingBottom: tabBarHeight }}>
       <ScreenHeader showBack title="Configurações do plano" />
       <View style={styles.body}>
         {loading ? (

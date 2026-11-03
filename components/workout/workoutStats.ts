@@ -3,20 +3,26 @@ import type { RunTracker } from '@/hooks/useRunTracker';
 import { distanceLabel, formatDistanceStat, formatPaceForUnit, paceLabel } from '@/lib/units';
 import type { DistanceUnit } from '@/types/preferences';
 
+const EMPTY_VALUE = '—';
+
+function withUnit(value: string, unit: string): string {
+  return value === EMPTY_VALUE ? value : `${value} ${unit}`;
+}
+
 export function buildWorkoutStats(tracker: RunTracker, unit: DistanceUnit): Stat[] {
   const tracking = tracker.permission === 'granted';
   return [
     {
-      value: formatDistanceStat(tracking ? tracker.distanceMeters : null, unit),
-      label: `Distância (${distanceLabel(unit)})`,
+      value: withUnit(formatDistanceStat(tracking ? tracker.distanceMeters : null, unit), distanceLabel(unit)),
+      label: 'Distância',
     },
     {
-      value: formatPaceForUnit(tracker.currentPaceSecondsPerKm, unit),
-      label: `Ritmo (${paceLabel(unit)})`,
+      value: withUnit(formatPaceForUnit(tracker.currentPaceSecondsPerKm, unit), paceLabel(unit)),
+      label: 'Ritmo',
     },
     {
-      value: formatPaceForUnit(tracker.averagePaceSecondsPerKm, unit),
-      label: `Ritmo médio (${paceLabel(unit)})`,
+      value: withUnit(formatPaceForUnit(tracker.averagePaceSecondsPerKm, unit), paceLabel(unit)),
+      label: 'Ritmo médio',
     },
   ];
 }

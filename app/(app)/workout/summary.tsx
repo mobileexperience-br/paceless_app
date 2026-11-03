@@ -19,7 +19,7 @@ import {
   setWorkoutSummary,
   type SummaryStatus,
 } from '@/lib/workoutSummary';
-import { statusMessages } from '@/components/workout/summaryMessages';
+import { queuedOutcomeStatus, statusMessages } from '@/components/workout/summaryMessages';
 import { layout, sizes, spacing, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { ThemeScope } from '@/providers/ThemeProvider';
@@ -40,7 +40,7 @@ function WorkoutSummaryContent(): ReactElement {
     unsavedEffort: unsavedEffortRef,
   });
   useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (outcome) => {
-    setStatus(outcome === 'synced' ? 'saved' : 'failed');
+    setStatus(queuedOutcomeStatus[outcome]);
   });
 
   if (!summary) return <Redirect href="/" />;

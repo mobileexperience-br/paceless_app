@@ -1,4 +1,11 @@
+import type { QueuedOutcome } from '@/hooks/useQueuedSync';
 import type { SummaryStatus } from '@/lib/workoutSummary';
+
+export const queuedOutcomeStatus: Record<QueuedOutcome, SummaryStatus> = {
+  synced: 'saved',
+  synced_unlinked: 'saved_unlinked',
+  dropped: 'failed',
+};
 
 export const statusMessages: Record<SummaryStatus, string> = {
   saved: 'Treino salvo',

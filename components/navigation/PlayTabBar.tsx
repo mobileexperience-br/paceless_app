@@ -7,6 +7,7 @@ import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { createStyles, fonts, layout, radius, shadows, sizes, spacing } from '@/theme';
 
 const LEFT_ROUTES = ['index', 'plan'] as const;
+const VERTICAL_HIT_SLOP = { top: sizes.hitSlop, bottom: sizes.hitSlop };
 const RIGHT_ROUTES = ['activities', 'profile'] as const;
 
 type TabBarProps = BottomTabBarProps;
@@ -44,7 +45,7 @@ function TabItem({ props, name }: TabItemProps): ReactElement | null {
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: focused }}
-      hitSlop={sizes.hitSlop}
+      hitSlop={VERTICAL_HIT_SLOP}
       onPress={onPress}
       style={styles.item}
     >
@@ -67,7 +68,7 @@ function StartButton(): ReactElement {
         accessibilityLabel="Iniciar treino"
         accessibilityState={{ disabled: starting, busy: starting }}
         disabled={starting}
-        hitSlop={sizes.hitSlop}
+        hitSlop={VERTICAL_HIT_SLOP}
         onPress={() => {
           void startWorkout();
         }}

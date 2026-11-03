@@ -104,7 +104,13 @@ export default function HomeScreen(): ReactElement {
           failed={activitiesFailed || (plan === null && planError !== null)}
         />
 
-        <TodayCard plan={plan} loading={planLoading} today={today} />
+        <TodayCard
+          plan={plan}
+          loading={planLoading}
+          today={today}
+          failed={planError !== null}
+          onRetry={() => { void reloadPlan(); }}
+        />
 
         {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
 

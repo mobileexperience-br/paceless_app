@@ -766,3 +766,23 @@ Aparelho ainda compartilhado com outra sessão entre 08:20 e 08:40, e a OTA "QA 
 
 Duplicados ou já registrados: B-SUMMARY-NULL (= B4-04), C-FLUSH-NOTIFY-STORM (= C-QUEUE-POLL-REFETCH-STORM), C-FINISH-DISCARD-RACE (= C-FINISH-BACK-POPS-WORKOUT), R4-PLAN-START-WEEK-LABEL (= R3-PLAN-GENERATION-DAYS), R4-GPS-DRIFT-INDOOR (= D-K04), C-MIDNIGHT-STALE-TODAY (resto de C-PLAN-RACE), B3-03, B3-04, B3-05, B-18, B-09, B-INFRA-PUSH-WEBHOOK-CONFIG (= B3-13), B-INFRA-LEAKED-PW.
 Descartados: R4-A11Y-TREE-STALE (precisa de TalkBack), R4-FONT-CHANGE-RESTART (comportamento padrão do Android), R4-DEVICE-CONTENTION (processo), R4-STALE-SESSION-NO-PROFILE (perfil apagado por outro agente), C-TZ-SERVER-VS-DEVICE (decisão de produto), B-ACCOUNT-ARTIFACTS (higiene de dados).
+
+## Rodada 4 — correções implementadas (implementador, fix/device-qa)
+
+Itens 1 a 15 do pedido de rodada 4 tratados no código. Sem mudança de banco nem de Edge Function nesta etapa.
+
+- Trava do treino: segurar 1 s desbloqueia e o soltar não bloqueia de novo; toque curto com controles desbloqueados bloqueia. Dica "Segure para desbloquear" sob o botão de cadeado.
+- Layout do treino guiado em fonte 1.3: rótulos curtos ("Distância", "Ritmo", "Ritmo médio") com a unidade no valor; cabeçalho, guia de blocos e métricas em área de rolagem, controles fixos.
+- Atividades: falha de carga sem lista anterior mostra estado de erro com "Tentar novamente", sem itens pendentes e sem totais; com lista anterior, mantém a lista e oculta os totais. O erro some ao carregar com sucesso.
+- Atividade enviada sem vínculo com o plano: resumo mostra "Treino salvo, mas sem vínculo com o plano.".
+- Diálogo "Finalizar treino?": cronômetro e rastreio pausam ao abrir e retomam ao cancelar.
+- "Iniciar treino" com sessão do plano: revalida a sessão no plano antes de abrir; sessão não iniciável gera aviso.
+- Esforço percebido pendente: gravação, esquecimento e envio sob trava única.
+- "Próximo treino" com falha de carga do plano mostra "Plano indisponível" com nova tentativa.
+- "Gerar plano" leva à visão geral do plano (substitui a configuração na pilha).
+- Splits: o tempo sem rastreio (antes do primeiro ponto de GPS e lacunas) entra no primeiro split; a soma dos splits bate com a duração.
+- Distância com duas casas em Início, Atividades e Último treino (um só formatador).
+- Toques: avatar e sino já tinham hitSlop de 12 dp (48 dp a 60 dp de alvo). O lápis de editar nome é parte da linha inteira, que já tem área de toque acima de 44 dp.
+- Configurações do plano: rolagem chega à barra, com paddingBottom da altura da barra de abas.
+- Paywall: `useOfferings` não chama RevenueCat com a flag desligada. `EXPO_PUBLIC_PAYWALL_ENABLED` não existe no ambiente EAS `preview` (ausente = desligado).
+- Login Apple: falha "provider not enabled" é configuração do Supabase, fora do código.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -90,6 +90,8 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     pause,
     clearSession: clear, closeSync,
     heartRate,
+    running,
+    resume,
   });
 
   usePlanSessionReporter(userPlanWorkoutId, running);
@@ -105,20 +107,13 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'discarded' });
     void clear();
     heartRate.discard();
-    void tracker.stop();
+    void tracker.stop(elapsedSeconds);
     if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'discarded');
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
 
-  useHardwareBack((): void => {
-    if (!locked) confirmDiscard(leave);
-  }, !finishing && !finished);
-
-  const togglePause = (): void => {
-    if (running) pause();
-    else resume();
-  };
+  useHardwareBack((): void => { if (!locked && !finishing && !finished) confirmDiscard(leave); });
 
   return (
     <View style={styles.root}>
@@ -134,27 +129,29 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
           }}
         />
 
-        <WorkoutHeading
-          type={type}
-          formatted={formatted}
-          totalFormatted={formatElapsed(totalMs)}
-          paused={!running}
-          typeDisabled={locked}
-          sessionTitle={sessionTitle}
-          onPressType={() => {
-            setMenuView('types');
-          }}
-        />
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <WorkoutHeading
+            type={type}
+            formatted={formatted}
+            totalFormatted={formatElapsed(totalMs)}
+            paused={!running}
+            typeDisabled={locked || userPlanWorkoutId !== null}
+            sessionTitle={sessionTitle}
+            onPressType={() => {
+              setMenuView('types');
+            }}
+          />
 
-        <BlockGuide blocks={blocks} activeSeconds={elapsedSeconds} paused={!running} />
+          <BlockGuide blocks={blocks} activeSeconds={elapsedSeconds} paused={!running} />
 
-        <WorkoutStatsBlock tracker={tracker} distanceUnit={distanceUnit} heartRate={heartRate} />
+          <WorkoutStatsBlock tracker={tracker} distanceUnit={distanceUnit} heartRate={heartRate} />
+        </ScrollView>
 
         <View style={styles.controls}>
           <WorkoutControls
             paused={!running}
             locked={locked}
-            onTogglePause={togglePause}
+            onTogglePause={running ? pause : resume}
             onStop={requestFinish}
             onToggleLock={() => {
               setLocked((prev) => !prev);
@@ -177,6 +174,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
         view={menuView === 'types' ? 'types' : 'menu'}
         onViewChange={setMenuView}
         type={type}
+        typeDisabled={locked || userPlanWorkoutId !== null}
         onClose={() => {
           setMenuView('closed');
         }}

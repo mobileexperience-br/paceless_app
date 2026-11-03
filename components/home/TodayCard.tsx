@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CalendarCheck, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
+import { CalendarCheck, CloudOff, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
 import {
   hasNextWeek,
@@ -21,7 +21,16 @@ interface TodayCardProps {
   plan: ActivePlan | null;
   loading: boolean;
   today: string;
+  failed: boolean;
+  onRetry: () => void;
 }
+
+const failedView: TodayView = {
+  title: 'Plano indisponível',
+  detail: 'Verifique sua conexão e toque para tentar de novo.',
+  route: '/plan',
+  icon: CloudOff,
+};
 
 const lockedView: TodayView = {
   title: 'Continue no Premium',
@@ -103,11 +112,12 @@ function todayViewOf(plan: ActivePlan | null, today: string): TodayView {
   };
 }
 
-export function TodayCard({ plan, loading, today }: TodayCardProps): ReactElement {
+export function TodayCard({ plan, loading, today, failed, onRetry }: TodayCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const view = todayViewOf(plan, today);
+  const showFailed = failed && plan === null;
+  const view = showFailed ? failedView : todayViewOf(plan, today);
   const Icon = view.icon;
   const hidden = loading && plan === null ? styles.hidden : undefined;
 
@@ -117,7 +127,8 @@ export function TodayCard({ plan, loading, today }: TodayCardProps): ReactElemen
       accessibilityLabel={`${view.title}. ${view.detail}`}
       accessibilityState={{ busy: loading && plan === null }}
       onPress={() => {
-        router.push(view.route);
+        if (showFailed) onRetry();
+        else router.push(view.route);
       }}
     >
       {({ pressed }) => (

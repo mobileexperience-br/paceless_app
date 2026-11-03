@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { flushPendingActivities, readQueue } from '@/lib/activityQueue';
+import { activityStoredOnServer, flushPendingActivities, readQueue } from '@/lib/activityQueue';
 
 const QUEUE_RETRY_MS = 15000;
 
-type QueuedOutcome = 'synced' | 'dropped';
+export type QueuedOutcome = 'synced' | 'synced_unlinked' | 'dropped';
 
 export function useQueuedSync(queuedId: string | null, onOutcome: (outcome: QueuedOutcome) => void): void {
   const outcomeRef = useRef(onOutcome);
@@ -23,8 +23,15 @@ export function useQueuedSync(queuedId: string | null, onOutcome: (outcome: Queu
             outcomeRef.current('dropped');
             return;
           }
+          if (result.unlinkedIds.includes(queuedId)) {
+            outcomeRef.current('synced_unlinked');
+            return;
+          }
           const queue = await readQueue();
-          if (queue !== null && !queue.some((draft) => draft.id === queuedId)) outcomeRef.current('synced');
+          if (queue === null || queue.some((draft) => draft.id === queuedId)) return;
+          const stored = await activityStoredOnServer(queuedId);
+          if (stored === null) return;
+          outcomeRef.current(stored ? 'synced' : 'dropped');
         })
         .catch(() => undefined);
     }, QUEUE_RETRY_MS);

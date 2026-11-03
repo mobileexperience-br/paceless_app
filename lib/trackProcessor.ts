@@ -165,11 +165,15 @@ export function currentPace(
   return windowSeconds / (windowMeters / METERS_PER_KM);
 }
 
-export function trackSplits(state: TrackState): Split[] {
-  return withPartialSplit(
+export function trackSplits(state: TrackState, elapsedSeconds: number): Split[] {
+  const splits = withPartialSplit(
     { splits: state.splits, splitStartMs: state.splitStartMs },
     state.distanceMeters,
     state.movingMs,
     state.splitMeters,
   );
+  const untrackedSeconds = elapsedSeconds - Math.round(state.movingMs / MS_PER_SECOND);
+  const [first, ...rest] = splits;
+  if (first === undefined || untrackedSeconds <= 0) return splits;
+  return [{ ...first, seconds: first.seconds + untrackedSeconds }, ...rest];
 }

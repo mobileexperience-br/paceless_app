@@ -34,6 +34,7 @@ export function useActivities(): UseActivities {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasRemote, setHasRemote] = useState<boolean>(false);
   const requestRef = useRef<number>(0);
 
   const readPending = useCallback(async (): Promise<void> => {
@@ -69,6 +70,7 @@ export function useActivities(): UseActivities {
         return;
       }
       setRemote(parseActivities(data));
+      setHasRemote(true);
       setError(null);
     } catch {
       if (!isLatest()) return;
@@ -96,12 +98,13 @@ export function useActivities(): UseActivities {
   }, [fetchAll]);
 
   const activities = useMemo<Activity[]>(() => {
+    if (error !== null && !hasRemote) return [];
     const remoteIds = new Set(remote.map((activity) => activity.id));
     const unsynced = pending.filter((activity) => !remoteIds.has(activity.id));
     return [...unsynced, ...remote].sort(
       (a, b) => b.startedAt.getTime() - a.startedAt.getTime(),
     );
-  }, [remote, pending]);
+  }, [remote, pending, error, hasRemote]);
 
   return { activities, loading, refreshing, error, failed: error !== null, load, refresh };
 }

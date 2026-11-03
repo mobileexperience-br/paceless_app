@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useDialog } from '@/hooks/useDialog';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
@@ -19,8 +20,9 @@ export function useSummaryExit({
 }: SummaryExitOptions): () => Promise<void> {
   const router = useRouter();
   const { confirm } = useDialog();
+  const exitingRef = useRef<boolean>(false);
 
-  const exit = async (): Promise<void> => {
+  const runExit = async (): Promise<boolean> => {
     if (failed) {
       const discard = await confirm({
         title: 'Descartar treino?',
@@ -30,13 +32,25 @@ export function useSummaryExit({
         destructive: true,
         tone: 'dark',
       });
-      if (!discard) return;
+      if (!discard) return false;
       await discardSession();
     }
     const pendingEffort = unsavedEffort.current;
     if (activityId !== null && pendingEffort !== null) await savePerceivedEffort(activityId, pendingEffort);
     router.dismissAll();
     router.replace('/');
+    return true;
+  };
+
+  const exit = async (): Promise<void> => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+    let left = false;
+    try {
+      left = await runExit();
+    } finally {
+      if (!left) exitingRef.current = false;
+    }
   };
 
   useHardwareBack(() => void exit());

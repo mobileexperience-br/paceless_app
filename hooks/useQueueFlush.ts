@@ -1,24 +1,27 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { currentUserId, flushPendingActivities, notifyActivitiesChanged, subscribeActivityChanges } from '@/lib/activityQueue';
+import { currentUserId, flushPendingActivities, notifyActivitiesChanged, subscribeActivityChanges, type FlushResult } from '@/lib/activityQueue';
 import { readQueue } from '@/lib/activityQueueStorage';
 import { flushPendingEfforts } from '@/lib/perceivedEffort';
 
 const QUEUE_FLUSH_INTERVAL_MS = 15000;
 
+function touchedRecords(result: FlushResult): boolean {
+  return result.sent.length > 0 || result.dropped.length > 0;
+}
+
 async function flushEverything(): Promise<void> {
-  try {
-    await flushPendingActivities();
-    const userId = await currentUserId();
-    if (userId !== null) await flushPendingEfforts(userId);
-  } finally {
-    notifyActivitiesChanged();
-  }
+  const activities = await flushPendingActivities();
+  const userId = await currentUserId();
+  const efforts = userId !== null ? await flushPendingEfforts(userId) : false;
+  if (touchedRecords(activities) || efforts) notifyActivitiesChanged();
 }
 
 async function queueHasItems(): Promise<boolean> {
   const queue = await readQueue();
-  return queue !== null && queue.length > 0;
+  if (queue === null || queue.length === 0) return false;
+  const userId = await currentUserId();
+  return userId !== null && queue.some((draft) => draft.user_id === userId);
 }
 
 export function useQueueFlush(enabled: boolean): void {
