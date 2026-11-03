@@ -270,6 +270,14 @@ Tokens de push ficam para a fase de push remoto (`push_tokens`, não criada agor
     `auth.uid()` nos dois lados (`using` e `with check`).
   - Trigger `activities_link_plan_workout` é `after insert`: o update de sensação não remarca o
     plano nem dispara nada.
+- Migration `20261102080000_grant_hardening.sql` (endurecimento de grants):
+  - `rls_auto_enable()` perde o execute de `public`, `anon` e `authenticated`. A função existe só no remoto, sem migration no repositório; por isso o `revoke` fica dentro de um `if to_regprocedure(...) is not null`, e um banco novo ou replay das migrations não quebra.
+  - `enroll_in_plan(uuid, date)` perde o execute de `authenticated`, que ainda vale só para o próprio fluxo da RPC.
+  - `profiles`: `revoke update` geral seguido de `grant update (colunas)` com lista fixa. **Atenção**: qualquer coluna nova de `profiles` que o client precise escrever exige um novo `grant update (coluna)` na migration que a cria. Sem isso o update falha com `permission denied`, sem erro no código do app. Hoje a lista cobre as colunas usadas pelo app (`name`, `goal`, `level`, `days_per_week`, `strength`, `onboarding_completed_at`, `updated_at`, `distance_unit`, `theme`, `avatar_path`, `training_days`, `max_heart_rate`).
+- Migration `20261102100000_activity_limits.sql` (limites de `activities`):
+  - CHECKs `activities_duration_limit_check` (`duration_seconds <= 172800`), `activities_distance_limit_check` (`distance_meters <= 1000000`) e `activities_started_not_future_check` (`started_at <= now() + 1 day`). Os três são `not valid`: não varrem linhas antigas e valem para insert e update. Antes de adicionar, a migration faz `drop constraint if exists`, então rodar de novo não falha.
+  - O CHECK de `started_at` usa o `now()` do servidor. Um update de linha antiga só falha se a própria linha violar a regra.
+  - Fila offline: se o relógio do aparelho estiver adiantado mais de 1 dia, o insert falha com `23514` (erro permanente, `PERMANENT_ERROR_PATTERN` em `lib/activityQueue.ts`). Após 3 rejeições (`MAX_ACTIVITY_REJECTIONS` em `lib/activityRejections.ts`), a atividade é descartada da fila. Ou seja, o treino se perde. Não há correção no client hoje.
 - Segredos em `device_credentials` estão em texto: avaliar Supabase Vault ou criptografia
   antes de ligar Garmin/Strava.
 

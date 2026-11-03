@@ -40,13 +40,6 @@ export default function TabsLayout(): ReactElement {
         }}
       />
       <Tabs.Screen
-        name="start"
-        options={{
-          title: 'Iniciar',
-          href: null,
-        }}
-      />
-      <Tabs.Screen
         name="activities"
         options={{
           title: 'Atividades',
