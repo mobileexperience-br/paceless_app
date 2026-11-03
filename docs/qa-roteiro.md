@@ -1072,3 +1072,54 @@ Antes de entregar aos testadores:
 - Migrations: `20261103000000` a `20261103180000` (lock de transição, guardas de dados, retomada de semana, sessão futura, checks de atividade/perfil, revoke de DELETE em `user_plans`, ordem de eventos do webhook).
 - Edge Functions: `generate-plan` e `revenuecat-webhook` republicadas; `delete-account` com o código novo NÃO publicada (exige `REVENUECAT_SECRET_KEY`).
 - OTAs no canal `preview`: "QA rodada 1", "QA rodada 2 review", "QA rodada 3" e as seguintes até a Rodada 7. Rodada 8 sem OTA registrada.
+
+## Rodada 8 — Frente A (QA do aparelho RX8T10EZ26E, 03/11 11:39 a 12:30)
+
+Contas novas criadas por SQL (sem e-mail): `qa+r8a`, `r8b`, `r8c`, `r8d@paceless.test` (r8d apagada no A23). Evidências: `scratchpad/qa-loop/r8/device/` (screenshots numerados citados abaixo). Processo: o agente r6 usou o mesmo aparelho de 11:39 a 11:50 e apagou `qa7b`; os testes só começaram depois. As correções da rodada 7 estavam ativas no aparelho (login, configurações e aviso de saída se comportam como corrigidos).
+
+### Achados novos
+
+| id | severidade | resumo |
+|----|-----------|--------|
+| R8-PLAN-RESUME-WEEK-SKIPS-WEEK1 | major | `replace_generated_plan` usa `current_week_started_on` do plano anterior como janela (`v_window_start`). Plano anterior Seg/Qui começava em 09/11; ao trocar para Qua/Sex/Dom (semana 1 = 04, 06 e 08/11) o novo plano ficou com `current_week=2` e `current_week_started_on=09/11`. Home mostra "Semana 2 de 8", "Hoje é dia de descanso" e próximo treino em 11/11; o play central abre corrida livre mesmo com sessão agendada hoje (screenshot 96); a semana 1 fica inalcançável. O diálogo dizia "começa em quarta, 4 de nov". Não reproduz quando o plano anterior já estava na semana atual. Evidência: screenshots 56 e 77, linha de `user_plans`. |
+| R8-GPS-ON-DURING-RESUME-DIALOG-REOPENED | minor | R7-GPS-ON-DURING-RESUME-DIALOG ainda ocorre: após force-stop no treino, ao reabrir aparece o ícone de localização e `dumpsys location` mostra HIGH_ACCURACY do pacote com o diálogo "Retomar treino?" aberto; zera só depois de Descartar. Logcat: `No task registered for key expo-task-manager`. Screenshots 23 e 24. |
+| R8-GPS-WARNING-OVERLAP-REOPENED | minor | Sem permissão de localização, o botão "Abrir configurações" fica cortado embaixo pela linha de controles (fonte 1.0). Screenshots 38 a 40. |
+| R8-PROFILE-NAME-STALE-ERROR | minor | Minha conta > Nome: o erro "O nome deve ter entre 2 e 60 caracteres." continua após digitar nome válido e desloca o Salvar (mesma classe de R7-LOGIN-STALE-VALIDATION). Screenshot 63. |
+| R8-ONBOARDING-NO-SIGNOUT | minor | Nas telas 1/4 a 4/4 do onboarding não há como sair da conta ou trocar de usuário; Voltar fecha o app. |
+| R8-DIALOG-THEME-MIX | minor | Em tema claro, "Retomar treino?" abre claro e o "Descartar treino?" seguinte abre escuro (R2-DIALOG-THEME não resolvido). Screenshots 23 e 24. |
+| R8-TAB-LABEL-WRAP-FONT13 | minor | Fonte 1.3: filtro "Musculação" em Atividades quebra no meio da palavra ("Musculaçã/o"). Screenshot 72. |
+| R8-SIGNUP-429-COPY | minor (infra) | O 429 (K-03) mostra "Enviamos muitos e-mails para este endereço", mas o limite é do projeto. O Supabase também recusa domínio `.test` ("Informe um e-mail válido"), então `qa+x@paceless.test` não serve para cadastro. |
+
+### Reconfirmados abertos
+D-GUIDED-SHORT-COMPLETES (98 s de uma sessão de 38 min conclui e vira 33% da semana), D-TERMS-PLACEHOLDERS ([DATA], [RAZÃO SOCIAL], [18]), R2-NOTIF-DENIED-TOGGLE-ON, R2-OFFLINE-COLD-START e R6-HOME-RETRY-PARTIAL (card Plano vazio, "Carregando seu treino" e dois erros empilhados), R2-STRENGTH-UNCOMPLETABLE (sessão de força de hoje sem como iniciar; Home diz "Treino de hoje concluído" com a força pendente), R3-PLAN-GENERATION-DAYS.
+
+### Corrigidos e confirmados no aparelho
+K-01 (play central em Início, Plano, Atividades e Perfil, com e sem sessão hoje, guiada ou livre; Nutrição fora da barra), R7-SETTINGS-INELIGIBLE-LEVEL, R7-SETTINGS-DIRTY-AFTER-SAVE, C6-SIGNOUT-DISCARDS-UNSYNCED-DATA (aviso; fila não vaza para outro usuário e sobe no login do dono), R7-LOGIN-STALE-VALIDATION (login e cadastro), R7-PLAN-READY-LAYOUT, C6-AUTH-SUBMIT-NO-REENTRY-GUARD, C-DISCARD-NO-SERVER-INTERRUPT (`interrupted/discarded`), D5-SETTINGS-RESET-LOSES-PROGRESS (aviso), D-ONB-BACK-HEADER, A03, A05, A13 (offline salva uma vez, esforço e sessão sincronizam), A23 (exclusão apaga usuário, perfil, atividades e notification_settings).
+
+### Não coberto
+A16, A17 `first_week_completed`, A22 Apple, recuperação de senha por e-mail (sem SMTP), rotação (app travado em retrato), logs do Supabase (`query_logs` sem tabela conhecida), OTA da rodada 8 (o aparelho informou "No update available").
+
+## Rodada 8 (loop) — consolidação do orquestrador (A + B + C)
+
+Conferido no remoto: `transition_plan_session` já tem a guarda `session_not_current` (migration `20261103170000` aplicada), então R8-TRANSITION-FUTURE-REGRESSED da Frente B descreve o estado anterior e foi descartado (já coberto por R8-MIGRATION-ORDER-DRIFT).
+
+| id | severidade | status |
+|---|---|---|
+| R8-PLAN-RESUME-WEEK-SKIPS-WEEK1 | major | novo, aberto (`replace_generated_plan` herda `current_week_started_on` do plano anterior e pula a semana 1) |
+| C8-AVG-PACE-CHECK-UNCLAMPED | major | novo, aberto (ritmo > 3600 s/km viola o check; treino não salva) |
+| C8-HEALTH-IMPORT-BATCH-POISON | major | novo, aberto (uma linha inválida bloqueia o import inteiro) |
+| R8-WEEK1-COMPLETED-CARRYOVER | minor | novo, aberto (conclusão herdada para datas futuras sem atividade) |
+| C8-RESUMING-FLAG-STUCK | minor | novo, aberto |
+| C8-QUEUE-SILENT-DROP-UNKNOWN-ITEMS | minor | novo, aberto |
+| R8-PROFILE-NAME-STALE-ERROR | minor | novo, aberto |
+| R8-ONBOARDING-NO-SIGNOUT | minor | novo, aberto |
+| R8-SIGNUP-429-COPY | minor | novo, aberto (texto; o 429 em si é infra/SMTP) |
+| C8-LOCALTODAY-VS-SAO-PAULO | info | decisão do Pedro (usuários fora do fuso BR no MVP?) |
+| R8-GPS-ON-DURING-RESUME-DIALOG-REOPENED | minor | reaberto = R7-GPS-ON-DURING-RESUME-DIALOG (rever após OTA R8) |
+| R8-GPS-WARNING-OVERLAP-REOPENED | minor | duplicado de R6-GPS-WARNING-OVERLAP (pendente) |
+| R8-DIALOG-THEME-MIX | minor | duplicado de R2-DIALOG-THEME |
+| R8-TAB-LABEL-WRAP-FONT13 | minor | duplicado de D-FONT13 |
+| R8-PROFILE-DPW-VS-DAYS | minor | duplicado de R5-CHECKS-GAPS |
+| R8-WEBHOOK-PUSH-500 | major | duplicado de B-03 / B5-WEBHOOK-JWT-GATE (deploy) |
+| R8-GENERATE-PLAN-NONOBJECT-BODY | info | descartado (hardening sem impacto) |
+| R8-TRANSITION-FUTURE-REGRESSED | — | descartado (guarda presente no remoto) |
