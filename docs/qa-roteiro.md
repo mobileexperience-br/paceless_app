@@ -1172,3 +1172,24 @@ Corrigidos confirmados no aparelho: K-01 (play central), R8-SIGNUP-429-COPY, R8-
 | R9-STATUSBAR-OVERLAP-STILL-OPEN | corrigido: commit `ccedf0f` trazido para o branch (cherry-pick `e0b5d94`) |
 | R9-PLAN-START-SKIPS-REMAINING-DAYS, B9-WEEK-GAP-AFTER-REPEAT | só registrado como regra de produto (DP-93), sem código |
 
+
+## Rodada 10 (loop) — consolidação do orquestrador (A + B + C)
+
+Deduplicado contra os registrados. Confirmado no código: `lib/planProgress.ts` `nextSession` exclui sessões `missed`, e o `NextSessionCard` do Plano não tem estado de semana atrasada.
+
+| id | severidade | status |
+|---|---|---|
+| C9-PLAN-NEXT-CARD-FALSE-DONE | major | novo, aberto (regressão do DP-92) |
+| R10-PLAN-TAB-INELIGIBLE-COPY | minor | novo, aberto |
+| R10-RESUME-BACKDROP-OPENS-DISCARD | minor | novo, aberto |
+| B10-SIGNUP-TRIGGER-NAME-LENGTH | minor | novo, aberto |
+| B10-FORCE-RACE-RETURNS-500 | minor | novo, aberto |
+| C9-QUEUE-TIMER-FOREVER-OTHER-USER-SIDE-ITEMS | minor | novo, aberto |
+| R10-ATIV-FILTER-STATS-IGNORE | minor | novo, aberto |
+| R10-DELETE-ACCOUNT-ERROR-COPY | minor | novo, aberto |
+| C9-ELAPSED-DISPLAY-LAGS-ACTIVE-TIME | minor | novo, aberto (efeito colateral do DP-104) |
+| R10-HOME-NO-AUTO-RECOVERY-ON-RECONNECT | — | duplicado de R6-HOME-RETRY-PARTIAL / R3-QUEUE-NO-FLUSH-ON-RECONNECT |
+| C9-DAY-BOUNDARY-CLIENT-DEVICE-TZ-VS-SERVER-SP | — | descartado: limitação conhecida (público no fuso de SP), registrar como risco |
+| B10-TRANSITION-FUTURE-GUARD-ORDER | — | descartado: só o código de erro muda, sem efeito no app |
+
+Notas: cadastro por e-mail com domínios `paceless.test`/`paceless.app` volta 400 `email_address_invalid` (infra de teste, não é bug). qa1/qa4 usam outra senha (QaPaceless123). Reconfirmados abertos: R7-GPS-ON-DURING-RESUME-DIALOG, R6-GPS-WARNING-OVERLAP, D-FONT13, D-GUIDED-SHORT-COMPLETES, R2-STRENGTH-UNCOMPLETABLE, R2-OFFLINE-COLD-START, R6-HOME-RETRY-PARTIAL, R2-DIALOG-THEME, R6-GPS-DRIFT-STATIONARY.
