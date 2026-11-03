@@ -267,3 +267,13 @@ Commit de correção da rodada 2 em `fix/device-qa`. Estado por item:
 
 Achado de infraestrutura: login Apple falha com "provider not enabled" (configuração do Supabase, fora do código).
 
+
+## Achados da validação de 03/11 (entrada da próxima rodada)
+
+- Barra de navegação Android fica cinza-clara nas telas escuras (execução, diálogo, resumo).
+- Treino guiado pausado: "Bloco 1 de 10" sai do cartão e encosta em "Distância".
+- Diálogo "Retomar treino?" aparece por cima do onboarding (não trava, mas não deve aparecer ali).
+- Home rolada: avatar e sino passam por baixo da barra de status.
+- Treino de 52 s aparece como "0 min" em Atividades e em "Último treino".
+- Paywall sem planos: RevenueCat sem produtos Play (configuração, fora do código).
+- Contas de teste: qa4..qa7@paceless.app senha QaPaceless123; qa1 também usa essa senha.
