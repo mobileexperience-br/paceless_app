@@ -608,3 +608,7 @@ Ler `01-abertura.png`. Depois, ciclo para cada passo: agir, esperar, capturar, l
 - [Maestro: instalação](https://docs.maestro.dev/getting-started/installing-maestro), [CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli), [React Native](https://docs.maestro.dev/platform-support/react-native)
 - [React Native: acessibilidade](https://reactnative.dev/docs/accessibility)
 - [testID e resource-id (comunidade)](https://discuss.appium.io/t/react-native-ui-element-access-via-testid/7845)
+
+## Paywall desligado
+
+O paywall está desligado por flag enquanto a ferramenta de pagamento não é decidida. Antes de testar o fluxo de onboarding ou de assinatura, leia `docs/feature-flags.md`: ali está o que é esperado e o que conta como bug.
