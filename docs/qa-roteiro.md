@@ -1123,3 +1123,32 @@ Conferido no remoto: `transition_plan_session` já tem a guarda `session_not_cur
 | R8-WEBHOOK-PUSH-500 | major | duplicado de B-03 / B5-WEBHOOK-JWT-GATE (deploy) |
 | R8-GENERATE-PLAN-NONOBJECT-BODY | info | descartado (hardening sem impacto) |
 | R8-TRANSITION-FUTURE-REGRESSED | — | descartado (guarda presente no remoto) |
+
+## Rodada 9 (loop) — consolidação do orquestrador (A + B + C)
+
+Observação: o branch `fix/device-qa` não contém o commit `ccedf0f` (correção da barra de status, só em `main`), então o D-STATUSBAR-OVERLAP visto no aparelho não é regressão.
+
+| id | severidade | status |
+|---|---|---|
+| R9-QUICK-ACCESS-NUTRITION-DEAD | major | novo, aberto (`/nutrition` é aba oculta `href: null`; push não navega; mover para fora de `(tabs)` como `strength`) |
+| B9-GENERATE-PLAN-FORCE-COOLDOWN-RACE | minor | novo, aberto (cooldown check-then-act fora do advisory lock) |
+| CQA-QUEUED-SYNC-FORGETS-PENDING-EFFORT | minor | novo, aberto |
+| CQA-HR-SAMPLES-LOST-ON-RESUME | minor | novo, aberto |
+| CQA-HEALTH-EXPORT-OFFLINE-NEVER-RETRIED | minor | novo, aberto |
+| CQA-NOTIF-TIME-LOST-ON-LEAVE | minor | novo, aberto |
+| CQA-SIGNUP-NAME-NO-MAX-LENGTH | minor | novo, aberto |
+| CQA-SIGNOUT-PREFLUSH-NO-FEEDBACK | minor | novo, aberto |
+| R9-INELIGIBLE-HOME-COPY | minor | novo, aberto |
+| R9-HOME-PAST-NEXT-SESSION | minor | novo, aberto |
+| R9-LOCK-HINT-OVERLAP | minor | novo, aberto |
+| R9-ACTIVE-GT-TOTAL | minor | novo, aberto |
+| R9-STATUSBAR-OVERLAP-STILL-OPEN | minor | duplicado de D-STATUSBAR-OVERLAP (fix `ccedf0f` ausente do branch) |
+| R9-SPLIT-VS-AVG-PACE-MISMATCH | minor | duplicado de C5-SPLIT-FIRST-ABSORBS-STOPS |
+| B9-ACTIVITY-COHERENCE-GAPS | minor | duplicado de R5-CHECKS-GAPS |
+| B9-PROFILE-NAME-TRAINING-DAYS-GAPS | minor | duplicado de R5-CHECKS-GAPS / R8-PROFILE-DPW-VS-DAYS |
+| B9-PUSH-TOKEN-RPC-INPUT | info | descartado (hardening sem impacto no app) |
+| R9-PLAN-START-SKIPS-REMAINING-DAYS | info | regra de produto (semana ancorada na segunda); registrar em decisoes-provisorias-prd.md |
+| B9-WEEK-GAP-AFTER-REPEAT | info | mesma regra de produto acima |
+| R9-SIGNUP-STALE-EMAIL-ERROR | — | descartado (signup.tsx limpa o erro no onChangeText; provável DEL do adb sem evento) |
+
+Corrigidos confirmados no aparelho: K-01 (play central), R8-SIGNUP-429-COPY, R8-PROFILE-NAME-STALE-ERROR, R8-ONBOARDING-NO-SIGNOUT, R7-SETTINGS-INELIGIBLE-LEVEL, R6-REPEAT-NO-CONFIRM, R2-NOTIF-DENIED-TOGGLE-ON, R6-GPS-WARNING-OVERLAP (corrida livre), C-START-LOCK. Seguem abertos: R7-GPS-ON-DURING-RESUME-DIALOG, R2-OFFLINE-COLD-START, R6-HOME-RETRY-PARTIAL, R6-GPS-DRIFT-STATIONARY, D-GUIDED-SHORT-COMPLETES, D-FONT13, B-03/B5-WEBHOOK-JWT-GATE, B-09, B-10.
