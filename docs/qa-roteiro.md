@@ -277,3 +277,103 @@ Achado de infraestrutura: login Apple falha com "provider not enabled" (configur
 - Treino de 52 s aparece como "0 min" em Atividades e em "Último treino".
 - Paywall sem planos: RevenueCat sem produtos Play (configuração, fora do código).
 - Contas de teste: qa4..qa7@paceless.app senha QaPaceless123; qa1 também usa essa senha.
+
+## Rodada 3 — QA noturno em modo estabilização
+
+Motivo: o QA anterior deixou passar erros reais. Nesta rodada nenhuma correção é aceita sem
+**reproduzir no A12 antes** e **confirmar que sumiu depois** (screencap dos dois em
+`docs/qa-evidencias/`, nome citado no achado).
+
+Obs.: a linha acima cita senha `QaPaceless123`; a senha oficial informada para qa1..qa4 é
+`PacelessQA#2026`. Conferir qual vale no login e corrigir a nota.
+
+### R3.1 Três lentes aplicadas a TODAS as telas
+
+Telas: boas-vindas, onboarding (cada passo), paywall, auth (login/cadastro/Apple/Google),
+Início, Plano, detalhe de sessão, treino em execução (livre e guiado, pausado), resumo,
+Atividades (lista e detalhe), Nutrição (via Início), Perfil, configurações, notificações,
+diálogos (retomar, descartar, permissões), estados vazios e de erro.
+
+1. **Bugs**: tudo que quebra, trava, perde dado, duplica ou mostra valor errado.
+   Conferir o valor da tela contra o banco (SQL) sempre que houver dado persistido.
+2. **Estilo**: comparar com `theme/` e `docs/design-system.md` e com as outras telas:
+   texto cortado/sobreposto, contraste, alinhamento, espaçamento, hierarquia, quebra de
+   linha ruim em tela pequena (A12, 720 px), consistência de botões/cards/chips, tema claro
+   e escuro (alternar tema do sistema e repetir).
+3. **Usabilidade**: fluxo confuso, rótulo que não bate com o estado, valor sem sentido,
+   alvo de toque < 44 dp, falta de feedback (loading/sucesso), mensagem de erro inútil,
+   passo desnecessário, acessibilidade (TalkBack lendo rótulos; `font_scale 1.3` sem corte).
+
+Registrar cada achado com lente (B/E/U), tela, severidade, passos, evidência.
+
+### R3.2 Itens obrigatórios já conhecidos
+
+| ID | Tela | Lente | Problema | Severidade | Esperado |
+|---|---|---|---|---|---|
+| K-01 | Abas | B/U | Play central só abre Atividades, não inicia corrida | **blocker** | Ver 1.1 (decisão aprovada); confirmar no aparelho |
+| K-02 | Auth | infra | Login Apple: "provider not enabled" | alta (infra) | Configuração do Supabase, fora do código |
+| K-03 | Cadastro | infra | 429 no cadastro por e-mail | alta (infra) | SMTP próprio pendente; uma tentativa por rodada |
+| K-04a | Treino em execução | E | Linha "Tempo total" fica atrás do card do bloco (aquecimento) — print 19:52 | alta | Linha visível acima/fora do card |
+| K-04b | Treino em execução | U/B | Cabeçalho "Treino livre" mas mostra "Bloco 1 de 18" | alta | Decidir: treino livre não mostra blocos; sessão do plano mostra o nome da sessão |
+| K-04c | Treino em execução | E | Título "Corrida" com pouco contraste no topo | média | Token de texto com contraste AA no fundo escuro |
+| K-04d | Treino em execução | E | "Ritmo médio (min/km)" quebra em 2 linhas e desalinha as 3 métricas | média | Rótulo curto (ex.: "Ritmo médio" + unidade no valor) e métricas alinhadas |
+| K-04e | Treino em execução | U | Ritmo 63:01 min/km com 0,03 km | média | Mostrar "--" até distância mínima (ex.: 100 m) |
+| K-05 | Onboarding | B | **blocker**: treino interrompido salvo + onboarding não concluído → "Retomar treino?" por cima do passo 1/4 e o usuário não sai (`useResumeWorkout` em `app/(app)/_layout.tsx` roda com sessão ativa; "Retomar" vai a `/workout`, que o gate de onboarding devolve) | **blocker** | Só perguntar após onboarding concluído (ou descartar sessão local de outro usuário/antiga); "Descartar" sempre fecha e limpa; gate sem laço com `/workout` |
+
+Reprodução K-05 no A12 (antes e depois): logar qa1, iniciar corrida livre, matar o app
+(`am force-stop`) com o treino ativo; resetar qa1 por SQL (R0); abrir o app → onboarding 1/4.
+Testar "Retomar", "Descartar" e voltar do Android. Repetir trocando de conta (qa1 → qa2).
+
+### R3.3 Matriz obrigatória do onboarding (aparelho + SQL)
+
+Cada linha: resetar a conta, percorrer o onboarding no A12, conferir `profiles`
+(`goal`, `level`, dias de treino, `onboarding_completed_at`) e `user_plans`, e a tela final.
+Esperado: plano gerado **ou** mensagem clara de nível sem plano; nunca erro genérico nem tela presa.
+
+| Nível \ Objetivo | (cada objetivo do enum `goal`) |
+|---|---|
+| iniciante total | pelo menos 1 objetivo |
+| iniciante | pelo menos 1 objetivo |
+| intermediário | pelo menos 1 objetivo |
+| avançado | pelo menos 1 objetivo |
+
+Todos os objetivos devem aparecer ao menos uma vez na matriz (listar os valores do enum por
+SQL antes de começar). Casos extras:
+- **Conta antiga**: perfil com dias de treino salvos e `goal`/`level` nulos (como contas reais
+  após a migration) → entrar e ver se o app pede só o que falta, sem perder os dias.
+- **Treino interrompido salvo no aparelho** (K-05).
+
+```sql
+select p.goal, p.level, p.onboarding_completed_at, count(up.*) planos
+from public.profiles p join auth.users u on u.id = p.id
+left join public.user_plans up on up.user_id = p.id
+where u.email = 'qa1@paceless.app' group by 1,2,3;
+```
+
+### R3.4 Erros reais de produção (toda rodada)
+
+Ler os logs do Supabase das últimas horas (`query_logs`):
+- `function_edge_logs` com status >= 400;
+- `postgres_logs` com `error` ou `violates`;
+- `auth_logs` com erro.
+
+Cada erro de usuário real (fora das contas qa) vira achado com a causa (função, payload,
+regra violada). Erros das contas qa servem de evidência dos testes.
+
+### R3.5 Mensagens de erro e saídas
+
+- Nenhuma tela mostra erro genérico quando o servidor devolveu motivo conhecido
+  (códigos de erro das Edge Functions → texto específico em PT-BR).
+- Toda tela de erro tem saída: voltar, tentar de novo ou ir ao Início.
+- Testar sem rede (`svc wifi/data disable`) em: onboarding final, gerar plano, salvar treino,
+  paywall, login.
+
+### R3.6 Critério de aceite da correção
+
+1. Screencap **antes** reproduzindo o erro no A12.
+2. Correção no branch `fix/device-qa`, `npx tsc --noEmit` e `npx eslint .` limpos.
+3. Nova build/OTA no canal `preview` instalada no A12.
+4. Screencap **depois** no mesmo passo; SQL conferido quando houver dado.
+5. Achado marcado como resolvido citando as duas evidências.
+
+Fora de escopo: barra de navegação do Android (outra frente).
