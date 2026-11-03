@@ -1,7 +1,6 @@
 import { useCallback, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell } from 'lucide-react-native';
 import { Button, Avatar, Screen, Text } from '@/components';
 import { QuickAccess } from '@/components/home/QuickAccess';
@@ -28,7 +27,6 @@ export default function HomeScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { name, avatarUrl, loading: profileLoading } = useProfile();
   const firstName = name?.split(/\s+/)[0];
   const { activities, load, loading: activitiesLoading, failed: activitiesFailed } = useActivities();
@@ -65,9 +63,9 @@ export default function HomeScreen(): ReactElement {
   );
 
   return (
-    <Screen scroll flush edges={['left', 'right']}>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <View style={styles.body}>
-        <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
+        <View style={[styles.topBar, { paddingTop: spacing.sm }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Abrir perfil"
