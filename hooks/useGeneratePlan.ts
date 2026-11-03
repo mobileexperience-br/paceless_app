@@ -4,8 +4,12 @@ import { templateVersionLabel } from '@/lib/analyticsRules';
 import { isRecord } from '@/lib/activities';
 import { errorCodeOf } from '@/lib/functionErrorCode';
 import { localToday } from '@/lib/planDates';
+import { fetchActivePlan } from '@/lib/planQueries';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
+import type { ActivePlan } from '@/types/training';
+
+const GENERATE_TIMEOUT_MS = 25000;
 
 export type GenerateCode =
   | 'ok'
@@ -60,6 +64,32 @@ function planSummaryOf(body: unknown): PlanSummary | null {
   return { weeks, fullWeeks, tier };
 }
 
+function summaryOfPlan(plan: ActivePlan): PlanSummary {
+  return { weeks: plan.weeks.length, fullWeeks: plan.fullWeeks, tier: plan.tier };
+}
+
+type PreviousPlan = { known: false } | { known: true; userPlanId: string | null };
+
+async function previousPlanSnapshot(): Promise<PreviousPlan> {
+  try {
+    const plan = await withTimeout(fetchActivePlan());
+    return { known: true, userPlanId: plan?.userPlanId ?? null };
+  } catch {
+    return { known: false };
+  }
+}
+
+async function replacedPlanAfterTimeout(previous: PreviousPlan): Promise<GeneratePlanResult | null> {
+  if (!previous.known) return null;
+  try {
+    const plan = await withTimeout(fetchActivePlan());
+    if (plan === null || plan.userPlanId === previous.userPlanId) return null;
+    return { error: null, code: 'ok', summary: summaryOfPlan(plan) };
+  } catch {
+    return null;
+  }
+}
+
 function generatedSummary(body: unknown): { weeks: number; generatorVersion: unknown } | null {
   if (!isRecord(body) || body['status'] !== 'generated') return null;
   const weeks = body['weeks'];
@@ -70,29 +100,37 @@ export function useGeneratePlan(): UseGeneratePlan {
   const [generating, setGenerating] = useState(false);
 
   const generate = useCallback(async (force = false): Promise<GeneratePlanResult> => {
-    if (!supabase) return failedResult;
     setGenerating(true);
     try {
-      const response = await withTimeout(
-        supabase.functions.invoke('generate-plan', {
-          body: { startDate: localToday(), force },
-        }),
-      );
-      if (!response.error) {
-        const body: unknown = response.data;
-        const summary = generatedSummary(body);
-        if (summary) {
-          track('plan_created', { template_version: templateVersionLabel(summary.generatorVersion), duration_weeks: summary.weeks });
-        }
-        return { error: null, code: 'ok', summary: planSummaryOf(body) };
-      }
-      return resultFor(await errorCodeOf(response.error));
-    } catch {
-      return { error: connectionError, code: 'failed', summary: null };
+      const previous = await previousPlanSnapshot();
+      return await invokeGenerate(force, previous);
     } finally {
       setGenerating(false);
     }
   }, []);
 
   return { generating, generate };
+}
+
+async function invokeGenerate(force: boolean, previous: PreviousPlan): Promise<GeneratePlanResult> {
+  if (!supabase) return failedResult;
+  try {
+    const response = await withTimeout(
+      supabase.functions.invoke('generate-plan', {
+        body: { startDate: localToday(), force },
+      }),
+      GENERATE_TIMEOUT_MS,
+    );
+    if (!response.error) {
+      const body: unknown = response.data;
+      const summary = generatedSummary(body);
+      if (summary) {
+        track('plan_created', { template_version: templateVersionLabel(summary.generatorVersion), duration_weeks: summary.weeks });
+      }
+      return { error: null, code: 'ok', summary: planSummaryOf(body) };
+    }
+    return resultFor(await errorCodeOf(response.error));
+  } catch {
+    return (await replacedPlanAfterTimeout(previous)) ?? { error: connectionError, code: 'failed', summary: null };
+  }
 }

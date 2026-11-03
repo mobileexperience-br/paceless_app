@@ -9,6 +9,7 @@ import { PlanHero } from '@/components/plan/PlanHero';
 import { WeekList } from '@/components/plan/WeekList';
 import { WeekStatusCard } from '@/components/plan/WeekStatusCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
+import { useProfile } from '@/hooks/useProfile';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { localToday } from '@/lib/planDates';
 import {
@@ -21,6 +22,8 @@ import {
   planStartsOn,
 } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
+import { hasMissedRunSessions } from '@/lib/todayView';
+import { isEligibleLevel } from '@/lib/onboardingProgress';
 import { useDialog } from '@/hooks/useDialog';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -32,7 +35,10 @@ export default function PlanScreen(): ReactElement {
   const { plan, loading, error, reload } = useActivePlan();
   const week = usePlanWeekStatus();
   const { confirm } = useDialog();
+  const { profile } = useProfile();
   const today = localToday();
+  const level = profile?.level ?? null;
+  const levelUnavailable = level !== null && !isEligibleLevel(level);
 
   const afterWeekAction = (action: () => Promise<void>): void => {
     void action().then(() => reload());
@@ -55,7 +61,7 @@ export default function PlanScreen(): ReactElement {
         <View style={styles.body}>
           {loading ? <PlanLoading /> : null}
           {!loading && error ? <PlanError message={error} onRetry={() => { void reload(); }} /> : null}
-          {!loading && !error ? <NoPlanState /> : null}
+          {!loading && !error ? <NoPlanState levelUnavailable={levelUnavailable} /> : null}
         </View>
       </Screen>
     );
@@ -65,6 +71,7 @@ export default function PlanScreen(): ReactElement {
   const currentWeek = findWeek(plan, weekNumber);
   const next = nextSession(plan, today);
   const isToday = next?.date === today;
+  const delayed = hasMissedRunSessions(plan, today);
   const startsOn = planStartsOn(plan, today);
 
   return (
@@ -104,6 +111,7 @@ export default function PlanScreen(): ReactElement {
           isToday={isToday}
           locked={isPlanLocked(plan) && !hasNextWeek(plan)}
           advance={hasNextWeek(plan)}
+          delayed={delayed}
         />
 
         <Text variant="title3" style={styles.sectionTitle}>

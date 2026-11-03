@@ -15,6 +15,7 @@ export interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  dismissable?: boolean;
   icon?: ReactNode;
   tone?: DialogTone;
 }
@@ -37,6 +38,7 @@ interface DialogRequest {
   message?: string | undefined;
   icon?: ReactNode;
   tone?: DialogTone | undefined;
+  dismissable: boolean;
   actions: { label: string; variant: DialogAction['variant']; result: boolean }[];
   resolve: (result: boolean) => void;
 }
@@ -91,6 +93,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
           message: options.message,
           icon: options.icon,
           tone: options.tone,
+          dismissable: options.dismissable !== false,
           actions: [
             {
               label: options.confirmLabel ?? 'Confirmar',
@@ -113,6 +116,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
           message: options.message,
           icon: options.icon,
           tone: options.tone,
+          dismissable: true,
           actions: [{ label: options.okLabel ?? 'OK', variant: 'primary', result: true }],
           resolve: (): void => {
             resolve();
@@ -141,6 +145,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
           },
         }))}
         onDismiss={() => {
+          if (shown?.dismissable === false) return;
           close(shown, false);
         }}
       />

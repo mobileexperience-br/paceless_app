@@ -49,9 +49,8 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const preferences = usePreferences();
   const [distanceUnit] = useState<DistanceUnit>(preferences.distanceUnit);
   const [maxHeartRate] = useState<number | null>(preferences.maxHeartRate);
-  const [sessionKey] = useState<string>(() => String(resumed?.session.startedAt ?? Date.now()));
   const insets = useSafeAreaInsets();
-  const { state, elapsedMs, formatted, running, start, pause, resume } = useStopwatch(resumed?.stopwatch);
+  const { state, elapsedMs, running, start, pause, resume } = useStopwatch(resumed?.stopwatch);
   const [locked, setLocked] = useState<boolean>(resumed?.session.locked ?? false);
   const [menuView, setMenuView] = useState<'closed' | 'menu' | 'types'>('closed');
   const [type, setType] = useState<WorkoutType>(resumed?.session.type ?? 'run');
@@ -78,7 +77,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     track: tracker.track,
     guide,
   });
-  const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey });
+  const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey: activityId });
   const { finishing, finished, saving, requestFinish } = useWorkoutFinish({
     activityId,
     type,
@@ -136,8 +135,8 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
           <WorkoutHeading
             type={type}
-            formatted={formatted}
-            totalFormatted={formatElapsed(totalMs)}
+            formatted={formatElapsed(elapsedMs)}
+            totalFormatted={formatElapsed(Math.max(totalMs, elapsedMs))}
             paused={!running}
             typeDisabled={locked || userPlanWorkoutId !== null}
             sessionTitle={sessionTitle}

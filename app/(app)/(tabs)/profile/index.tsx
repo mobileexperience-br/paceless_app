@@ -33,6 +33,7 @@ export default function ProfileScreen(): ReactElement {
   const { isPremium, error, manage } = useManageSubscription();
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [managing, setManaging] = useState(false);
 
   const runSignOut = (): void => {
@@ -49,6 +50,8 @@ export default function ProfileScreen(): ReactElement {
   };
 
   const confirmSignOut = (): void => {
+    if (checking || signingOut) return;
+    setChecking(true);
     void unsyncedCountAfterFlush()
       .then((pending) =>
         confirm({
@@ -60,7 +63,11 @@ export default function ProfileScreen(): ReactElement {
         }),
       )
       .then((confirmed) => {
+        setChecking(false);
         if (confirmed) runSignOut();
+      })
+      .catch(() => {
+        setChecking(false);
       });
   };
 
@@ -113,7 +120,7 @@ export default function ProfileScreen(): ReactElement {
           <ListRow
             title={signingOut ? 'Saindo...' : 'Sair'}
             tone="danger"
-            loading={signingOut}
+            loading={checking || signingOut}
             onPress={confirmSignOut}
           />
         </Card>

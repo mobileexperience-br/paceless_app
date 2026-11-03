@@ -1,10 +1,11 @@
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Button, InlineError, ProgressBar, Screen, ScreenHeader, Text } from '@/components';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useProfile } from '@/hooks/useProfile';
+import { useSession } from '@/hooks/useSession';
 import { HEALTH_DISCLAIMER } from '@/lib/healthDisclaimer';
 import { onboardingSteps, optionsForStep } from '@/lib/onboardingSteps';
 import { createStyles, layout, spacing } from '@/theme';
@@ -15,6 +16,8 @@ export default function OnboardingScreen(): ReactElement {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const { profile, loading: profileLoading } = useProfile();
+  const { signOut } = useSession();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const {
     loading,
     stepIndex,
@@ -51,6 +54,17 @@ export default function OnboardingScreen(): ReactElement {
   const onContinue = async (): Promise<void> => {
     const saved = await next();
     if (saved && isLast) router.replace('/onboarding/plan-ready');
+  };
+
+  const onSignOut = (): void => {
+    setSignOutError(null);
+    void signOut().then((result) => {
+      if (result.error) {
+        setSignOutError(result.error);
+        return;
+      }
+      router.replace('/(pre-auth)/welcome');
+    });
   };
 
   return (
@@ -91,7 +105,7 @@ export default function OnboardingScreen(): ReactElement {
       </ScrollView>
 
       <View style={styles.footer}>
-        <InlineError message={error} />
+        <InlineError message={error ?? signOutError} />
         {isLast ? (
           <Text variant="caption" color={colors.textSecondary} center>
             {HEALTH_DISCLAIMER}
@@ -104,6 +118,7 @@ export default function OnboardingScreen(): ReactElement {
             void onContinue();
           }}
         />
+        <Button variant="text" label="Sair da conta" disabled={saving} onPress={onSignOut} />
       </View>
     </Screen>
   );

@@ -119,11 +119,10 @@ export function PerceivedEffortPicker({ activityId, unsavedRef, synced = false }
 
 const styles = StyleSheet.create({
   block: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   options: {
-    gap: spacing.sm,
-    marginVertical: spacing.xs,
+    gap: spacing.xs,
   },
   result: {
     flexDirection: 'row',

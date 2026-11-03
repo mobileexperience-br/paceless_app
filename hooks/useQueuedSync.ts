@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { forgetPendingEfforts } from '@/lib/perceivedEffort';
 import {
   activityStoredOnServer,
   flushPendingActivities,
@@ -37,7 +36,6 @@ export function useQueuedSync(
     let active = true;
     const report = (outcome: QueuedOutcome | null): void => {
       if (!active || outcome === null) return;
-      if (outcome !== 'dropped') void forgetPendingEfforts([queuedId]);
       outcomeRef.current(outcome);
     };
     const check = (): void => {

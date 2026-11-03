@@ -80,6 +80,11 @@ export function WorkoutControls({
     <View>
       <View style={styles.row}>
         <View style={styles.lockSlot}>
+          {locked ? (
+            <Text variant="caption" center numberOfLines={2} color={palettes.dark.textSecondary} style={styles.hint}>
+              Segure para desbloquear
+            </Text>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
@@ -143,11 +148,6 @@ export function WorkoutControls({
           />
         </Pressable>
       </View>
-      {locked ? (
-        <Text variant="caption" center color={palettes.dark.textSecondary} style={styles.hint}>
-          Segure para desbloquear
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -177,9 +177,10 @@ const makeStyles = createStyles((colors) =>
       alignItems: "center",
     },
     hint: {
-      marginTop: spacing.sm,
+      position: "absolute",
+      top: workout.secondaryControlSize + spacing.xs,
+      left: 0,
       width: workout.primaryControlSize,
-      alignSelf: "center",
     },
     primary: {
       width: workout.primaryControlSize,

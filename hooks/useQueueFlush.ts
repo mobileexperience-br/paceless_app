@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { currentUserId, flushPendingActivities, notifyActivitiesChanged, subscribeActivityChanges, type FlushResult } from '@/lib/activityQueue';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readQueue } from '@/lib/activityQueueStorage';
-import { PENDING_SAMPLES_KEY } from '@/lib/activitySamples';
-import { PENDING_EFFORTS_KEY, flushPendingEfforts } from '@/lib/perceivedEffort';
+import { hasPendingSamplesFor } from '@/lib/activitySamples';
+import { flushPendingEfforts, hasPendingEffortsFor } from '@/lib/perceivedEffort';
 
 const QUEUE_FLUSH_INTERVAL_MS = 15000;
 
@@ -19,22 +18,18 @@ async function flushEverything(): Promise<void> {
   if (touchedRecords(activities) || efforts) notifyActivitiesChanged();
 }
 
-async function hasStoredSideItems(): Promise<boolean> {
-  try {
-    const efforts = await AsyncStorage.getItem(PENDING_EFFORTS_KEY);
-    const samples = await AsyncStorage.getItem(PENDING_SAMPLES_KEY);
-    return efforts !== null || samples !== null;
-  } catch {
-    return false;
-  }
+async function hasStoredSideItems(userId: string): Promise<boolean> {
+  if (await hasPendingEffortsFor(userId)) return true;
+  return hasPendingSamplesFor(userId);
 }
 
 async function queueHasItems(): Promise<boolean> {
-  if (await hasStoredSideItems()) return true;
+  const userId = await currentUserId();
+  if (userId === null) return false;
+  if (await hasStoredSideItems(userId)) return true;
   const queue = await readQueue();
   if (queue === null || queue.length === 0) return false;
-  const userId = await currentUserId();
-  return userId !== null && queue.some((draft) => draft.user_id === userId);
+  return queue.some((draft) => draft.user_id === userId);
 }
 
 export function useQueueFlush(enabled: boolean): void {

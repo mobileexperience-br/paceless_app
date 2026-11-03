@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { timingSafeEqual } from '../_shared/timingSafeEqual.ts';
 
 const ENTITLEMENT = 'premium';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -124,11 +125,16 @@ async function handle(request: Request): Promise<Response> {
   if (!url || !serviceRoleKey || !expected) {
     return respond(500, { error: 'Function is not configured' });
   }
-  if (request.headers.get('Authorization') !== expected) {
+  if (!timingSafeEqual(request.headers.get('Authorization') ?? '', expected)) {
     return respond(401, { error: 'Unauthorized' });
   }
 
-  const payload = (await request.json()) as WebhookPayload;
+  let payload: WebhookPayload;
+  try {
+    payload = (await request.json()) as WebhookPayload;
+  } catch {
+    return respond(400, { error: 'Invalid JSON' });
+  }
   if (!payload.event) {
     return respond(400, { error: 'Invalid payload' });
   }

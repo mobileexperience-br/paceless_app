@@ -21,6 +21,7 @@ export interface WorkoutHeartRate {
   status: WorkoutStrapStatus;
   bpm: number | null;
   zone: HeartRateZone | null;
+  peek: () => HeartRateSummary | null;
   finish: () => HeartRateSummary | null;
   discard: () => void;
 }
@@ -149,6 +150,8 @@ export function useWorkoutHeartRate({
     };
   }, [sessionKey, startedAtRef]);
 
+  const peek = useCallback((): HeartRateSummary | null => summarize(samplesRef.current, maxHeartRate), [maxHeartRate]);
+
   const finish = useCallback((): HeartRateSummary | null => {
     closedRef.current = true;
     stopRef.current?.();
@@ -169,5 +172,5 @@ export function useWorkoutHeartRate({
 
   const zone = bpm !== null && maxHeartRate !== null ? zoneFor(bpm, maxHeartRate) : null;
 
-  return { status, bpm, zone, finish, discard };
+  return { status, bpm, zone, peek, finish, discard };
 }

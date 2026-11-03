@@ -33,23 +33,31 @@ function isDraft(value: unknown): value is ActivityDraft {
   );
 }
 
-export async function readQueue(): Promise<ActivityDraft[] | null> {
+async function readStoredItems(): Promise<unknown[] | null> {
   try {
     const stored = await AsyncStorage.getItem(PENDING_ACTIVITIES_KEY);
     if (stored === null) return [];
     const parsed: unknown = JSON.parse(stored);
     if (!Array.isArray(parsed)) return [];
     const items: unknown[] = parsed;
-    return items.filter(isDraft).map(withPlanLink);
+    return items;
   } catch {
     return null;
   }
 }
 
+export async function readQueue(): Promise<ActivityDraft[] | null> {
+  const items = await readStoredItems();
+  return items === null ? null : items.filter(isDraft).map(withPlanLink);
+}
+
 export async function writeQueue(queue: readonly ActivityDraft[]): Promise<boolean> {
   try {
-    if (queue.length === 0) await AsyncStorage.removeItem(PENDING_ACTIVITIES_KEY);
-    else await AsyncStorage.setItem(PENDING_ACTIVITIES_KEY, JSON.stringify(queue));
+    const stored = (await readStoredItems()) ?? [];
+    const unknownItems = stored.filter((item) => !isDraft(item));
+    const next: unknown[] = [...queue, ...unknownItems];
+    if (next.length === 0) await AsyncStorage.removeItem(PENDING_ACTIVITIES_KEY);
+    else await AsyncStorage.setItem(PENDING_ACTIVITIES_KEY, JSON.stringify(next));
     return true;
   } catch {
     return false;

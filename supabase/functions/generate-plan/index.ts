@@ -2,10 +2,9 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { buildPlan } from '../_shared/plan/generate.ts';
 import { GENERATOR_VERSION } from '../_shared/plan/hash.ts';
 import { dayMs, isValidDate, parseDate, todayInSaoPaulo } from '../_shared/plan/schedule.ts';
-import { forceCooldownActive } from '../_shared/plan/cooldown.ts';
 import { fieldsOf, parseActivePlan, parseProfile, type ActivePlan, type ProfileSettings } from '../_shared/plan/rows.ts';
 import { eligibleLevels, type EligibleLevel, type GeneratedPlan, type Tier } from '../_shared/plan/types.ts';
-import { INVALID_BODY, readBody } from '../_shared/plan/body.ts';
+import { INVALID_BODY, isValidBody, readBody } from '../_shared/plan/body.ts';
 import { isTierOnlyDowngrade } from '../_shared/plan/downgrade.ts';
 
 const corsHeaders: Record<string, string> = {
@@ -123,7 +122,7 @@ async function handle(request: Request): Promise<Response> {
   }
 
   const body = await readBody(request);
-  if (body === INVALID_BODY) {
+  if (body === INVALID_BODY || !isValidBody(body)) {
     return respond(400, { error: 'invalid_body' });
   }
   const startDate = startDateFrom(body);
@@ -134,9 +133,6 @@ async function handle(request: Request): Promise<Response> {
 
   const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
   const userId = userData.user.id;
-  if (force && (await forceCooldownActive(admin, userId, Date.now()))) {
-    return respond(429, { error: 'rate_limited' });
-  }
   const profile = await loadProfile(admin, userId);
   if (!profile) {
     return respond(422, { error: 'profile_incomplete' });
@@ -170,6 +166,9 @@ async function handle(request: Request): Promise<Response> {
     p_force: force,
     p_plan: plan,
   });
+  if (rpcResult.error?.message.includes('rate_limited') === true) {
+    return respond(429, { error: 'rate_limited' });
+  }
   const userPlanId: unknown = unwrap(rpcResult);
   if (typeof userPlanId !== 'string') {
     throw new StorageFailure('replace_generated_plan returned no id');

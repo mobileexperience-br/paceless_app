@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { canStartSession, hasNextWeek, nextSession, planProgress, sessionState, weekDays } from './planProgress.ts';
+import { hasMissedRunSessions } from './todayView.ts';
 import type { ActivePlan, PlanSession, PlanWeek, UserPlanWorkoutStatus } from '@/types/training';
 
 const today = '2026-11-02';
@@ -91,9 +92,14 @@ describe('proxima sessao', () => {
     } as unknown as ActivePlan;
   };
 
-  it('corrida perdida da semana atual vira a proxima sessao', () => {
+  it('corrida perdida (agendada e vencida) nao vira a proxima sessao', () => {
     const plan = planWith([session('2026-11-01', 'scheduled', 'missed')]);
-    assert.equal(nextSession(plan, today)?.id, 'missed');
+    assert.equal(nextSession(plan, today), null);
+  });
+
+  it('semana atrasada: so restam sessoes vencidas', () => {
+    const plan = planWith([session('2026-11-01', 'scheduled', 'missed')]);
+    assert.equal(hasMissedRunSessions(plan, today), true);
   });
 
   it('corrida interrompida da semana atual vira a proxima sessao', () => {

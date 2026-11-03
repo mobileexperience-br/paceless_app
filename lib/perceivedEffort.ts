@@ -107,6 +107,11 @@ export async function storePendingEffort(activityId: string, userId: string, eff
   });
 }
 
+export async function hasPendingEffortsFor(userId: string): Promise<boolean> {
+  const efforts = await readPendingEfforts();
+  return efforts !== null && Object.values(efforts).some((entry) => entry.userId === userId);
+}
+
 export async function forgetPendingEfforts(activityIds: readonly string[]): Promise<void> {
   await withEffortLock(async () => {
     const pending = await readPendingEfforts();

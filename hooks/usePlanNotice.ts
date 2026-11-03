@@ -1,0 +1,30 @@
+import { useEffect, useState } from 'react';
+import { fetchPlanWorkoutCompleted } from '@/lib/planCompletion';
+import type { SummaryStatus, WorkoutSummary } from '@/lib/workoutSummary';
+
+const QUEUED_NOTICE = 'Será marcado no plano quando a conexão voltar';
+const COMPLETED_NOTICE = 'Treino do plano concluído';
+const NOT_COMPLETED_NOTICE = 'Atividade salva. O treino do plano não foi marcado como concluído.';
+
+export function usePlanNotice(summary: WorkoutSummary | null, status: SummaryStatus): string | null {
+  const workoutId = summary?.draft.user_plan_workout_id ?? null;
+  const activityId = summary?.draft.id ?? null;
+  const [completed, setCompleted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (workoutId !== null && activityId !== null && status === 'saved') {
+      void fetchPlanWorkoutCompleted(workoutId, activityId).then((value) => {
+        if (active) setCompleted(value);
+      });
+    }
+    return (): void => {
+      active = false;
+    };
+  }, [activityId, status, workoutId]);
+
+  if (workoutId === null || status === 'failed' || status === 'saved_unlinked') return null;
+  if (status === 'queued') return QUEUED_NOTICE;
+  if (completed === null) return null;
+  return completed ? COMPLETED_NOTICE : NOT_COMPLETED_NOTICE;
+}

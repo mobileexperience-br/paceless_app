@@ -1,24 +1,14 @@
 import { useCallback, useState } from 'react';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
+import { validateName } from '@/hooks/validateAuth';
 import { supabase } from '@/lib/supabase';
-
-const MIN_LENGTH = 2;
-const MAX_LENGTH = 60;
 
 interface UseUpdateName {
   saving: boolean;
   error: string | null;
   save: (value: string) => Promise<boolean>;
   clearError: () => void;
-}
-
-export function validateName(value: string): string | null {
-  const length = value.trim().length;
-  if (length < MIN_LENGTH || length > MAX_LENGTH) {
-    return `O nome deve ter entre ${MIN_LENGTH.toString()} e ${MAX_LENGTH.toString()} caracteres.`;
-  }
-  return null;
 }
 
 export function useUpdateName(): UseUpdateName {

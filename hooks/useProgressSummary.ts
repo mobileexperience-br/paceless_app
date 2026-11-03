@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { subscribeActivityChanges } from '@/lib/activityQueue';
 import { localToday } from '@/lib/planDates';
@@ -15,12 +15,19 @@ export function useProgressSummary(): UseProgressSummary {
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
   const [error, setError] = useState<boolean>(false);
 
+  const requestRef = useRef<number>(0);
+
   const reload = useCallback(async (): Promise<void> => {
+    requestRef.current += 1;
+    const requestId = requestRef.current;
+    const isLatest = (): boolean => requestId === requestRef.current;
     try {
-      setSummary(await fetchProgressSummary(localToday()));
+      const next = await fetchProgressSummary(localToday());
+      if (!isLatest()) return;
+      setSummary(next);
       setError(false);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
   }, []);
 

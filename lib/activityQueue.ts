@@ -5,6 +5,7 @@ import { flushPendingSamples, forgetPendingSamples } from '@/lib/activitySamples
 import { flushPendingEfforts, forgetPendingEfforts, storePendingEffort, updateEffort } from '@/lib/perceivedEffort';
 import { decimateRoute, readQueue, writeQueue } from '@/lib/activityQueueStorage';
 import { addDroppedNotice, forgetRejections, recordRejections } from '@/lib/activityRejections';
+import { exportToHealthHub } from '@/lib/healthExport';
 import { supabase } from '@/lib/supabase';
 
 export { PENDING_ACTIVITIES_KEY, readQueue } from '@/lib/activityQueueStorage';
@@ -153,6 +154,7 @@ export async function flushPendingActivities(): Promise<FlushResult> {
       const outcome = await insertActivity(draft);
       if (outcome === 'sent' || outcome === 'sent_unlinked') {
         sentIds.add(draft.id);
+        void exportToHealthHub(draft);
         if (outcome === 'sent_unlinked') unlinkedIds.push(draft.id);
         if (draft.perceived_effort !== null) {
           const effortSaved = await updateEffort(draft.id, draft.perceived_effort);

@@ -15,9 +15,29 @@ interface NextSessionCardProps {
   isToday: boolean;
   locked: boolean;
   advance: boolean;
+  delayed: boolean;
 }
 
-export function NextSessionCard({ session, isToday, locked, advance }: NextSessionCardProps): ReactElement {
+interface EmptyCopy {
+  title: string;
+  detail: string;
+  paywall: boolean;
+}
+
+function emptyCopyOf(delayed: boolean, advance: boolean, locked: boolean): EmptyCopy {
+  if (delayed) {
+    return { title: 'Semana atrasada', detail: 'Repita a semana ou avance para a próxima.', paywall: false };
+  }
+  if (advance) {
+    return { title: 'Semana concluída, avance', detail: 'Avance para a próxima semana do plano.', paywall: false };
+  }
+  if (locked) {
+    return { title: 'Continue no Premium', detail: 'Assine para liberar as próximas semanas do plano.', paywall: true };
+  }
+  return { title: 'Plano concluído', detail: 'Gere um novo plano nas configurações.', paywall: false };
+}
+
+export function NextSessionCard({ session, isToday, locked, advance, delayed }: NextSessionCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -25,10 +45,11 @@ export function NextSessionCard({ session, isToday, locked, advance }: NextSessi
   const dateText = session !== null && session.date >= localToday() ? formatLongDate(session.date) : null;
 
   if (!session) {
+    const copy = emptyCopyOf(delayed, advance, locked);
     return (
       <Pressable
-        accessibilityRole={locked ? 'button' : undefined}
-        disabled={!locked}
+        accessibilityRole={copy.paywall ? 'button' : undefined}
+        disabled={!copy.paywall}
         onPress={() => {
           router.push('/plan-paywall');
         }}
@@ -40,15 +61,9 @@ export function NextSessionCard({ session, isToday, locked, advance }: NextSessi
               <CalendarCheck size={sizes.iconLg} color={colors.onPrimary} strokeWidth={sizes.iconStroke} />
             </IconBadge>
             <View style={styles.texts}>
-              <Text variant="bodyStrong">
-                {advance ? 'Semana concluída, avance' : locked ? 'Continue no Premium' : 'Plano concluído'}
-              </Text>
+              <Text variant="bodyStrong">{copy.title}</Text>
               <Text variant="caption" color={colors.textSecondary}>
-                {advance
-                  ? 'Avance para a próxima semana do plano.'
-                  : locked
-                    ? 'Assine para liberar as próximas semanas do plano.'
-                    : 'Gere um novo plano nas configurações.'}
+                {copy.detail}
               </Text>
             </View>
           </View>

@@ -72,7 +72,7 @@ export default function PlanSettingsScreen(): ReactElement {
     .filter((combo) => combo.group === draft.daysPerWeek)
     .map(({ id, label }) => ({ id, label }));
   const needsDays = dirty && draft.daysPerWeek !== null && draft.trainingDays === null;
-  const needsLevel = dirty && draft.level !== null && !isEligibleLevel(draft.level);
+  const needsLevel = draft.level !== null && !isEligibleLevel(draft.level);
 
   const onSave = async (): Promise<void> => {
     if (dirty && !missingPlan && !(await confirm(restartConfirmOptions(restartsPlan, nextStart)))) return;
@@ -152,7 +152,7 @@ export default function PlanSettingsScreen(): ReactElement {
               ) : null}
               {needsLevel ? (
                 <Text variant="caption" color={colors.textSecondary}>
-                  Escolha um nível disponível para salvar.
+                  Por enquanto, o plano é gerado só para o nível Iniciante. Escolha Iniciante para continuar.
                 </Text>
               ) : null}
               <Button

@@ -30,9 +30,30 @@ export function PlanError({ message, onRetry }: PlanErrorProps): ReactElement {
   );
 }
 
-export function NoPlanState(): ReactElement {
+interface NoPlanStateProps {
+  levelUnavailable?: boolean;
+}
+
+export function NoPlanState({ levelUnavailable = false }: NoPlanStateProps): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
+  if (levelUnavailable) {
+    return (
+      <EmptyState
+        icon={<CalendarPlus size={sizes.iconHero} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />}
+        title="Você ainda não tem um plano ativo"
+        description="Seu plano ainda não está disponível para o seu nível. Você pode mudar o nível nas Configurações do plano."
+        action={
+          <Button
+            label="Configurações do plano"
+            onPress={() => {
+              router.push('/plan/settings');
+            }}
+          />
+        }
+      />
+    );
+  }
   return (
     <EmptyState
       icon={<CalendarPlus size={sizes.iconHero} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />}

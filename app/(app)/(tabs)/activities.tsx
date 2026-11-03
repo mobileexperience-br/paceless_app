@@ -39,7 +39,7 @@ export default function ActivitiesScreen(): ReactElement {
     [activities, filter],
   );
   const stats = useMemo<Stat[]>(() => {
-    const week = summarizeWeek(activities, new Date());
+    const week = summarizeWeek(visible, new Date());
     return [
       { value: String(week.workouts), label: 'Treinos' },
       {
@@ -48,12 +48,12 @@ export default function ActivitiesScreen(): ReactElement {
       },
       { value: formatDuration(week.durationSeconds), label: 'Tempo' },
     ];
-  }, [activities, distanceUnit]);
+  }, [visible, distanceUnit]);
 
   const header = (
     <HistoryHeader
       weekStats={error === null ? stats : null}
-      total={error === null ? (summary?.total ?? null) : null}
+      total={error === null && filter === activityFilters[0] ? (summary?.total ?? null) : null}
       showError={error !== null && activities.length > 0}
     />
   );

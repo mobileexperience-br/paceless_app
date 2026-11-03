@@ -49,13 +49,6 @@ export default function TabsLayout(): ReactElement {
         }}
       />
       <Tabs.Screen
-        name="nutrition"
-        options={{
-          title: 'Nutrição',
-          href: null,
-        }}
-      />
-      <Tabs.Screen
         name="profile"
         options={{
           title: 'Perfil',
