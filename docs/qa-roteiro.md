@@ -881,3 +881,41 @@ Fora do código: 429 de cadastro (infra, SMTP próprio pendente); login Apple "p
 Descartados nesta rodada: R6-REMINDER-TIME-LOST-WRITE (não reproduzido), B5-GP-PARALLEL-500 (1 de 18, sem log), B5-DURATION-WINDOW (coberto por B3-05), B5-PUSH-FK-409 e B3-18 (efeito de outros agentes), R6-SIGNUP-TEST-DOMAIN (infra: domínio .test é rejeitado pelo Supabase; usar contas criadas por SQL).
 
 Processo (B5-QA-DOC): qa1 e qa4 entram com `QaPaceless123`, qa2 e qa3 com `PacelessQA#2026`; usar uma conta por agente. qa+r6b@paceless.test ficou no banco e pode ser apagada.
+
+## Rodada 5 — Frente B (backend, remoto, 03/11)
+
+Conta usada: qa5 (restaurada: sem assinatura ativa, plano gratuito/pleno de teste). Todas as chamadas de função em transação com rollback, exceto `generate-plan`.
+
+Confirmados corrigidos no remoto: B-01 (`*_plan_week(null)` lança `invalid_today`), B-04, B-19 (upgrade na semana 2 mantém `current_week=2`), B-20 (409 `downgrade_requires_confirmation`), B-21, B-22, B-25 (400 `invalid_body`), B-27 (índice único `in_progress`), B-29 (RLS recusa vínculo com sessão futura), B-23 (índice criado), B4-02 (`startDate` inválido dá 400; o corpo usa `startDate`, não `start_date`), B4-04.
+
+Novos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| R5-TRANSITION-FUTURE-DATE | minor | `transition_plan_session(..., 'in_progress')` aceita sessão agendada para dia futuro da semana atual, mas a política de INSERT em `activities` exige `scheduled_date <= hoje`; a corrida guiada dessa sessão nunca é vinculada nem conclui | qa5: sessão de 07/11 em 03/11 vira `in_progress`; insert com `user_plan_workout_id` dela falha 42501 |
+| R5-SUMMARY-COUNTS-IMPORTED | minor (decisão) | `get_progress_summary` soma atividades importadas (`health_connect`) em sessões, distância e tempo | insert source=health_connect 7000 m: `week.sessions=2` |
+| R5-CHECKS-GAPS | minor | `avg_pace_seconds_per_km` sem teto (999999 aceito), `avg_heart_rate > max_heart_rate` aceito, `profiles.training_days` aceita repetidos e tamanho livre | inserts em rollback aceitos |
+| R5-USER-PLANS-DELETE-GRANT | minor | `authenticated` tem DELETE em `user_plans`: o usuário apaga o plano ativo direto pela API (cascata nas sessões) sem passar por regra de negócio | grant em `information_schema.role_table_grants` |
+| R5-DELETE-ACCOUNT-RC-SKIP | minor | `delete-account` sem `REVENUECAT_SECRET_KEY` apaga a conta e ignora o RevenueCat (retorna sucesso); assinatura ativa fica órfã | `index.ts` `deleteRevenueCatSubscriber` |
+
+Ainda abertos (sem mudança): B-03/B3-13 (`push` e `revenuecat-webhook` respondem 500 "Function is not configured"; webhook com `verify_jwt=true` não aceita chamadas do RevenueCat), advisors (leaked password desligado, 6 RPCs SECURITY DEFINER executáveis por `authenticated`, intencional; `device_credentials` com RLS sem política), constraints `NOT VALID` em activities (B4-05). B-28 desatualizado: qa4 a qa6 existem.
+
+Não coberto: concorrência real, `delete-account` real (destrutivo), upload de avatar, push.
+
+## Rodada 5 — consolidação do orquestrador (A + B + C)
+
+Frente A não rodou: outro agente usava o aparelho ao mesmo tempo. Isso é problema de processo, não do app. Nenhum achado de aparelho foi aceito. A barra nova (K-01) aparece na tela; o play em cada aba segue sem verificação no aparelho.
+
+| id | severidade | status |
+|---|---|---|
+| R5-TRANSITION-FUTURE-DATE | minor | aberto (novo) |
+| R5-CHECKS-GAPS | minor | aberto (novo; o teto de pace é o mesmo de A-AVG-PACE-INVALID) |
+| R5-USER-PLANS-DELETE-GRANT | minor | aberto (novo; o app não usa delete em user_plans) |
+| R5-DELETE-ACCOUNT-RC-SKIP | minor | aberto (novo) |
+| C-FINISH-REJECT-STUCK | minor | aberto (novo) |
+| R5-SUMMARY-COUNTS-IMPORTED | minor | decisão de produto pendente (Pedro), não é bug |
+| B-03 (B-03-CONFIRM) | major | já registrado; segue aberto (secrets e verify_jwt do webhook) |
+| B-INFRA-ADVISORS | info | infra: ligar leaked password protection no Auth |
+| C-START-SILENT-GUARD | minor | descartado: especulativo, sem observação no aparelho |
+| R5-DEVICE-CONTENTION-LIVE | processo | descartado como bug do app; o workflow deve rodar um só agente por aparelho |
+| R5-OTA-UNCONFIRMED / R5-K01-TABBAR-OBSERVED | info | só observação; repetir na rodada 6 |
