@@ -13,3 +13,11 @@ export function restartConfirmOptions(restartsPlan: boolean, nextStart: string |
     destructive: restartsPlan,
   };
 }
+
+export const downgradeConfirmOptions: ConfirmOptions = {
+  title: 'Reduzir o plano?',
+  message: 'Algumas semanas do seu plano deixam de estar liberadas no plano gratuito.',
+  confirmLabel: 'Reduzir plano',
+  cancelLabel: 'Cancelar',
+  destructive: true,
+};

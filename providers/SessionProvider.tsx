@@ -11,8 +11,9 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { authRedirectUrl } from '@/lib/authRedirect';
 import { cancelReminders } from '@/lib/platform/reminders';
-import { clearLocalUserData } from '@/lib/pendingActivityData';
+import { clearSessionCaches } from '@/lib/pendingActivityData';
 import { unregisterPushToken } from '@/lib/pushTokens';
+import { translateError, type AuthErrorLike } from '@/lib/authErrors';
 
 export interface AuthResult {
   error: string | null;
@@ -30,54 +31,15 @@ export interface SessionValue {
   signUp: (name: string, email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<AuthResult>;
   resetPassword: (email: string) => Promise<AuthResult>;
+  recovering: boolean;
+  startRecovery: () => void;
+  finishRecovery: () => void;
+  updatePassword: (password: string) => Promise<AuthResult>;
 }
 
 const notConfigured: AuthResult = {
   error: 'Serviço de autenticação não configurado.',
 };
-
-interface AuthErrorLike {
-  message: string;
-  code?: string | undefined;
-}
-
-const errorCodeMessages: Record<string, string> = {
-  email_address_invalid: 'Informe um e-mail válido.',
-  over_email_send_rate_limit:
-    'Enviamos muitos e-mails para este endereço. Aguarde alguns minutos e tente novamente.',
-  over_request_rate_limit: 'Muitas tentativas. Aguarde um instante e tente novamente.',
-  user_already_exists: 'Este e-mail já está cadastrado.',
-};
-
-function translateError(message: string, code?: string): string {
-  const byCode = code === undefined ? undefined : errorCodeMessages[code];
-  if (byCode !== undefined) {
-    return byCode;
-  }
-  const text = message.toLowerCase();
-  if (text.includes('invalid login credentials')) {
-    return 'E-mail ou senha incorretos.';
-  }
-  if (text.includes('email not confirmed')) {
-    return 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.';
-  }
-  if (text.includes('already registered')) {
-    return 'Este e-mail já está cadastrado.';
-  }
-  if (text.includes('network') || text.includes('fetch')) {
-    return 'Sem conexão. Tente novamente.';
-  }
-  if (text.includes('rate limit') || text.includes('too many') || text.includes('security purposes')) {
-    return 'Muitas tentativas. Aguarde um instante e tente novamente.';
-  }
-  if (text.includes('password should be')) {
-    return 'A senha deve ter pelo menos 6 caracteres.';
-  }
-  if (text.includes('invalid email') || text.includes('unable to validate email')) {
-    return 'Informe um e-mail válido.';
-  }
-  return 'Não foi possível concluir. Tente novamente.';
-}
 
 function toResult(error: AuthErrorLike | null): AuthResult {
   return { error: error ? translateError(error.message, error.code) : null };
@@ -88,6 +50,7 @@ export const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }): ReactElement {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -100,9 +63,11 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
         setLoading(false);
       }
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next): void => {
+    const { data } = supabase.auth.onAuthStateChange((event, next): void => {
       setSession(next);
       setLoading(false);
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      if (event === 'SIGNED_OUT') setRecovering(false);
     });
     return (): void => {
       active = false;
@@ -147,7 +112,7 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
     await cancelReminders();
     const { error } = await supabase.auth.signOut();
     if (error) return toResult(error);
-    await clearLocalUserData();
+    await clearSessionCaches();
     return toResult(null);
   }, []);
 
@@ -159,6 +124,22 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
     return toResult(error);
   }, []);
 
+  const updatePassword = useCallback(async (password: string): Promise<AuthResult> => {
+    if (!supabase) {
+      return notConfigured;
+    }
+    const { error } = await supabase.auth.updateUser({ password });
+    return toResult(error);
+  }, []);
+
+  const startRecovery = useCallback((): void => {
+    setRecovering(true);
+  }, []);
+
+  const finishRecovery = useCallback((): void => {
+    setRecovering(false);
+  }, []);
+
   const value = useMemo<SessionValue>(
     () => ({
       session,
@@ -168,8 +149,12 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
       signUp,
       signOut,
       resetPassword,
+      recovering,
+      startRecovery,
+      finishRecovery,
+      updatePassword,
     }),
-    [session, loading, signIn, signUp, signOut, resetPassword],
+    [session, loading, signIn, signUp, signOut, resetPassword, recovering, startRecovery, finishRecovery, updatePassword],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

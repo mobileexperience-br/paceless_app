@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Button, Screen, Text } from '@/components';
 import { supabase } from '@/lib/supabase';
 import { parseAuthParams } from '@/lib/authRedirect';
+import { useSession } from '@/hooks/useSession';
 import { useTheme } from '@/hooks/useTheme';
 import { layout, spacing } from '@/theme';
 
@@ -33,16 +34,21 @@ async function completeAuth(url: string): Promise<boolean> {
 export default function AuthCallbackScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
+  const { startRecovery } = useSession();
   const url = Linking.useLinkingURL();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!url) return;
     void completeAuth(url).then((ok) => {
-      if (ok) router.replace('/(app)');
-      else setFailed(true);
+      if (!ok) {
+        setFailed(true);
+        return;
+      }
+      if (parseAuthParams(url).get('type') === 'recovery') startRecovery();
+      router.replace('/(app)');
     });
-  }, [url, router]);
+  }, [url, router, startRecovery]);
 
   return (
     <Screen>

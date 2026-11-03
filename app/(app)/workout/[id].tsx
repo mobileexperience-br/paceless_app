@@ -191,8 +191,8 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
 }
 
 export default function WorkoutScreen(): ReactElement | null {
-  const { resume, session } = useLocalSearchParams<{ resume?: string; session?: string }>();
-  const { ready, resumed } = useResumableWorkout(resume, session);
+  const { resume, session, decided } = useLocalSearchParams<{ resume?: string; session?: string; decided?: string }>();
+  const { ready, resumed } = useResumableWorkout(resume, session, decided === '1');
   const { user } = useSession();
 
   if (!ready || user === null) return null;

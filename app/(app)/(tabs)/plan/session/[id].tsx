@@ -150,6 +150,11 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
             Libera quando você avançar de semana.
           </Text>
         ) : null}
+        {!isCompleted && isRun && !startable && !upcoming ? (
+          <Text variant="caption" color={colors.textSecondary} center>
+            Esta sessão não está mais disponível.
+          </Text>
+        ) : null}
         {!isCompleted && !isRun ? (
           <Text variant="caption" color={colors.textSecondary} center>
             Musculação ainda não tem treino guiado. Em breve você poderá marcá-la como concluída.

@@ -7,7 +7,13 @@ import { localToday } from '@/lib/planDates';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
 
-export type GenerateCode = 'ok' | 'level_not_supported' | 'profile_incomplete' | 'rate_limited' | 'failed';
+export type GenerateCode =
+  | 'ok'
+  | 'level_not_supported'
+  | 'profile_incomplete'
+  | 'rate_limited'
+  | 'downgrade_requires_confirmation'
+  | 'failed';
 
 export interface PlanSummary {
   weeks: number;
@@ -30,6 +36,7 @@ const regenerationError = 'Não foi possível atualizar seu plano. Tente novamen
 const connectionError = 'Sem conexão. Verifique sua internet e tente novamente.';
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
 const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
+const downgradeConfirmError = 'Confirme a redução do plano para continuar.';
 
 const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };
 
@@ -37,6 +44,9 @@ function resultFor(code: string | null): GeneratePlanResult {
   if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported', summary: null };
   if (code === 'profile_incomplete') return { error: incompleteProfileError, code: 'profile_incomplete', summary: null };
   if (code === 'rate_limited') return { error: regenerationError, code: 'rate_limited', summary: null };
+  if (code === 'downgrade_requires_confirmation') {
+    return { error: downgradeConfirmError, code: 'downgrade_requires_confirmation', summary: null };
+  }
   return failedResult;
 }
 

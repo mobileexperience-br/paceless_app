@@ -964,3 +964,30 @@ Frente A parcial: a partir de ~11:14 outro agente (r6) usou o mesmo aparelho. Tu
 | R7-DEVICE-CONTENTION, R6-QA-LOGIN-QA1-QA2 | — | processo/contas, fora do app |
 
 Corrigidos e confirmados no aparelho: K-01 (play central), D-ONB-BACK-HEADER, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG.
+
+## Rodada 7 — correções implementadas (implementador, fix/device-qa)
+
+Implementado no worktree `paceless_qa`, branch `fix/device-qa`. Sem migração e sem mudança na Edge Function `generate-plan`. Sem mudança nativa (app.json, plugins e libs intactos).
+
+| id | severidade | status | onde |
+|----|-----------|--------|------|
+| R7-SETTINGS-INELIGIBLE-LEVEL | major | corrigido | `hooks/usePlanSettings.ts`, `lib/planSettingsSave.ts`, `plan/settings.tsx` (só níveis elegíveis; 422 faz rollback do perfil) |
+| R7-SETTINGS-DIRTY-AFTER-SAVE | major | corrigido | `plan/settings.tsx`: `leavingRef` libera a saída depois de salvar |
+| C6-SIGNOUT-DISCARDS-UNSYNCED-DATA | major | corrigido | `lib/pendingActivityData.ts` (tenta enviar a fila; conta pendentes), `profile/index.tsx`, `SessionProvider` (não apaga a fila) |
+| C6-RESET-PASSWORD-NO-SET-SCREEN | major | corrigido | `app/(pre-auth)/new-password.tsx`, `SessionProvider` (`recovering`, `updatePassword`), `app/(app)/_layout.tsx` (redireciona), `auth/callback.tsx` |
+| C6-SETTINGS-409-DOWNGRADE-GENERIC-ERROR | minor | corrigido | `hooks/useGeneratePlan.ts` (código `downgrade_requires_confirmation`), diálogo em `plan/settings.tsx` |
+| C6-AUTH-SUBMIT-NO-REENTRY-GUARD | minor | corrigido | `login.tsx`, `signup.tsx`, `forgot-password.tsx`, `new-password.tsx` (`submittingRef`) |
+| R7-GPS-ON-DURING-RESUME-DIALOG | minor | corrigido | `hooks/useResumableWorkout.ts` (pergunta antes de montar o treino), `hooks/useStartWorkout.ts` (`decided=1`) |
+| R7-LOGIN-STALE-VALIDATION | minor | corrigido | `login.tsx`, `signup.tsx`, `forgot-password.tsx` (erro some ao digitar; espaço reservado para a mensagem) |
+| C6-PLAN-SESSION-NO-FOOTER-FOR-PAST-OR-CANCELLED | minor | corrigido | `plan/session/[id].tsx` ("Esta sessão não está mais disponível.") |
+| C6-REMINDER-SYNC-RERUN-ON-EVERY-PROFILE-REFRESH | minor | corrigido | `hooks/useReminderSync.ts` (dependência `training_days` como chave textual) |
+| R7-ACTIVITY-ROW-INCONSISTENT-DISTANCE | minor | corrigido | `components/activities/ActivityRow.tsx` (regra única: distância formatada maior que zero, senão "—") |
+| R7-PLAN-READY-LAYOUT | minor | corrigido | `onboarding/plan-ready.tsx` (botão Continuar ancorado no rodapé) |
+
+Extrações para respeitar o limite de 200 linhas: `lib/authErrors.ts` (tradução de erros de auth, saiu de `SessionProvider`), `lib/planSettingsSave.ts` (gravação das configurações do plano).
+
+Play central: o código já chama `startWorkout()` (mesmo fluxo do Início). Verificado no aparelho nesta rodada: toque no play abre "Corrida · Treino livre" com o cronômetro correndo. Descartado logo após o teste. Nutrição já estava fora da barra (`href: null`), registrado em DP-73.
+
+Infra, fora do código: cadastro por e-mail não foi tentado nesta rodada (limite de envio do Supabase, SMTP próprio pendente). Login Apple segue com "provider not enabled" (DP-85).
+
+Testes: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` limpo, `npm test` 78/78.

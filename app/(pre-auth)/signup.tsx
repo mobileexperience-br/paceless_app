@@ -18,7 +18,7 @@ import { useSession } from '@/hooks/useSession';
 import { appVersion, track } from '@/lib/analytics';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
 import { validateSignUp } from '@/hooks/validateAuth';
-import { createStyles, layout, sizes, spacing } from '@/theme';
+import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 export default function SignUpScreen(): ReactElement {
@@ -34,17 +34,21 @@ export default function SignUpScreen(): ReactElement {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const social = useSocialSignIn();
 
   const submit = async (): Promise<void> => {
+    if (submittingRef.current) return;
     const invalid = validateSignUp(name, email, password);
     if (invalid) {
       setError(invalid);
       return;
     }
+    submittingRef.current = true;
     setError(null);
     setSubmitting(true);
     const result = await signUp(name.trim(), email.trim(), password);
+    submittingRef.current = false;
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
@@ -98,7 +102,7 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="next"
             submitBehavior="submit"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value: string) => { setEmail(value); setError(null); }}
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
           <Input
@@ -111,12 +115,14 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="go"
             secure
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value: string) => { setPassword(value); setError(null); }}
             onSubmitEditing={() => { void submit(); }}
           />
         </View>
 
-        <InlineError message={error} />
+        <View style={styles.errorSlot}>
+          <InlineError message={error} />
+        </View>
 
         <Button
           label={submitting ? 'Criando conta...' : 'Criar conta'}
@@ -176,6 +182,7 @@ const makeStyles = createStyles((colors) =>
     form: {
       gap: spacing.md,
     },
+    errorSlot: { minHeight: typography.caption.lineHeight },
     divider: {
       flexDirection: 'row',
       alignItems: 'center',
