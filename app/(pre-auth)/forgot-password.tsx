@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MailCheck } from 'lucide-react-native';
@@ -6,7 +6,7 @@ import { Button, IconBadge, Input, Screen, ScreenHeader, Text } from '@/componen
 import { InlineError } from '@/components/InlineError';
 import { useSession } from '@/hooks/useSession';
 import { validateEmail } from '@/hooks/validateAuth';
-import { layout, spacing } from '@/theme';
+import { layout, spacing, typography } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 export default function ForgotPasswordScreen(): ReactElement {
@@ -18,16 +18,20 @@ export default function ForgotPasswordScreen(): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   const submit = async (): Promise<void> => {
+    if (submittingRef.current) return;
     const invalid = validateEmail(email);
     if (invalid) {
       setError(invalid);
       return;
     }
+    submittingRef.current = true;
     setError(null);
     setSubmitting(true);
     const result = await resetPassword(email.trim());
+    submittingRef.current = false;
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
@@ -79,10 +83,15 @@ export default function ForgotPasswordScreen(): ReactElement {
               returnKeyType="send"
               error={error !== null}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(value: string) => {
+                setEmail(value);
+                setError(null);
+              }}
               onSubmitEditing={() => { void submit(); }}
             />
-            <InlineError message={error} />
+            <View style={styles.errorSlot}>
+              <InlineError message={error} />
+            </View>
             <Button
               label={submitting ? 'Enviando...' : 'Enviar link'}
               disabled={submitting}
@@ -103,5 +112,8 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: spacing.md,
+  },
+  errorSlot: {
+    minHeight: typography.caption.lineHeight,
   },
 });

@@ -34,7 +34,7 @@ function weekLabel(status: PlanWeekStatus): string {
 }
 
 function planLines(status: PlanWeekStatus): string {
-  const count = `${String(status.completed)} de ${String(status.eligible)} treinos concluídos`;
+  const count = `${String(status.completed)} de ${String(status.eligible)} corridas concluídas`;
   if (status.adherence === null) return count;
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }

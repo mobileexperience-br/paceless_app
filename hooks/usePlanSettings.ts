@@ -1,17 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { useGeneratePlan } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
-import { draftFromProfile, draftsDiffer, emptyPlanDraft, isPlanDraftComplete, type PlanDraft } from '@/lib/planDraft';
+import { draftFromProfile, draftsDiffer, emptyPlanDraft, isPlanDraftComplete, isPlanDraftEligible, type PlanDraft } from '@/lib/planDraft';
 import { localToday } from '@/lib/planDates';
 import { firstSessionDate } from '@/lib/planCalendar';
 import { planStartsOn } from '@/lib/planProgress';
+import { settingsFromDraft, settingsFromProfile, writePlanSettings } from '@/lib/planSettingsSave';
 import { comboGroup, trainingDaysFor, type TrainingDayComboId } from '@/lib/trainingDayCombos';
 import { offerReminderPermission, syncReminders } from '@/lib/notificationSettings';
 import { registerPushToken } from '@/lib/pushTokens';
 import { supabase } from '@/lib/supabase';
-import { withTimeout } from '@/lib/timeout';
 import type { ProfileRow } from '@/types/database';
 import type { OnboardingAnswers } from '@/types/onboarding';
 
@@ -33,9 +33,10 @@ export interface UsePlanSettings {
   setTrainingDays: (value: TrainingDayComboId) => void;
   setStrength: (value: OnboardingAnswers['strength']) => void;
   save: () => Promise<SaveOutcome>;
+  confirmDowngrade: () => Promise<SaveOutcome>;
 }
 
-export type SaveOutcome = 'saved' | 'regeneration_failed' | 'failed';
+export type SaveOutcome = 'saved' | 'regeneration_failed' | 'downgrade_pending' | 'failed';
 
 const saveError = 'Não foi possível salvar as configurações. Tente novamente.';
 
@@ -51,6 +52,7 @@ export function usePlanSettings(): UsePlanSettings {
   const [saving, setSaving] = useState(false);
   const [needsRegeneration, setNeedsRegeneration] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const previousProfile = useRef<ProfileRow | null>(null);
   const missingPlan = !planLoading && plan === null;
   const today = localToday();
   const restartsPlan = plan !== null && planStartsOn(plan, today) === null;
@@ -64,7 +66,7 @@ export function usePlanSettings(): UsePlanSettings {
   }
 
   const dirty = draft !== null && draftsDiffer(draft, initial);
-  const complete = draft !== null && isPlanDraftComplete(draft);
+  const complete = draft !== null && isPlanDraftComplete(draft) && isPlanDraftEligible(draft);
 
   const patch = useCallback((changes: Partial<PlanDraft>): void => {
     setError(null);
@@ -85,11 +87,32 @@ export function usePlanSettings(): UsePlanSettings {
     });
   }, []);
 
-  const regenerate = useCallback(async (): Promise<SaveOutcome> => {
+  const rollback = useCallback(async (): Promise<void> => {
+    const previous = previousProfile.current;
+    if (!userId || previous === null) return;
+    await writePlanSettings(userId, settingsFromProfile(previous));
+    const restored = draftFromProfile(previous);
+    setDraft(restored);
+    setInitial(restored);
+    await refresh();
+  }, [userId, refresh]);
+
+  const regenerate = useCallback(async (force: boolean): Promise<SaveOutcome> => {
     setSaving(true);
     setError(null);
-    const regeneration = await generate();
+    const regeneration = await generate(force);
     setSaving(false);
+    if (regeneration.code === 'downgrade_requires_confirmation') {
+      setNeedsRegeneration(true);
+      setError(regeneration.error);
+      return 'downgrade_pending';
+    }
+    if (regeneration.code === 'level_not_supported') {
+      await rollback();
+      setNeedsRegeneration(false);
+      setError(regeneration.error);
+      return 'failed';
+    }
     if (regeneration.error) {
       setNeedsRegeneration(true);
       setError(regeneration.error);
@@ -98,7 +121,7 @@ export function usePlanSettings(): UsePlanSettings {
     setNeedsRegeneration(false);
     await reload();
     return 'saved';
-  }, [generate, reload]);
+  }, [generate, reload, rollback]);
 
   const save = useCallback(async (): Promise<SaveOutcome> => {
     const days = draft?.trainingDays ?? null;
@@ -107,43 +130,28 @@ export function usePlanSettings(): UsePlanSettings {
       setError('Serviço não configurado.');
       return 'failed';
     }
-    if (!dirty) return regenerate();
+    if (!dirty) {
+      previousProfile.current = null;
+      return regenerate(false);
+    }
     setSaving(true);
     setError(null);
-    let saved = false;
-    try {
-      const result = await withTimeout(
-        supabase
-          .from('profiles')
-          .update({
-            goal: draft.goal,
-            level: draft.level,
-            days_per_week: draft.daysPerWeek,
-            training_days: [...trainingDaysFor(days)],
-            strength: draft.strength,
-          })
-          .eq('id', userId)
-          .select('id'),
-      );
-      const rows: unknown = result.data;
-      saved = !result.error && Array.isArray(rows) && rows.length > 0;
-    } catch {
-      saved = false;
-    }
-    if (!saved) {
+    previousProfile.current = profile;
+    if (!(await writePlanSettings(userId, settingsFromDraft(draft, days)))) {
       setSaving(false);
       setError(saveError);
       return 'failed';
     }
     setInitial(draft);
     await refresh();
-    if (userId) {
-      const permission = await offerReminderPermission(userId, trainingDaysFor(days));
-      if (permission === 'granted') void registerPushToken(userId);
-      await syncReminders(userId, trainingDaysFor(days));
-    }
-    return regenerate();
-  }, [draft, complete, dirty, userId, refresh, regenerate]);
+    const reminderDays = trainingDaysFor(days);
+    const permission = await offerReminderPermission(userId, reminderDays);
+    if (permission === 'granted') void registerPushToken(userId);
+    await syncReminders(userId, reminderDays);
+    return regenerate(false);
+  }, [draft, complete, dirty, userId, profile, refresh, regenerate]);
+
+  const confirmDowngrade = useCallback((): Promise<SaveOutcome> => regenerate(true), [regenerate]);
 
   return {
     loading: profileLoading || draft === null,
@@ -163,5 +171,6 @@ export function usePlanSettings(): UsePlanSettings {
     setTrainingDays,
     setStrength,
     save,
+    confirmDowngrade,
   };
 }

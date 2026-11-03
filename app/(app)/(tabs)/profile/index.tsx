@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { LogOut } from 'lucide-react-native';
 import { useManageSubscription } from '@/hooks/useManageSubscription';
+import { signOutMessage, unsyncedCountAfterFlush } from '@/lib/pendingActivityData';
 import { useProfile } from '@/hooks/useProfile';
 import { useDialog } from '@/hooks/useDialog';
 import { useSession } from '@/hooks/useSession';
@@ -48,15 +49,19 @@ export default function ProfileScreen(): ReactElement {
   };
 
   const confirmSignOut = (): void => {
-    void confirm({
-      title: 'Sair da conta?',
-      message: 'Você precisará entrar novamente para acessar seus dados.',
-      confirmLabel: 'Sair',
-      cancelLabel: 'Cancelar',
-      icon: <LogOut size={sizes.iconMd} color={colors.danger} strokeWidth={sizes.iconStroke} />,
-    }).then((confirmed) => {
-      if (confirmed) runSignOut();
-    });
+    void unsyncedCountAfterFlush()
+      .then((pending) =>
+        confirm({
+          title: 'Sair da conta?',
+          message: signOutMessage(pending),
+          confirmLabel: 'Sair',
+          cancelLabel: 'Cancelar',
+          icon: <LogOut size={sizes.iconMd} color={colors.danger} strokeWidth={sizes.iconStroke} />,
+        }),
+      )
+      .then((confirmed) => {
+        if (confirmed) runSignOut();
+      });
   };
 
   const openSubscription = (): void => {

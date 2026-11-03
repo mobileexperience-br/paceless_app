@@ -23,9 +23,9 @@ export interface UseStartWorkout {
 
 type PlanLookup = { ok: true; plan: ActivePlan | null } | { ok: false };
 
-type WorkoutRoute = { pathname: '/workout/[id]'; params: { id: string; session?: string; resume?: string } } | '/workout/atual';
+type WorkoutRoute = { pathname: '/workout/[id]'; params: { id: string; session?: string; resume?: string; decided?: string } } | '/workout/atual';
 
-const RESUME_ROUTE = { pathname: '/workout/[id]', params: { id: 'atual', resume: '1' } } as const;
+const RESUME_ROUTE = { pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } } as const;
 
 let startInFlight = false;
 

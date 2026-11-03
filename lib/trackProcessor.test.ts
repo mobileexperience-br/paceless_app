@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyFix, createTrack, trackSplits, type RawFix } from './trackProcessor.ts';
+import { applyFix, createTrack, isFreshFix, trackSplits, type RawFix } from './trackProcessor.ts';
 
 const METERS_PER_DEGREE = (6371000 * Math.PI) / 180;
 const ACCURACY_METERS = 5;
@@ -49,5 +49,32 @@ describe('trackSplits', () => {
     assert.equal(splits.length, 2);
     assert.deepEqual(splits[0], { index: 1, meters: SPLIT_METERS, seconds: 453 });
     assert.deepEqual(splits[1], { index: 2, meters: 500, seconds: 167 });
+  });
+});
+
+describe('fixes antigos antes do inicio', () => {
+  const ACTIVATED_MS = 1_000_000_000;
+
+  it('descarta fix de cerca de 500 s antes do inicio', () => {
+    const cached = fixAt(0, 0);
+    assert.equal(isFreshFix({ ...cached, timestamp: ACTIVATED_MS - 500_000 }, ACTIVATED_MS), false);
+  });
+
+  it('mantem fix recente, inclusive uma folga de alguns segundos antes', () => {
+    assert.equal(isFreshFix({ ...fixAt(0, 0), timestamp: ACTIVATED_MS - 5_000 }, ACTIVATED_MS), true);
+    assert.equal(isFreshFix({ ...fixAt(0, 0), timestamp: ACTIVATED_MS }, ACTIVATED_MS), true);
+  });
+
+  it('sem o fix antigo, o primeiro trecho nao gera salto de distancia', () => {
+    const stale = { ...fixAt(0, 0), timestamp: ACTIVATED_MS - 500_000 };
+    const fresh = [fixAt(0, 0), fixAt(1, 3), fixAt(2, 6)].map((fix) => ({
+      ...fix,
+      timestamp: fix.timestamp + ACTIVATED_MS,
+    }));
+    const kept = [stale, ...fresh].filter((fix) => isFreshFix(fix, ACTIVATED_MS));
+    const track = kept.reduce((state, fix) => applyFix(state, fix, true), createTrack(SPLIT_METERS));
+    assert.equal(track.route.length, 3);
+    assert.ok(track.distanceMeters < 10);
+    assert.ok(track.elapsedMs < 3000);
   });
 });

@@ -9,13 +9,14 @@ export function useReminderSync(): void {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const { profile, loading: profileLoading } = useProfile();
-  const trainingDays = profile?.training_days;
+  const trainingDaysKey = profile?.training_days.join(',') ?? '';
   const previousUserId = useRef<string | null>(userId);
 
   useEffect(() => {
     if (!userId || profileLoading) return;
-    void syncReminders(userId, trainingDays ?? []);
-  }, [userId, profileLoading, trainingDays]);
+    const trainingDays = trainingDaysKey === '' ? [] : trainingDaysKey.split(',').map(Number);
+    void syncReminders(userId, trainingDays);
+  }, [userId, profileLoading, trainingDaysKey]);
 
   useEffect(() => {
     const previous = previousUserId.current;

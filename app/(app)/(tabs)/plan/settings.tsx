@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/tabs';
@@ -8,26 +8,19 @@ import { OptionSection } from '@/components/plan/OptionSection';
 import { useDialog } from '@/hooks/useDialog';
 import { usePlanSettings } from '@/hooks/usePlanSettings';
 import { useTheme } from '@/hooks/useTheme';
-import { restartConfirmOptions } from '@/lib/planSettingsCopy';
+import { downgradeConfirmOptions, restartConfirmOptions } from '@/lib/planSettingsCopy';
+import { isEligibleLevel } from '@/lib/onboardingProgress';
 import { levelDescriptions, onboardingLabels } from '@/lib/onboardingSteps';
 import { trainingDayCombos } from '@/lib/trainingDayCombos';
 import { onboardingOptions } from '@/types/onboarding';
 import { layout, sizes, spacing } from '@/theme';
 
 const goalOptions = onboardingOptions.goal.map((id) => ({ id, label: onboardingLabels.goal[id] }));
-const levelOptions = onboardingOptions.level.map((id) => ({
-  id,
-  label: onboardingLabels.level[id],
-  description: levelDescriptions[id],
-}));
-const daysOptions = onboardingOptions.daysPerWeek.map((id) => ({
-  id,
-  label: onboardingLabels.daysPerWeek[id],
-}));
-const strengthOptions = onboardingOptions.strength.map((id) => ({
-  id,
-  label: onboardingLabels.strength[id],
-}));
+const levelOptions = onboardingOptions.level
+  .filter(isEligibleLevel)
+  .map((id) => ({ id, label: onboardingLabels.level[id], description: levelDescriptions[id] }));
+const daysOptions = onboardingOptions.daysPerWeek.map((id) => ({ id, label: onboardingLabels.daysPerWeek[id] }));
+const strengthOptions = onboardingOptions.strength.map((id) => ({ id, label: onboardingLabels.strength[id] }));
 
 export default function PlanSettingsScreen(): ReactElement {
   const { colors } = useTheme();
@@ -52,10 +45,16 @@ export default function PlanSettingsScreen(): ReactElement {
     setTrainingDays,
     setStrength,
     save,
+    confirmDowngrade,
   } = usePlanSettings();
   const [discarding, setDiscarding] = useState(false);
+  const leavingRef = useRef(false);
 
   usePreventRemove(dirty && !saving && !discarding, ({ repeat }) => {
+    if (leavingRef.current) {
+      repeat();
+      return;
+    }
     void confirm({
       title: 'Descartar alterações?',
       message: 'Você tem alterações não salvas nas configurações do plano.',
@@ -73,11 +72,14 @@ export default function PlanSettingsScreen(): ReactElement {
     .filter((combo) => combo.group === draft.daysPerWeek)
     .map(({ id, label }) => ({ id, label }));
   const needsDays = dirty && draft.daysPerWeek !== null && draft.trainingDays === null;
+  const needsLevel = dirty && draft.level !== null && !isEligibleLevel(draft.level);
 
   const onSave = async (): Promise<void> => {
     if (dirty && !missingPlan && !(await confirm(restartConfirmOptions(restartsPlan, nextStart)))) return;
-    const outcome = await save();
+    const first = await save();
+    const outcome = first === 'downgrade_pending' && (await confirm(downgradeConfirmOptions)) ? await confirmDowngrade() : first;
     if (outcome !== 'saved') return;
+    leavingRef.current = true;
     await alert({
       title: 'Configurações salvas',
       message: missingPlan ? 'Seu plano foi gerado.' : 'Seu plano foi atualizado.',
@@ -146,6 +148,11 @@ export default function PlanSettingsScreen(): ReactElement {
               {needsDays ? (
                 <Text variant="caption" color={colors.textSecondary}>
                   Escolha os dias de treino para salvar.
+                </Text>
+              ) : null}
+              {needsLevel ? (
+                <Text variant="caption" color={colors.textSecondary}>
+                  Escolha um nível disponível para salvar.
                 </Text>
               ) : null}
               <Button

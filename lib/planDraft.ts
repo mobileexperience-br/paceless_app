@@ -1,3 +1,4 @@
+import { isEligibleLevel } from '@/lib/onboardingProgress';
 import { comboGroup, comboIdForDays, type TrainingDayComboId } from '@/lib/trainingDayCombos';
 import type { ProfileRow } from '@/types/database';
 import type { OnboardingAnswers } from '@/types/onboarding';
@@ -51,4 +52,8 @@ export function isPlanDraftComplete(draft: PlanDraft): boolean {
     draft.strength !== null &&
     comboGroup(draft.trainingDays) === draft.daysPerWeek
   );
+}
+
+export function isPlanDraftEligible(draft: PlanDraft): boolean {
+  return draft.level !== null && isEligibleLevel(draft.level);
 }

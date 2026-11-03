@@ -10,13 +10,7 @@ import type {
 } from '@/types/training';
 
 const SECONDS_PER_MINUTE = 60;
-const startableStates: readonly PlanSessionState[] = [
-  'today',
-  'pending',
-  'missed',
-  'in_progress',
-  'interrupted',
-];
+const openStates: readonly PlanSessionState[] = ['today', 'pending', 'missed', 'in_progress', 'interrupted'];
 
 export interface WeekDay {
   date: string;
@@ -69,7 +63,7 @@ export function isRunSession(session: PlanSession): boolean {
 }
 
 export function nextSession(plan: ActivePlan, today: string): PlanSession | null {
-  return sortedSessions(plan).find((session) => isRunSession(session) && canStartSession(plan, session, today)) ?? null;
+  return sortedSessions(plan).find((session) => isRunSession(session) && isOpenSession(plan, session, today)) ?? null;
 }
 
 export function hasNextWeek(plan: ActivePlan): boolean {
@@ -89,8 +83,12 @@ export function isSessionCurrent(plan: ActivePlan, session: PlanSession): boolea
   return session.weekNumber === plan.currentWeek && session.attempt === plan.currentAttempt;
 }
 
+function isOpenSession(plan: ActivePlan, session: PlanSession, today: string): boolean {
+  return openStates.includes(stateOn(session, today)) && isSessionCurrent(plan, session);
+}
+
 export function canStartSession(plan: ActivePlan, session: PlanSession, today: string): boolean {
-  return startableStates.includes(stateOn(session, today)) && isSessionCurrent(plan, session);
+  return session.date <= today && isOpenSession(plan, session, today);
 }
 
 export function todaySessions(plan: ActivePlan, today: string): PlanSession[] {

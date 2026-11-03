@@ -8,6 +8,7 @@ import { activityLabels, type Activity } from '@/lib/activities';
 import { sourceLabel } from '@/lib/healthHubLabels';
 import { dayLabel, formatDuration } from '@/lib/activityStats';
 import { usePreferences } from '@/hooks/usePreferences';
+import type { DistanceUnit } from '@/types/preferences';
 import { distanceLabel, formatDistance } from '@/lib/units';
 import { sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -17,11 +18,18 @@ interface ActivityRowProps {
   now: Date;
 }
 
+const EMPTY_DISTANCE = '—';
+
 const activityIcons: Record<Activity['type'], LucideIcon> = {
   run: Footprints,
   walk: PersonStanding,
   strength: Dumbbell,
 };
+
+function distanceValueOf(distanceMeters: number, unit: DistanceUnit): string {
+  const text = formatDistance(distanceMeters, unit, 2);
+  return Number(text.replace(',', '.')) > 0 ? `${text} ${distanceLabel(unit)}` : EMPTY_DISTANCE;
+}
 
 export function ActivityRow({ activity, now }: ActivityRowProps): ReactElement {
   const { colors } = useTheme();
@@ -30,10 +38,7 @@ export function ActivityRow({ activity, now }: ActivityRowProps): ReactElement {
   const Icon = activityIcons[activity.type];
   const base = `${dayLabel(activity.startedAt, now)} • ${formatDuration(activity.durationSeconds)}`;
   const subtitle = activity.pending ? `${base} • Sincronizando` : base;
-  const distance =
-    hasDistance && activity.distanceMeters > 0
-      ? `${formatDistance(activity.distanceMeters, distanceUnit, 2)} ${distanceLabel(distanceUnit)}`
-      : undefined;
+  const distance = hasDistance ? distanceValueOf(activity.distanceMeters, distanceUnit) : undefined;
   const origin = sourceLabel(activity.source, activity.sourceName);
 
   return (

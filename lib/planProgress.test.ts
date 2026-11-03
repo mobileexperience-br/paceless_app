@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasNextWeek, nextSession, planProgress, sessionState, weekDays } from './planProgress.ts';
+import { canStartSession, hasNextWeek, nextSession, planProgress, sessionState, weekDays } from './planProgress.ts';
 import type { ActivePlan, PlanSession, PlanWeek, UserPlanWorkoutStatus } from '@/types/training';
 
 const today = '2026-11-02';
@@ -120,5 +120,33 @@ describe('proxima sessao', () => {
     const plan = planWith([session('2026-11-01', 'completed', 'done')]);
     assert.equal(nextSession(plan, today), null);
     assert.equal(hasNextWeek(plan), false);
+  });
+});
+
+describe('sessao futura', () => {
+  const planWith = (sessions: PlanSession[]): ActivePlan =>
+    ({
+      weeks: [{ weekNumber: 1, sessions } as unknown as PlanWeek],
+      currentWeek: 1,
+      currentAttempt: 1,
+      fullWeeks: 1,
+      tier: 'premium',
+    }) as unknown as ActivePlan;
+
+  it('nao pode ser iniciada antes do dia', () => {
+    const future = session('2026-11-04', 'scheduled', 'future');
+    assert.equal(canStartSession(planWith([future]), future, today), false);
+  });
+
+  it('pode ser iniciada no proprio dia e depois', () => {
+    const due = session(today, 'scheduled', 'due');
+    const late = session('2026-11-01', 'scheduled', 'late');
+    assert.equal(canStartSession(planWith([due]), due, today), true);
+    assert.equal(canStartSession(planWith([late]), late, today), true);
+  });
+
+  it('proxima sessao continua apontando para a sessao futura', () => {
+    const plan = planWith([session('2026-11-04', 'scheduled', 'future')]);
+    assert.equal(nextSession(plan, today)?.id, 'future');
   });
 });

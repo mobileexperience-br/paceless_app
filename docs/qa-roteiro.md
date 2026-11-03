@@ -964,3 +964,111 @@ Frente A parcial: a partir de ~11:14 outro agente (r6) usou o mesmo aparelho. Tu
 | R7-DEVICE-CONTENTION, R6-QA-LOGIN-QA1-QA2 | — | processo/contas, fora do app |
 
 Corrigidos e confirmados no aparelho: K-01 (play central), D-ONB-BACK-HEADER, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG.
+
+## Rodada 7 — correções implementadas (implementador, fix/device-qa)
+
+Implementado no worktree `paceless_qa`, branch `fix/device-qa`. Sem migração e sem mudança na Edge Function `generate-plan`. Sem mudança nativa (app.json, plugins e libs intactos).
+
+| id | severidade | status | onde |
+|----|-----------|--------|------|
+| R7-SETTINGS-INELIGIBLE-LEVEL | major | corrigido | `hooks/usePlanSettings.ts`, `lib/planSettingsSave.ts`, `plan/settings.tsx` (só níveis elegíveis; 422 faz rollback do perfil) |
+| R7-SETTINGS-DIRTY-AFTER-SAVE | major | corrigido | `plan/settings.tsx`: `leavingRef` libera a saída depois de salvar |
+| C6-SIGNOUT-DISCARDS-UNSYNCED-DATA | major | corrigido | `lib/pendingActivityData.ts` (tenta enviar a fila; conta pendentes), `profile/index.tsx`, `SessionProvider` (não apaga a fila) |
+| C6-RESET-PASSWORD-NO-SET-SCREEN | major | corrigido | `app/(pre-auth)/new-password.tsx`, `SessionProvider` (`recovering`, `updatePassword`), `app/(app)/_layout.tsx` (redireciona), `auth/callback.tsx` |
+| C6-SETTINGS-409-DOWNGRADE-GENERIC-ERROR | minor | corrigido | `hooks/useGeneratePlan.ts` (código `downgrade_requires_confirmation`), diálogo em `plan/settings.tsx` |
+| C6-AUTH-SUBMIT-NO-REENTRY-GUARD | minor | corrigido | `login.tsx`, `signup.tsx`, `forgot-password.tsx`, `new-password.tsx` (`submittingRef`) |
+| R7-GPS-ON-DURING-RESUME-DIALOG | minor | corrigido | `hooks/useResumableWorkout.ts` (pergunta antes de montar o treino), `hooks/useStartWorkout.ts` (`decided=1`) |
+| R7-LOGIN-STALE-VALIDATION | minor | corrigido | `login.tsx`, `signup.tsx`, `forgot-password.tsx` (erro some ao digitar; espaço reservado para a mensagem) |
+| C6-PLAN-SESSION-NO-FOOTER-FOR-PAST-OR-CANCELLED | minor | corrigido | `plan/session/[id].tsx` ("Esta sessão não está mais disponível.") |
+| C6-REMINDER-SYNC-RERUN-ON-EVERY-PROFILE-REFRESH | minor | corrigido | `hooks/useReminderSync.ts` (dependência `training_days` como chave textual) |
+| R7-ACTIVITY-ROW-INCONSISTENT-DISTANCE | minor | corrigido | `components/activities/ActivityRow.tsx` (regra única: distância formatada maior que zero, senão "—") |
+| R7-PLAN-READY-LAYOUT | minor | corrigido | `onboarding/plan-ready.tsx` (botão Continuar ancorado no rodapé) |
+
+Extrações para respeitar o limite de 200 linhas: `lib/authErrors.ts` (tradução de erros de auth, saiu de `SessionProvider`), `lib/planSettingsSave.ts` (gravação das configurações do plano).
+
+Play central: o código já chama `startWorkout()` (mesmo fluxo do Início). Verificado no aparelho nesta rodada: toque no play abre "Corrida · Treino livre" com o cronômetro correndo. Descartado logo após o teste. Nutrição já estava fora da barra (`href: null`), registrado em DP-73.
+
+Infra, fora do código: cadastro por e-mail não foi tentado nesta rodada (limite de envio do Supabase, SMTP próprio pendente). Login Apple segue com "provider not enabled" (DP-85).
+
+Testes: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` limpo, `npm test` 78/78.
+
+## Rodada 8 — consolidação do orquestrador (A + B + C, loop rodada 6)
+
+Frente A: outro agente usou o mesmo aparelho entre 11:17 e 11:40 (processo). Resultados desse intervalo foram desconsiderados.
+
+| id | severidade | status |
+|----|-----------|--------|
+| C-FUTURE-SESSION-STARTABLE-CLIENT | major | novo, aberto (`lib/planProgress.ts` aceita `pending` de data futura; servidor recusa) |
+| R7-GPS-STALE-FIRST-FIX | minor | novo, aberto (1º ponto da rota ~500 s antes do início, confirmado em `activities.route`) |
+| C-QUEUE-COLD-START-LEFTOVERS | minor | novo, aberto |
+| C-WEBHOOK-NO-EVENT-ORDERING | minor | novo, aberto |
+| R7-HOME-STRENGTH-SESSION-IGNORED | minor | novo, aberto (regra de força x contadores a definir em docs) |
+| R7-LOGIN-ERROR-PERSISTS-AFTER-GOOGLE-CANCEL | minor | novo, aberto |
+| C-FINISH-ERROR-LEAVES-TRACKER-STOPPED | minor | novo, aberto (defensivo) |
+| R5-TRANSITION-FUTURE-DATE | minor | reaberto: servidor não compara com a data de hoje |
+| D-FONT13, R2-NOTIF-DENIED-TOGGLE-ON, R6-HOME-RETRY-PARTIAL, R2-OFFLINE-COLD-START, R6-GPS-DRIFT-STATIONARY, R6-GPS-WARNING-OVERLAP, R6-WORKOUT-A11Y-TREE, B-03, B-INFRA-ADVISORS | — | reconfirmados abertos |
+| R7-OFFLINE-LATENCY | — | duplicado de R2-OFFLINE-COLD-START |
+| C-RESET-PASSWORD-NO-SCREEN | — | falso positivo: já corrigido em C6-RESET-PASSWORD-NO-SET-SCREEN (`new-password.tsx`, PASSWORD_RECOVERY) |
+| R7-SESSION-STATUS-AFTER-ACTIVITY-DELETE | — | decisão de produto (DP-33), descartado |
+| R7-ENV-DEVICE-SHARED-WITH-OTHER-AGENT, R7-QA-CREDENTIALS-DOC | — | processo/contas (B5-QA-DOC), fora do app |
+
+Corrigidos e confirmados no aparelho: K-01 (play central em Atividades e Perfil, toque triplo abre uma tela), R6-REPEAT-NO-CONFIRM, D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D-ATIV-OFFLINE-ZEROS.
+
+## Rodada 8 — correções implementadas (implementador, fix/device-qa)
+
+| id | severidade | status | onde |
+|----|-----------|--------|------|
+| C-FUTURE-SESSION-STARTABLE-CLIENT | major | corrigido | `lib/planProgress.ts` (`canStartSession` exige data até hoje; `nextSession` inalterado), `plan/session/[id].tsx` ("Libera em <data>"), testes em `lib/planProgress.test.ts` |
+| R5-TRANSITION-FUTURE-DATE | minor | corrigido | migration `20261103170000_transition_future_guard.sql`. A migration `20261103140000` tinha a checagem, mas a `20261103130000` (aplicada depois no remoto) sobrescreveu a função sem ela. Verificado no remoto. |
+| R7-GPS-STALE-FIRST-FIX | minor | corrigido | `lib/trackProcessor.ts` (`isFreshFix`), `hooks/useRunTracker.ts` (filtro antes de `applyFix`), testes em `lib/trackProcessor.test.ts` |
+| C-QUEUE-COLD-START-LEFTOVERS | minor | corrigido | `hooks/useQueueFlush.ts` (flush na montagem; timer enquanto houver esforços ou amostras de FC pendentes) |
+| C-WEBHOOK-NO-EVENT-ORDERING | minor | corrigido | migration `20261103180000_subscriptions_event_timestamp.sql`, `supabase/functions/revenuecat-webhook/index.ts` (update condicional + insert com `ignoreDuplicates`). Função publicada. |
+| R7-HOME-STRENGTH-SESSION-IGNORED | minor | corrigido no cliente (DP-86) | `components/home/TodayCard.tsx` ("Musculação hoje"), `WeekProgressCard.tsx` e `plan/WeekStatusCard.tsx` (rótulo "corridas concluídas") |
+| R7-LOGIN-ERROR-PERSISTS-AFTER-GOOGLE-CANCEL | minor | corrigido | `app/(pre-auth)/login.tsx` (limpa o erro ao iniciar Google/Apple) |
+| C-FINISH-ERROR-LEAVES-TRACKER-STOPPED | minor | corrigido | `hooks/useFinishWorkout.ts` (no `catch`, `tracker.retryTracking()`; `closeSync()` só depois do `save`) |
+
+Pendências abertas nesta rodada:
+
+| id | severidade | status |
+|----|-----------|--------|
+| R8-SERVER-STRENGTH-COUNT | major (decisão) | aberto. `get_plan_week_status` conta musculação em `eligible`/`completed` (fechamento e avanço), mas o cliente mostra só corridas (DP-86). Pode travar o avanço com musculação pendente. Precisa de decisão do Pedro antes de mudar o servidor. |
+| R8-HISTORY-COUNTS-STRENGTH | minor | aberto. Histórico de tentativas anteriores ("Tentativas anteriores") mostra contagem do servidor, que inclui musculação. Depende de R8-SERVER-STRENGTH-COUNT. |
+| R8-MIGRATION-ORDER-DRIFT | info (infra) | aberto. Migrations locais `20261103130000` e `20261103140000` foram aplicadas no remoto fora da ordem do nome, e a primeira sobrescreveu a segunda. A correção foi feita em `20261103170000`. Não reordenar arquivos aplicados. |
+| B-03 | major (deploy) | não tratado nesta rodada. `revenuecat-webhook` foi republicada com o código novo; o erro "Function is not configured" depende dos secrets do projeto. |
+| Apple (DP-85) | — | fora do código (provedor desligado no Supabase). |
+| Cadastro por e-mail (429) | infra | não tentado nesta rodada. |
+
+## Fechamento do QA (orquestrador, 03/11)
+
+### Veredito
+
+**Pronto para testadores com ressalvas.** O caminho principal funciona e foi visto no aparelho: onboarding, geração do plano, play central iniciando corrida de qualquer aba (K-01), sessão guiada e corrida livre, gravação com GPS, conclusão com esforço e salvamento em `activities` (rota conferida no banco). Não há blocker aberto no código.
+
+Antes de entregar aos testadores:
+
+1. Publicar OTA no canal `preview` com os commits da Rodada 8 (`9dc8b81`). Não há registro de OTA depois deles; as correções R8 (sessão futura, 1º ponto do GPS, fila na abertura, erro ao concluir) ainda não foram vistas no aparelho.
+2. B-03: configurar os secrets de `push` e `revenuecat-webhook` (hoje 500 "Function is not configured") e `verify_jwt=false` no webhook. Sem isso, assinatura não sincroniza (paywall segue desligado por flag, então não bloqueia o teste de corrida).
+3. SMTP próprio no Supabase: o cadastro por e-mail esbarra no limite (429). Testadores novos não conseguem criar conta por e-mail em volume.
+4. Decisão do Pedro em R8-SERVER-STRENGTH-COUNT (musculação conta para fechar a semana no servidor, mas o cliente mostra só corridas).
+
+### Status final por severidade
+
+| severidade | corrigidos (confirmados no aparelho) | corrigidos (só código/backend) | pendentes |
+|---|---|---|---|
+| blocker | K-01 (play central), D-01 (APK com chave de teste do RevenueCat, resolvido com APK novo) | — | — |
+| major | R7-SETTINGS-INELIGIBLE-LEVEL, R7-SETTINGS-DIRTY-AFTER-SAVE, R6-REPEAT-NO-CONFIRM, C-DISCARD-NO-SERVER-INTERRUPT, R2-EFFORT-UNSAVED-ON-CONCLUDE, D5-SETTINGS-RESET-LOSES-PROGRESS | C-FUTURE-SESSION-STARTABLE-CLIENT, C6-SIGNOUT-DISCARDS-UNSYNCED-DATA, C6-RESET-PASSWORD-NO-SET-SCREEN | B-03 (deploy/secrets), R8-SERVER-STRENGTH-COUNT (decisão), D-TERMS-PLACEHOLDERS (conteúdo), D-FORM-FEEDBACK |
+| minor | D5-PLAY-SPINNER-DURING-OFFLINE-DIALOG, D-ATIV-OFFLINE-ZEROS, D-ONB-BACK-HEADER | R5-TRANSITION-FUTURE-DATE, R5-CHECKS-GAPS, R5-USER-PLANS-DELETE-GRANT, R7-GPS-STALE-FIRST-FIX, C-QUEUE-COLD-START-LEFTOVERS, C-WEBHOOK-NO-EVENT-ORDERING, C-FINISH-ERROR-LEAVES-TRACKER-STOPPED, R7-HOME-STRENGTH-SESSION-IGNORED, R7-LOGIN-ERROR-PERSISTS-AFTER-GOOGLE-CANCEL e demais itens da Rodada 7 | D-GUIDED-SHORT-COMPLETES (produto), R2-NOTIF-DENIED-TOGGLE-ON, R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL, R3-OFFLINE-NO-RETRY-BUTTON, R6-GPS-DRIFT-STATIONARY, R6-GPS-WARNING-OVERLAP, R6-WORKOUT-A11Y-TREE, D-FONT13, R8-HISTORY-COUNTS-STRENGTH, C-FINISH-REJECT-STUCK |
+| info / infra | — | — | B-INFRA-ADVISORS (leaked password off), R8-MIGRATION-ORDER-DRIFT, cadastro por e-mail 429 (SMTP), login Apple "provider not enabled" (DP-85), R5-DELETE-ACCOUNT-RC-SKIP (deploy depende de `REVENUECAT_SECRET_KEY`) |
+
+### Cobertura
+
+- **Aparelho (A12, build preview):** onboarding completo, plano, play central em todas as abas, sessão guiada e corrida livre, retomada de treino, conclusão e esforço, Atividades, Perfil, configurações do plano, offline no Início e Atividades, login e logout.
+- **Backend (remoto):** RPCs do plano (transição, avanço, repetição, status, resumo), RLS cruzada em todas as tabelas do usuário, checks de dados, `generate-plan` e `delete-account` (respostas de erro), logs e advisors.
+- **Código:** revisão estática a cada rodada; `tsc`, `eslint --max-warnings 0` e testes (`npm test`) limpos na Rodada 8.
+- **Não coberto:** corrida longa real ao ar livre (só testes curtos e parados, por isso o drift de GPS parado segue aberto), corrida com tela bloqueada por muito tempo, iOS (sem aparelho), compra real e webhook do RevenueCat, push real, `delete-account` real, upload de avatar, concorrência real, cadastro por e-mail em volume, login Apple. As correções da Rodada 8 não foram vistas no aparelho.
+
+### Publicado no remoto
+
+- Migrations: `20261103000000` a `20261103180000` (lock de transição, guardas de dados, retomada de semana, sessão futura, checks de atividade/perfil, revoke de DELETE em `user_plans`, ordem de eventos do webhook).
+- Edge Functions: `generate-plan` e `revenuecat-webhook` republicadas; `delete-account` com o código novo NÃO publicada (exige `REVENUECAT_SECRET_KEY`).
+- OTAs no canal `preview`: "QA rodada 1", "QA rodada 2 review", "QA rodada 3" e as seguintes até a Rodada 7. Rodada 8 sem OTA registrada.

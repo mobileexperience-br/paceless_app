@@ -14,7 +14,7 @@ import { spacing } from '@/theme';
 
 export default function AppLayout(): ReactElement | null {
   const { colors } = useTheme();
-  const { session, loading, signOut } = useSession();
+  const { session, loading, recovering, signOut } = useSession();
   const { profile, loading: profileLoading, failed: profileFailed, refresh: refreshProfile } = useProfile();
   const segments = useSegments();
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -33,6 +33,9 @@ export default function AppLayout(): ReactElement | null {
   }
   if (!session) {
     return <Redirect href="/welcome" />;
+  }
+  if (recovering) {
+    return <Redirect href="/new-password" />;
   }
   if (profileLoading) {
     return null;

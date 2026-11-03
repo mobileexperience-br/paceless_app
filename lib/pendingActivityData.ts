@@ -1,8 +1,9 @@
 import { clearActiveSession } from '@/lib/activeSession';
-import { writeQueue } from '@/lib/activityQueueStorage';
+import { currentUserId, flushPendingActivities } from '@/lib/activityQueue';
+import { readQueue, writeQueue } from '@/lib/activityQueueStorage';
 import { clearRejections, DROPPED_NOTICE_KEY } from '@/lib/activityRejections';
 import { clearPendingSamples } from '@/lib/activitySamples';
-import { clearPendingEfforts } from '@/lib/perceivedEffort';
+import { clearPendingEfforts, flushPendingEfforts } from '@/lib/perceivedEffort';
 import { clearProfileCache } from '@/lib/profileCache';
 import { PREFERENCES_STORAGE_KEY } from '@/lib/preferencesStorage';
 import { clearHeartRateLocalData } from '@/lib/strapDevice';
@@ -27,12 +28,32 @@ async function clearTrackingData(): Promise<void> {
   }
 }
 
-export async function clearLocalUserData(): Promise<void> {
-  await clearPendingActivityData();
+export async function clearSessionCaches(): Promise<void> {
   await clearHeartRateLocalData();
   await clearProfileCache();
   await clearPreferencesCache();
   await clearTrackingData();
+}
+
+export async function clearLocalUserData(): Promise<void> {
+  await clearPendingActivityData();
+  await clearSessionCaches();
+}
+
+export async function unsyncedCountAfterFlush(): Promise<number> {
+  const userId = await currentUserId();
+  if (userId === null) return 0;
+  await flushPendingActivities().catch(() => undefined);
+  await flushPendingEfforts(userId).catch(() => undefined);
+  const queue = await readQueue();
+  return queue?.filter((draft) => draft.user_id === userId).length ?? 0;
+}
+
+export function signOutMessage(pending: number): string {
+  const base = 'Você precisará entrar novamente para acessar seus dados.';
+  if (pending === 0) return base;
+  const noun = pending === 1 ? 'treino não enviado' : 'treinos não enviados';
+  return `Você tem ${String(pending)} ${noun}. Eles continuam salvos neste aparelho e serão enviados se você entrar nesta conta de novo. ${base}`;
 }
 
 async function clearPreferencesCache(): Promise<void> {

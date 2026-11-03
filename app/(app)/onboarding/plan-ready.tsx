@@ -45,20 +45,23 @@ export default function PlanReadyScreen(): ReactElement {
       <View style={styles.body}>
         {status === 'ready' ? (
           <>
-            <CalendarCheck size={sizes.iconHero} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
-            <Text variant="title1" center>
-              Seu plano está pronto
-            </Text>
-            <Text variant="body" center color={colors.textSecondary}>
-              {planReadyCopy(summary)}
-            </Text>
-            <Button
-              label="Continuar"
-              style={styles.cta}
-              onPress={() => {
-                router.replace(paywallEnabled ? '/plan-paywall' : '/(app)');
-              }}
-            />
+            <View style={styles.center}>
+              <CalendarCheck size={sizes.iconHero} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
+              <Text variant="title1" center>
+                Seu plano está pronto
+              </Text>
+              <Text variant="body" center color={colors.textSecondary}>
+                {planReadyCopy(summary)}
+              </Text>
+            </View>
+            <View style={styles.footer}>
+              <Button
+                label="Continuar"
+                onPress={() => {
+                  router.replace(paywallEnabled ? '/plan-paywall' : '/(app)');
+                }}
+              />
+            </View>
           </>
         ) : null}
 
@@ -133,6 +136,16 @@ const makeStyles = createStyles(() =>
       justifyContent: 'center',
       gap: spacing.md,
       paddingHorizontal: layout.screenPadding,
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.md,
+    },
+    footer: {
+      alignSelf: 'stretch',
+      paddingBottom: spacing.xxl,
     },
     cta: {
       alignSelf: 'stretch',

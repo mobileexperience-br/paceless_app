@@ -79,6 +79,10 @@ function isStationaryDrift(meters: number, seconds: number, accuracy: number): b
   return meters < accuracy && meters / seconds < STATIONARY_SPEED_METERS_PER_SECOND;
 }
 
+export function isFreshFix(fix: RawFix, activatedAtMs: number): boolean {
+  return fix.timestamp >= activatedAtMs - STALE_MS;
+}
+
 export function applyFix(state: TrackState, fix: RawFix, active: boolean): TrackState {
   if (fix.accuracy === null || fix.accuracy > MAX_ACCURACY_METERS) return state;
   const point: RoutePoint = {

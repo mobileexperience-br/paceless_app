@@ -16,7 +16,7 @@ import type { InputRef } from '@/components/Input';
 import { useSession } from '@/hooks/useSession';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
 import { validateCredentials } from '@/hooks/validateAuth';
-import { createStyles, layout, sizes, spacing } from '@/theme';
+import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 export default function LoginScreen(): ReactElement {
@@ -29,17 +29,21 @@ export default function LoginScreen(): ReactElement {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const social = useSocialSignIn();
 
   const submit = async (): Promise<void> => {
+    if (submittingRef.current) return;
     const invalid = validateCredentials(email, password);
     if (invalid) {
       setError(invalid);
       return;
     }
+    submittingRef.current = true;
     setError(null);
     setSubmitting(true);
     const result = await signIn(email.trim(), password);
+    submittingRef.current = false;
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
@@ -71,7 +75,10 @@ export default function LoginScreen(): ReactElement {
             submitBehavior="submit"
             error={error !== null}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value: string) => {
+              setEmail(value);
+              setError(null);
+            }}
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
           <Input
@@ -84,7 +91,10 @@ export default function LoginScreen(): ReactElement {
             secure
             error={error !== null}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value: string) => {
+              setPassword(value);
+              setError(null);
+            }}
             onSubmitEditing={() => { void submit(); }}
           />
           <FooterLink
@@ -94,7 +104,9 @@ export default function LoginScreen(): ReactElement {
           />
         </View>
 
-        <InlineError message={error} />
+        <View style={styles.errorSlot}>
+          <InlineError message={error} />
+        </View>
 
         <Button
           label={submitting ? 'Entrando...' : 'Entrar'}
@@ -116,14 +128,20 @@ export default function LoginScreen(): ReactElement {
               provider="apple"
               disabled={social.busy}
               pending={social.provider === 'apple'}
-              onPress={() => { void social.signInWithApple(); }}
+              onPress={() => {
+                setError(null);
+                void social.signInWithApple();
+              }}
             />
           ) : null}
           <SocialButton
             provider="google"
             disabled={social.busy}
             pending={social.provider === 'google'}
-            onPress={() => { void social.signInWithGoogle(); }}
+            onPress={() => {
+              setError(null);
+              void social.signInWithGoogle();
+            }}
           />
         </View>
 
@@ -151,6 +169,9 @@ const makeStyles = createStyles((colors) =>
     },
     form: {
       gap: spacing.md,
+    },
+    errorSlot: {
+      minHeight: typography.caption.lineHeight,
     },
     divider: {
       flexDirection: 'row',
