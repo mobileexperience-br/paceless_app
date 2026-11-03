@@ -6,6 +6,7 @@ import type { RoutePoint } from '@/lib/geo';
 import type { TrackState } from '@/lib/trackProcessor';
 import { discardTracking, isTrackingTaskRunning } from '@/lib/trackingSession';
 import { currentUserId } from '@/lib/activityQueue';
+import { reportPlanSession } from '@/lib/planSessionRpc';
 
 export const ACTIVE_SESSION_KEY = 'paceless:active-session';
 export const ACTIVE_ROUTE_KEY = 'paceless:active-session-route';
@@ -90,6 +91,12 @@ function readActiveSession(): Promise<ActiveSession | null> {
 export async function discardActiveSession(): Promise<void> {
   await clearActiveSession();
   await discardTracking();
+}
+
+export async function discardResumable(resumable: ResumableSession): Promise<void> {
+  await discardActiveSession();
+  const planSessionId = resumable.session.userPlanWorkoutId;
+  if (planSessionId !== null) await reportPlanSession(planSessionId, 'interrupted', 'discarded');
 }
 
 function restoreStopwatch(session: ActiveSession, taskRunning: boolean): StopwatchSnapshot {

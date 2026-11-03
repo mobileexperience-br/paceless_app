@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
@@ -27,8 +27,17 @@ export default function PlanPaywallScreen(): ReactElement {
   const { alert } = useDialog();
   const { generate } = useGeneratePlan();
   const { reload } = useActivePlan();
+  const mountedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return (): void => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const close = (): void => {
+    if (!mountedRef.current) return;
     if (router.canGoBack()) router.back();
     else router.replace('/(app)');
   };
@@ -37,7 +46,7 @@ export default function PlanPaywallScreen(): ReactElement {
     let last: GeneratePlanResult | null = null;
     for (let attempt = 0; attempt < PREMIUM_ATTEMPTS; attempt += 1) {
       last = await generate();
-      if (last.code === 'rate_limited') break;
+      if (last.code === 'rate_limited' || last.code === 'level_not_supported') break;
       if (last.code === 'ok' && last.summary?.tier === 'full') {
         await reload();
         close();
@@ -46,7 +55,7 @@ export default function PlanPaywallScreen(): ReactElement {
       if (attempt < PREMIUM_ATTEMPTS - 1) await wait(PREMIUM_RETRY_MS);
     }
     const plan = await reload();
-    if (last?.code === 'failed' && last.error) {
+    if (last?.error) {
       await alert({ title: 'Plano não atualizado', message: last.error });
     } else if (plan?.tier === 'free') {
       await alert({

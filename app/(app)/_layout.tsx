@@ -20,7 +20,11 @@ export default function AppLayout(): ReactElement | null {
   useReminderSync();
   usePushTokenSync();
   useHealthAutoSync();
-  useResumeWorkout(!loading && session !== null);
+  const onboardingDone = profile !== null && profile.onboarding_completed_at !== null;
+  useResumeWorkout({
+    ready: !loading && session !== null && !profileLoading && profile !== null,
+    onboardingDone,
+  });
 
   if (loading) {
     return null;

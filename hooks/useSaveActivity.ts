@@ -36,6 +36,7 @@ export function useSaveActivity(): UseSaveActivity {
       if (userId === null) return 'failed';
       const draft: ActivityDraft = { ...activity, user_id: userId };
       const outcome = await insertActivity(draft);
+      if (outcome === 'rejected') return 'failed';
       if (outcome === 'sent' || outcome === 'sent_unlinked') {
         notifyActivitiesChanged();
         void exportToHealthHub(draft);

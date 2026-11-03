@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { AlertTriangle, CalendarCheck, Check, CloudOff, HeartOff } from 'lucide-react-native';
 import { Button, FocusedSystemBars, Screen, StatRow, Text, type Stat } from '@/components';
 import { HeartRateSummaryCard } from '@/components/workout/HeartRateSummaryCard';
@@ -8,6 +8,8 @@ import { SplitsTable } from '@/components/workout/SplitsTable';
 import { PerceivedEffortPicker } from '@/components/workout/PerceivedEffortPicker';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useSaveActivity } from '@/hooks/useSaveActivity';
+import { useSummaryExit } from '@/hooks/useSummaryExit';
+import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
 import { activityLabels } from '@/lib/activities';
 import { distanceLabel, formatDistanceStat, formatPaceForUnit, paceLabel } from '@/lib/units';
@@ -17,26 +19,24 @@ import {
   setWorkoutSummary,
   type SummaryStatus,
 } from '@/lib/workoutSummary';
+import { statusMessages } from '@/components/workout/summaryMessages';
 import { layout, sizes, spacing, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { ThemeScope } from '@/providers/ThemeProvider';
 
 const MS_PER_SECOND = 1000;
 
-const statusMessages: Record<SummaryStatus, string> = {
-  saved: 'Treino salvo',
-  saved_unlinked: 'Treino salvo, mas sem vínculo com o plano.',
-  queued: 'Treino guardado. Será enviado quando houver conexão.',
-  failed: 'Não foi possível guardar o treino. Toque em tentar de novo para salvá-lo.',
-};
 
 function WorkoutSummaryContent(): ReactElement {
   const { colors } = useTheme();
-  const router = useRouter();
   const { showGpsHelp } = useWorkoutDialogs();
   const { save, saving } = useSaveActivity();
   const summary = getWorkoutSummary();
   const [status, setStatus] = useState<SummaryStatus>(summary?.status ?? 'failed');
+  const finish = useSummaryExit({ failed: status === 'failed', discardSession: summary?.discardSession ?? ((): Promise<void> => Promise.resolve()) });
+  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, () => {
+    setStatus('saved');
+  });
 
   if (!summary) return <Redirect href="/" />;
 
@@ -142,8 +142,7 @@ function WorkoutSummaryContent(): ReactElement {
         <Button
           label="Concluir"
           onPress={() => {
-            router.dismissAll();
-            router.replace('/');
+            void finish();
           }}
         />
       </View>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { clearActiveSession, saveActiveSession, type ActiveSession } from '@/lib/activeSession';
 
 const WRITE_INTERVAL_MS = 10000;
+const RUNNING_SNAPSHOT_MS = 5000;
 
 interface ActiveSessionSyncOptions extends Omit<ActiveSession, 'updatedAt' | 'startedAt'> {
   startedAtRef: RefObject<Date>;
@@ -46,6 +47,16 @@ export function useActiveSessionSync(snapshot: ActiveSessionSyncOptions): Active
     const wait = shapeChanged ? 0 : Math.max(0, lastWriteRef.current + WRITE_INTERVAL_MS - Date.now());
     timerRef.current = setTimeout(write, wait);
   }, [shape, track, write]);
+
+  const running = stopwatch.startedAt !== null;
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(write, RUNNING_SNAPSHOT_MS);
+    return (): void => {
+      clearInterval(id);
+    };
+  }, [running, write]);
 
   useEffect(
     () => (): void => {

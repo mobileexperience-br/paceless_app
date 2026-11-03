@@ -1,0 +1,137 @@
+import type { ReactElement, ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Play } from 'lucide-react-native';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
+import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { createStyles, fonts, layout, radius, shadows, sizes, spacing } from '@/theme';
+
+const LEFT_ROUTES = ['index', 'plan'] as const;
+const RIGHT_ROUTES = ['activities', 'profile'] as const;
+
+type TabBarProps = BottomTabBarProps;
+type TabRoute = TabBarProps['state']['routes'][number];
+
+function findRoute(state: TabBarProps['state'], name: string): TabRoute | undefined {
+  return state.routes.find((route) => route.name === name);
+}
+
+interface TabItemProps {
+  props: TabBarProps;
+  name: string;
+}
+
+function TabItem({ props, name }: TabItemProps): ReactElement | null {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const route = findRoute(props.state, name);
+  if (!route) return null;
+  const descriptor = props.descriptors[route.key];
+  if (!descriptor) return null;
+  const focused = props.state.routes[props.state.index]?.key === route.key;
+  const color = focused ? colors.primaryDeep : colors.textSecondary;
+  const options = descriptor.options;
+  const label = options.title ?? route.name;
+  const icon: ReactNode = options.tabBarIcon?.({ focused, color, size: layout.tabIconSize });
+
+  const onPress = (): void => {
+    const event = props.emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    if (!focused && !event.defaultPrevented) props.navigateToTab(route.key);
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
+      hitSlop={sizes.hitSlop}
+      onPress={onPress}
+      style={styles.item}
+    >
+      {icon}
+      <Text numberOfLines={1} style={[styles.label, { color }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function StartButton(): ReactElement {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const { starting, startWorkout } = useStartWorkout();
+  return (
+    <View style={styles.fabSlot}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Iniciar treino"
+        accessibilityState={{ disabled: starting, busy: starting }}
+        disabled={starting}
+        hitSlop={sizes.hitSlop}
+        onPress={() => {
+          void startWorkout();
+        }}
+        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+      >
+        <Play size={sizes.iconXl} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
+      </Pressable>
+    </View>
+  );
+}
+
+export function PlayTabBar(props: TabBarProps): ReactElement {
+  const styles = useThemedStyles(makeStyles);
+  const bottomInset = Math.max(props.insets.bottom, spacing.sm);
+  const contentHeight = Math.max(layout.tabBarHeight, sizes.fab + sizes.fabLift);
+
+  return (
+    <View style={[styles.bar, { height: contentHeight + bottomInset, paddingBottom: bottomInset }]}>
+      {LEFT_ROUTES.map((name) => (
+        <TabItem key={name} props={props} name={name} />
+      ))}
+      <StartButton />
+      {RIGHT_ROUTES.map((name) => (
+        <TabItem key={name} props={props} name={name} />
+      ))}
+    </View>
+  );
+}
+
+const makeStyles = createStyles((colors) =>
+  StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    item: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingTop: sizes.micro,
+    },
+    label: {
+      fontFamily: fonts.medium,
+      fontSize: sizes.tabLabel,
+    },
+    fabSlot: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+    },
+    fab: {
+      width: sizes.fab,
+      height: sizes.fab,
+      marginTop: -sizes.fabLift,
+      borderRadius: radius.full,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...shadows.fab,
+    },
+    fabPressed: {
+      backgroundColor: colors.primaryPressed,
+    },
+  }),
+);

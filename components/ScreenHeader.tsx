@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Text } from './Text';
 import { layout, palettes, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { MIN_TOUCH_TARGET } from './touch';
 
 interface ScreenHeaderProps {
   title?: string;
@@ -37,6 +38,7 @@ export function ScreenHeader({
             accessibilityRole="button"
             accessibilityLabel="Voltar"
             hitSlop={sizes.hitSlop}
+            style={styles.backButton}
             onPress={onBack ?? ((): void => {
               if (router.canGoBack()) router.back();
               else router.replace('/');
@@ -47,7 +49,7 @@ export function ScreenHeader({
         ) : null}
 
         {centerLabel ? (
-          <Text variant="body" center color={tint} style={styles.centerLabel}>
+          <Text variant="body" center color={tint} style={styles.centerLabel} pointerEvents="none">
             {centerLabel}
           </Text>
         ) : null}
@@ -74,6 +76,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: layout.headerHeight,
     gap: spacing.md,
+  },
+  backButton: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
   },
   centerLabel: {
     position: 'absolute',

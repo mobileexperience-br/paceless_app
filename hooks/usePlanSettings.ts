@@ -46,7 +46,6 @@ export function usePlanSettings(): UsePlanSettings {
   const [needsRegeneration, setNeedsRegeneration] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const missingPlan = !planLoading && plan === null;
-  const canRegenerate = needsRegeneration || missingPlan;
 
   if (!profileLoading && source?.profile !== profile) {
     const next = draftFromProfile(profile);
@@ -94,7 +93,7 @@ export function usePlanSettings(): UsePlanSettings {
 
   const save = useCallback(async (): Promise<SaveOutcome> => {
     const days = draft?.trainingDays ?? null;
-    if (!draft || days === null || !complete || (!dirty && !canRegenerate)) return 'failed';
+    if (!draft || days === null || !complete) return 'failed';
     if (!supabase || !userId) {
       setError('Serviço não configurado.');
       return 'failed';
@@ -133,7 +132,7 @@ export function usePlanSettings(): UsePlanSettings {
       await syncReminders(userId, trainingDaysFor(days));
     }
     return regenerate();
-  }, [draft, complete, dirty, canRegenerate, userId, refresh, regenerate]);
+  }, [draft, complete, dirty, userId, refresh, regenerate]);
 
   return {
     loading: profileLoading || draft === null,

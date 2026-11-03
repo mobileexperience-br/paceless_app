@@ -42,20 +42,27 @@ function parseSettingsRow(raw: unknown): NotificationSettingsRow | null {
   };
 }
 
-export async function fetchNotificationSettings(userId: string): Promise<NotificationSettingsRow | null> {
-  if (!supabase) return null;
+type SettingsLookup = { ok: true; row: NotificationSettingsRow | null } | { ok: false };
+
+async function lookupNotificationSettings(userId: string): Promise<SettingsLookup> {
+  if (!supabase) return { ok: false };
   try {
     const result = await supabase
       .from('notification_settings')
       .select('user_id, training_reminders, reminder_time, training_days, timezone')
       .eq('user_id', userId)
       .maybeSingle();
-    if (result.error) return null;
+    if (result.error) return { ok: false };
     const raw: unknown = result.data;
-    return parseSettingsRow(raw);
+    return { ok: true, row: parseSettingsRow(raw) };
   } catch {
-    return null;
+    return { ok: false };
   }
+}
+
+export async function fetchNotificationSettings(userId: string): Promise<NotificationSettingsRow | null> {
+  const lookup = await lookupNotificationSettings(userId);
+  return lookup.ok ? lookup.row : null;
 }
 
 export async function upsertNotificationSettings(
@@ -81,9 +88,9 @@ export async function offerReminderPermission(
 ): Promise<ReminderPermission | null> {
   if (!supabase) return null;
   try {
-    const existing = await fetchNotificationSettings(userId);
+    const lookup = await lookupNotificationSettings(userId);
     const permission = await requestReminderPermission();
-    if (existing === null) {
+    if (lookup.ok && lookup.row === null) {
       await upsertNotificationSettings(userId, {
         training_reminders: permission === 'granted',
         reminder_time: '07:00',
@@ -101,7 +108,9 @@ function sameDays(stored: readonly number[], days: readonly number[]): boolean {
 }
 
 export async function syncReminders(userId: string, profileDays: readonly number[]): Promise<void> {
-  const row = await fetchNotificationSettings(userId);
+  const lookup = await lookupNotificationSettings(userId);
+  if (!lookup.ok) return;
+  const row = lookup.row;
   if (!row?.training_reminders) {
     await cancelReminders();
     return;

@@ -448,3 +448,34 @@ K-01 (play central inicia corrida, barra Início/Plano/play/Atividades/Perfil, N
 | B3-04..B3-11, B3-14, B3-15 | minor | aberto (backend) | validações/constraints/acúmulo/advisors/migrações |
 | D-LOCK-UNLOCK | — | precisa teste manual | adb não simula o segurar; não confirmado |
 | B3-17, B3-18 | — | descartado | logs de código antigo; senhas das contas QA (nota de ambiente) |
+
+## Rodada 1 — correções aplicadas (branch fix/device-qa)
+
+Status após a implementação da rodada 1. "Feito" = código alterado e checado com tsc, lint e testes. "Pendente" = não feito nesta rodada.
+
+| Item | Status | Observação |
+|---|---|---|
+| K-05 / D-K05 (retomada antes do onboarding) | feito | `useResumeWorkout` só roda com perfil carregado; onboarding pendente descarta em silêncio (DP-52) |
+| D-RESUME-DUAL-DIALOG | feito | `lib/resumePrompt.ts` impede segundo diálogo enquanto o do layout está aberto |
+| D-RESUME-FINISHED-SESSION | feito (já cobria) | `useFinishWorkout` limpa a sessão antes de ir ao resumo; a sync não regrava após `clear` |
+| C-DISCARD-NO-SERVER-INTERRUPT | feito | `discardResumable` reporta `interrupted/discarded` também no fluxo do layout e do Iniciar |
+| C-START-LOCK-PER-INSTANCE | feito | trava em nível de módulo; `isWorkoutOpen` é reavaliado depois dos awaits |
+| C-SAVE-REJECTED-AS-QUEUED | feito | `rejected` vira `failed` (retry na tela) |
+| D-STOPWATCH-PERSIST | feito | snapshot do cronômetro a cada 5 s enquanto roda |
+| D-ONB-BACK-HEADER | feito | `pointerEvents="none"` no rótulo central; botão voltar com 44 dp mínimos |
+| D-OFFLINE-SYNC-BANNER | feito (sem NetInfo) | polling de 15 s da fila; ver DP-53 |
+| D-ATIV-OFFLINE-ZEROS, timeout de conquistas | pendente | |
+| D-K04 (rótulo de ritmo, '--' até 100 m, espaçamento) | pendente | |
+| D-PLAN-SETTINGS | parcial | `regenerate` sem alterações agora funciona; avisos e semana corrente pendentes (DP-55) |
+| B3-02 (lock na transição) | feito localmente | migração não aplicada no remoto (DP-54) |
+| B3-03 (42501 em reenvio) | feito | confere se a linha já existe antes de tratar como erro |
+| B3-12 (delete-account sem chave RevenueCat) | feito | pula com warn; RevenueCat roda antes do avatar |
+| C-SETTINGS-STALE-PLAN | feito | |
+| C-REMINDERS-WIPED-ON-FETCH-ERROR | feito | erro de leitura não cancela nem grava lembretes |
+| C-SUMMARY-FAILED-EXIT | feito | confirmação antes de sair com treino não salvo; descarta a sessão |
+| C-PAYWALL-CLOSE-AFTER-LEAVE | feito | `close()` ignora tela desmontada; `level_not_supported` para o laço; alerta em qualquer erro |
+| C-EFFORT-LOST-ON-DUP-RETRY | feito | esforço da fila é enviado após `sent` |
+| D-DURATION-ZERO | feito parcialmente | `formatDuration` (Atividades) mostra '<1 min'; a tela de resumo ainda usa HH:MM:SS |
+| D-PLANO-COPY, D-FORM-FEEDBACK, D-FONT13, D-STATUSBAR-OVERLAP | pendente | |
+| Botão central de play (K-01, DP-46) | feito | barra customizada em `components/navigation/PlayTabBar.tsx`; Nutrição sai da barra (DP-47) |
+| B3-04/B3-05 | registrado | fora do escopo do app nesta rodada |

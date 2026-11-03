@@ -1,7 +1,7 @@
 import { AppState } from 'react-native';
 import type { ActivityDraft, PerceivedEffort } from '@/lib/activities';
 import { flushPendingSamples, forgetPendingSamples } from '@/lib/activitySamples';
-import { flushPendingEfforts, forgetPendingEfforts, storePendingEffort } from '@/lib/perceivedEffort';
+import { flushPendingEfforts, forgetPendingEfforts, storePendingEffort, updateEffort } from '@/lib/perceivedEffort';
 import { decimateRoute, readQueue, writeQueue } from '@/lib/activityQueueStorage';
 import { forgetRejections, recordRejections } from '@/lib/activityRejections';
 import { supabase } from '@/lib/supabase';
@@ -68,6 +68,12 @@ export async function currentUserId(): Promise<string | null> {
   }
 }
 
+async function alreadyStored(id: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase.from('activities').select('id').eq('id', id).maybeSingle();
+  return error === null && data !== null;
+}
+
 export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcome> {
   if (!supabase) return 'transient';
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,6 +88,7 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
         .from('activities')
         .upsert(draft, { onConflict: 'id', ignoreDuplicates: true });
       if (error === null) return 'sent';
+      if (error.code === ROW_SECURITY_VIOLATION && (await alreadyStored(draft.id))) return 'sent';
       if (error.code !== ROW_SECURITY_VIOLATION || draft.user_plan_workout_id === null) return outcomeOf(error.code);
       const retry = await supabase
         .from('activities')
@@ -129,7 +136,10 @@ export async function flushPendingActivities(): Promise<number> {
     for (const draft of queue) {
       if (draft.user_id !== userId) continue;
       const outcome = await insertActivity(draft);
-      if (outcome === 'sent' || outcome === 'sent_unlinked') sentIds.add(draft.id);
+      if (outcome === 'sent' || outcome === 'sent_unlinked') {
+        sentIds.add(draft.id);
+        if (draft.perceived_effort !== null) await updateEffort(draft.id, draft.perceived_effort);
+      }
       if (outcome === 'rejected') rejectedIds.push(draft.id);
     }
     const pendingIds = new Set(queue.filter((draft) => !sentIds.has(draft.id)).map((draft) => draft.id));
