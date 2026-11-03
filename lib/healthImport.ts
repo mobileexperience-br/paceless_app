@@ -1,8 +1,10 @@
 import { randomUUID } from 'expo-crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { isRecord } from '@/lib/activities';
 import { filterNewWorkouts, type Span } from '@/lib/healthDedupe';
 import { notifyActivitiesChanged } from '@/lib/activityQueue';
 import { paceSecondsPerKm } from '@/lib/geo';
+import { storablePace } from '@/lib/trackProcessor';
 import { supabase } from '@/lib/supabase';
 import type { HealthProvider, ImportedWorkout } from '@/types/healthHub';
 
@@ -11,7 +13,10 @@ export const IMPORT_WINDOW_DAYS = 30;
 const MS_PER_DAY = 86400000;
 const MIN_HEART_RATE = 20;
 const MAX_HEART_RATE = 250;
+const MAX_DURATION_SECONDS = 172800;
+const MAX_DISTANCE_METERS = 1000000;
 const UPSERT_CONFLICT = 'user_id,source,external_id';
+const UPSERT_OPTIONS = { onConflict: UPSERT_CONFLICT, ignoreDuplicates: true } as const;
 
 export interface ImportedActivityRow {
   id: string;
@@ -42,6 +47,16 @@ function heartRateOrNull(value: number | null): number | null {
   return rounded >= MIN_HEART_RATE && rounded <= MAX_HEART_RATE ? rounded : null;
 }
 
+export function isStorableWorkout(workout: ImportedWorkout): boolean {
+  const duration = Math.round(workout.durationSeconds);
+  const distance = Math.round(workout.distanceMeters);
+  return (
+    duration <= MAX_DURATION_SECONDS &&
+    distance <= MAX_DISTANCE_METERS &&
+    workout.endedAt.getTime() >= workout.startedAt.getTime()
+  );
+}
+
 export function toActivityRow(
   workout: ImportedWorkout,
   provider: HealthProvider,
@@ -57,7 +72,7 @@ export function toActivityRow(
     ended_at: workout.endedAt.toISOString(),
     duration_seconds: duration,
     distance_meters: distance,
-    avg_pace_seconds_per_km: distance > 0 ? paceSecondsPerKm(distance, duration) : null,
+    avg_pace_seconds_per_km: storablePace(distance > 0 ? paceSecondsPerKm(distance, duration) : null),
     route: null,
     splits: null,
     user_plan_workout_id: null,
@@ -83,6 +98,24 @@ function parseOwnSpans(rows: unknown): Span[] {
   return spans;
 }
 
+function rowCount(data: unknown): number {
+  return Array.isArray(data) ? data.length : 0;
+}
+
+async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): Promise<number> {
+  const batch = await client.from('activities').upsert(rows, UPSERT_OPTIONS).select('id');
+  if (batch.error === null) return rowCount(batch.data);
+  let imported = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const single = await client.from('activities').upsert([row], UPSERT_OPTIONS).select('id');
+    if (single.error === null) imported += rowCount(single.data);
+    else failed += 1;
+  }
+  if (failed === rows.length) throw new Error(batch.error.message);
+  return imported;
+}
+
 export async function importWorkouts(
   provider: HealthProvider,
   userId: string,
@@ -96,17 +129,13 @@ export async function importWorkouts(
     .eq('source', 'paceless')
     .gte('started_at', windowStart);
   if (own.error) throw new Error(own.error.message);
-  const fresh = filterNewWorkouts(workouts, parseOwnSpans(own.data));
+  const fresh = filterNewWorkouts(workouts, parseOwnSpans(own.data)).filter(isStorableWorkout);
   if (fresh.length === 0) {
     notifyActivitiesChanged();
     return 0;
   }
   const rows = fresh.map((workout) => toActivityRow(workout, provider, userId));
-  const inserted = await supabase
-    .from('activities')
-    .upsert(rows, { onConflict: UPSERT_CONFLICT, ignoreDuplicates: true })
-    .select('id');
-  if (inserted.error) throw new Error(inserted.error.message);
+  const imported = await upsertRows(supabase, rows);
   notifyActivitiesChanged();
-  return Array.isArray(inserted.data) ? inserted.data.length : 0;
+  return imported;
 }

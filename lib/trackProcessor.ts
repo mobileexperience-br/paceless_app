@@ -29,6 +29,7 @@ export interface TrackState {
 export const MAX_ACCURACY_METERS = 20;
 export const MIN_STEP_METERS = 2;
 export const MIN_AVERAGE_PACE_METERS = 100;
+export const MAX_STORABLE_PACE_SECONDS_PER_KM = 3600;
 const STATIONARY_SPEED_METERS_PER_SECOND = 0.5;
 const MAX_SPEED_METERS_PER_SECOND = 12;
 const MAX_CONSECUTIVE_JUMPS = 3;
@@ -144,6 +145,10 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
 
 export function averagePaceFor(distanceMeters: number, seconds: number): number | null {
   return distanceMeters >= MIN_AVERAGE_PACE_METERS ? paceSecondsPerKm(distanceMeters, seconds) : null;
+}
+
+export function storablePace(pace: number | null): number | null {
+  return pace === null || pace > MAX_STORABLE_PACE_SECONDS_PER_KM ? null : pace;
 }
 
 export function currentPace(

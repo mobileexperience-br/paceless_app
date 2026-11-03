@@ -68,7 +68,10 @@ export function NameField({ name }: NameFieldProps): ReactElement {
       <Text variant="bodyStrong">Nome</Text>
       <Input
         value={draft}
-        onChangeText={setDraft}
+        onChangeText={(text) => {
+          clearError();
+          setDraft(text);
+        }}
         editable={!saving}
         autoFocus
         autoCapitalize="words"

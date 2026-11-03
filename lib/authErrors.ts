@@ -5,8 +5,7 @@ export interface AuthErrorLike {
 
 const errorCodeMessages: Record<string, string> = {
   email_address_invalid: 'Informe um e-mail válido.',
-  over_email_send_rate_limit:
-    'Enviamos muitos e-mails para este endereço. Aguarde alguns minutos e tente novamente.',
+  over_email_send_rate_limit: 'Muitas tentativas agora. Tente novamente em alguns minutos.',
   over_request_rate_limit: 'Muitas tentativas. Aguarde um instante e tente novamente.',
   user_already_exists: 'Este e-mail já está cadastrado.',
 };

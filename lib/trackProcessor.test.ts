@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyFix, createTrack, isFreshFix, trackSplits, type RawFix } from './trackProcessor.ts';
+import { applyFix, createTrack, isFreshFix, storablePace, trackSplits, type RawFix } from './trackProcessor.ts';
 
 const METERS_PER_DEGREE = (6371000 * Math.PI) / 180;
 const ACCURACY_METERS = 5;
@@ -76,5 +76,14 @@ describe('fixes antigos antes do inicio', () => {
     assert.equal(track.route.length, 3);
     assert.ok(track.distanceMeters < 10);
     assert.ok(track.elapsedMs < 3000);
+  });
+});
+
+describe('storablePace', () => {
+  it('mantém ritmos até 3600 s/km e zera os acima', () => {
+    assert.equal(storablePace(300), 300);
+    assert.equal(storablePace(3600), 3600);
+    assert.equal(storablePace(3601), null);
+    assert.equal(storablePace(null), null);
   });
 });

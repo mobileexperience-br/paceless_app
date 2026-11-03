@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useDialog } from '@/hooks/useDialog';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { discardResumable, loadResumableSession, type ResumableSession } from '@/lib/activeSession';
+import { setResuming } from '@/lib/resumePrompt';
 import { isWorkoutMounted } from '@/lib/workoutPresence';
 
 interface ResumableWorkout {
@@ -39,14 +40,17 @@ export function useResumableWorkout(
             return;
           }
           await discardResumable(loaded);
+          setResuming(false);
           router.back();
         });
         return;
       }
       if (isWorkoutMounted()) {
+        setResuming(false);
         setReady(true);
         return;
       }
+      setResuming(false);
       if (session !== undefined) {
         router.replace({ pathname: '/workout/[id]', params: { id: 'atual', session } });
         return;

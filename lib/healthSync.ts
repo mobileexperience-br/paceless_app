@@ -7,6 +7,8 @@ import type { HealthProvider } from '@/types/healthHub';
 
 const AUTO_SYNC_THROTTLE_MS = 15 * 60 * 1000;
 
+let lastFailedAttemptMs: number | null = null;
+
 export type SyncOutcome =
   | { status: 'ok'; imported: number }
   | { status: 'revoked' }
@@ -37,7 +39,10 @@ export async function runAutoSync(now: Date = new Date()): Promise<void> {
     if (connection?.status !== 'connected') return;
     const last = connection.lastSyncAt;
     if (last && now.getTime() - last.getTime() < AUTO_SYNC_THROTTLE_MS) return;
-    await withSyncLock(() => syncHub(provider));
+    if (lastFailedAttemptMs !== null && now.getTime() - lastFailedAttemptMs < AUTO_SYNC_THROTTLE_MS) return;
+    const outcome = await withSyncLock(() => syncHub(provider));
+    if (outcome === null) return;
+    lastFailedAttemptMs = outcome.status === 'failed' ? now.getTime() : null;
   } catch {
     return;
   }

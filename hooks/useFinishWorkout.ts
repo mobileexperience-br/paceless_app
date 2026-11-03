@@ -5,7 +5,7 @@ import { track } from '@/lib/analytics';
 import { analyticsSessionId } from '@/lib/analyticsRules';
 import { reportPlanSession } from '@/lib/planSessionRpc';
 import { useSaveActivity, type NewActivity, type SaveResult } from '@/hooks/useSaveActivity';
-import { averagePaceFor } from '@/lib/trackProcessor';
+import { averagePaceFor, storablePace } from '@/lib/trackProcessor';
 import type { WorkoutType } from '@/lib/activities';
 import { setWorkoutSummary } from '@/lib/workoutSummary';
 import type { DistanceUnit } from '@/types/preferences';
@@ -89,7 +89,7 @@ export function useFinishWorkout({
         ended_at: new Date().toISOString(),
         duration_seconds: seconds,
         distance_meters: distanceMeters,
-        avg_pace_seconds_per_km: averagePace,
+        avg_pace_seconds_per_km: storablePace(averagePace),
         route: snapshot.route.length > 0 ? snapshot.route : null,
         splits: snapshot.splits.length > 0 ? snapshot.splits : null,
         user_plan_workout_id: userPlanWorkoutId,
