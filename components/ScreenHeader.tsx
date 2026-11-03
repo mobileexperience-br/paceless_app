@@ -33,6 +33,14 @@ export function ScreenHeader({
   return (
     <View style={[styles.container, style]}>
       <View style={styles.bar}>
+        {centerLabel ? (
+          <View style={styles.centerLabel}>
+            <Text variant="body" center color={tint}>
+              {centerLabel}
+            </Text>
+          </View>
+        ) : null}
+
         {showBack ? (
           <Pressable
             accessibilityRole="button"
@@ -46,14 +54,6 @@ export function ScreenHeader({
           >
             <ArrowLeft size={sizes.iconLg} color={tint} strokeWidth={sizes.iconStroke} />
           </Pressable>
-        ) : null}
-
-        {centerLabel ? (
-          <View pointerEvents="none" style={styles.centerLabel}>
-            <Text variant="body" center color={tint}>
-              {centerLabel}
-            </Text>
-          </View>
         ) : null}
 
         <View style={styles.spacer} />
@@ -83,11 +83,13 @@ const styles = StyleSheet.create({
     minWidth: MIN_TOUCH_TARGET,
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
+    zIndex: 1,
   },
   centerLabel: {
     position: 'absolute',
     left: 0,
     right: 0,
+    pointerEvents: 'none',
   },
   spacer: {
     flex: 1,

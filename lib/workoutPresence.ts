@@ -1,3 +1,5 @@
+import { setResuming } from '@/lib/resumePrompt';
+
 const OPENING_WINDOW_MS = 5000;
 
 let mountedWorkouts = 0;
@@ -10,6 +12,7 @@ export function reserveWorkoutOpen(now: number = Date.now()): void {
 export function setWorkoutOpen(open: boolean): void {
   mountedWorkouts = Math.max(0, mountedWorkouts + (open ? 1 : -1));
   openingUntil = 0;
+  if (open) setResuming(false);
 }
 
 export function isWorkoutMounted(): boolean {

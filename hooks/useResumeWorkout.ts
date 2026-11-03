@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { discardActiveSession, discardResumable, loadResumableSession } from '@/lib/activeSession';
-import { setResumePromptOpen } from '@/lib/resumePrompt';
+import { setResumePromptOpen, setResuming } from '@/lib/resumePrompt';
 
 interface ResumeGate {
   ready: boolean;
@@ -28,6 +28,7 @@ export function useResumeWorkout({ ready, onboardingDone }: ResumeGate): void {
         if (!resumable) return;
         const resume = await askResume();
         if (resume) {
+          setResuming(true);
           router.push({ pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } });
         } else {
           await discardResumable(resumable);

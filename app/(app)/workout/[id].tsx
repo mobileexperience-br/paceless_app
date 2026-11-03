@@ -52,7 +52,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const [sessionKey] = useState<string>(() => String(resumed?.session.startedAt ?? Date.now()));
   const insets = useSafeAreaInsets();
   const { state, elapsedMs, formatted, running, start, pause, resume } = useStopwatch(resumed?.stopwatch);
-  const [locked, setLocked] = useState<boolean>(false);
+  const [locked, setLocked] = useState<boolean>(resumed?.session.locked ?? false);
   const [menuView, setMenuView] = useState<'closed' | 'menu' | 'types'>('closed');
   const [type, setType] = useState<WorkoutType>(resumed?.session.type ?? 'run');
   const startedAtRef = useRef<Date>(resumed ? new Date(resumed.session.startedAt) : new Date());
@@ -75,7 +75,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     activityId,
     type,
     userPlanWorkoutId,
-    stopwatch: state,
+    stopwatch: state, locked,
     track: tracker.track,
   });
   const heartRate = useWorkoutHeartRate({ running, startedAtRef, maxHeartRate, sessionKey });

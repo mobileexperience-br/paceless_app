@@ -38,6 +38,7 @@ export function useActivities(): UseActivities {
 
   const readPending = useCallback(async (): Promise<void> => {
     const queue = await readQueue();
+    if (queue === null) return;
     setPending(queue.filter((draft) => draft.user_id === userId).map(draftToActivity));
   }, [userId]);
 

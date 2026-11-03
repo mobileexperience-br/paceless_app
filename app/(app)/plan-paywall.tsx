@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
@@ -27,17 +27,12 @@ export default function PlanPaywallScreen(): ReactElement {
   const { alert } = useDialog();
   const { generate } = useGeneratePlan();
   const { reload } = useActivePlan();
-  const mountedRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return (): void => {
-      mountedRef.current = false;
-    };
-  }, []);
+  const closedRef = useRef<boolean>(false);
+  const purchasingRef = useRef<boolean>(false);
 
   const close = (): void => {
-    if (!mountedRef.current) return;
+    if (closedRef.current) return;
+    closedRef.current = true;
     if (router.canGoBack()) router.back();
     else router.replace('/(app)');
   };
@@ -46,7 +41,7 @@ export default function PlanPaywallScreen(): ReactElement {
     let last: GeneratePlanResult | null = null;
     for (let attempt = 0; attempt < PREMIUM_ATTEMPTS; attempt += 1) {
       last = await generate();
-      if (last.code === 'rate_limited' || last.code === 'level_not_supported') break;
+      if (last.code === 'rate_limited' || last.code === 'level_not_supported' || last.code === 'profile_incomplete') break;
       if (last.code === 'ok' && last.summary?.tier === 'full') {
         await reload();
         close();
@@ -81,6 +76,8 @@ export default function PlanPaywallScreen(): ReactElement {
       </View>
       <PaywallContent
         onPurchased={() => {
+          if (purchasingRef.current) return;
+          purchasingRef.current = true;
           void completeUpgrade();
         }}
       />

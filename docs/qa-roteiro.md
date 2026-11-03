@@ -656,3 +656,34 @@ Frente A completa no A12 (OTA "QA rodada 2 review"). K-01 passa: o play central 
 - C-OFFLINE-EXPIRED-TOKEN-LOGS-OUT-AND-WIPES-WORKOUT: duplicado de C-RESUME-DISCARD-OFFLINE.
 - R3-SIGNUP-INFRA, K-02-GOOGLE-APPLE: infra (SMTP e provedor Apple).
 - B4-05 (constraints NOT VALID) e B4-06 (advisors): conhecidos e intencionais.
+
+## Rodada 3: correções implementadas (QA r3)
+
+Branch `fix/device-qa`. Código, migrações e deploy de `generate-plan` feitos; OTA publicada depois dos testes de aparelho.
+
+| Item | Status | Onde |
+|---|---|---|
+| A-ONB-BACK | código feito, aguarda toque no A12 | `components/ScreenHeader.tsx` (rótulo antes do botão, `pointerEvents` no estilo, `zIndex` no Voltar) |
+| A-RESUME-STALE-DIALOG | código feito, aguarda teste | `providers/DialogProvider.tsx` resolve a promise 350 ms após fechar; vale para `useResumeWorkout` e `useStartWorkout` |
+| C-RESUME-DISCARD-OFFLINE | feito, com teste | `lib/resumeOwnership.ts` (`defer` quando o id é null), `lib/activeSession.ts` |
+| B-19 | feito, migração aplicada no remoto | `supabase/migrations/20261103010000_replace_plan_keeps_week.sql` |
+| B-20 | feito, função implantada | `_shared/plan/downgrade.ts`, `generate-plan` responde 409 |
+| A-LOCK-UNLOCK | código feito, falta toque manual | `components/workout/WorkoutControls.tsx` (timer próprio no press in/out) |
+| C-HOME-RESUME-DIALOG-STACK | feito | flag `resuming` em `lib/resumePrompt.ts`, limpo em `lib/workoutPresence.ts` |
+| C-PAYWALL-CLOSE-TWICE | feito | `app/(app)/plan-paywall.tsx` (`closedRef`, `purchasingRef`, sai em `profile_incomplete`) |
+| C-QUEUE-READ-FAIL-WIPE | feito | `readQueue` devolve `null` em falha; escritas abortam |
+| C-ACTIVITY-DROP-SILENT | feito | 23503/23514 com retry sem vínculo; aviso na Início (`lib/activityRejections.ts`) |
+| A-LOCK-NOT-RESTORED | feito | `locked` em `lib/activeSession.ts`, restaurado em `[id].tsx` |
+| B-29 | feito, migração aplicada | `supabase/migrations/20261103020000_data_guards.sql` |
+| B-21, B-22 | feito, migração aplicada | mesma migração (checks e política de avatar/nome) |
+| B-27 | feito, migração aplicada | índice único parcial em `user_plan_workouts` |
+| B-23 | feito, migração aplicada | índice em `activity_samples(user_id)` |
+| B-25 | feito, função implantada | `readBody` devolve `invalid_body` (400) em JSON inválido |
+| B-24 | feito, função implantada | `planName(goal)` em `copy.ts` |
+| K-01 (play central) | já estava implementado (DP-46) | `components/navigation/PlayTabBar.tsx`; sem mudança nesta rodada |
+
+Fora do código (pendências do usuário): aplicar `20261102090000_plan_week_guards.sql` (B-01); implantar `revenuecat-webhook` (B-02) e configurar push (B-03); criar `REVENUECAT_SECRET_KEY` antes de implantar `delete-account` (B-05); cadastrar produtos do Play Store no RevenueCat (A-INFRA-PAYWALL-OFFERINGS); Apple "provider not enabled" (configuração do Supabase).
+
+## Paywall desligado por flag (leia antes de testar)
+
+O paywall está desligado (`EXPO_PUBLIC_PAYWALL_ENABLED` ausente). Não registre como bug a falta de paywall nem de planos de assinatura; compra e restauração não são testáveis. Detalhes e o que conta como bug: `docs/feature-flags.md`.

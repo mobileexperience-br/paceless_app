@@ -6,6 +6,7 @@ import type { RoutePoint } from '@/lib/geo';
 import type { TrackState } from '@/lib/trackProcessor';
 import { discardTracking, isTrackingTaskRunning } from '@/lib/trackingSession';
 import { currentUserId } from '@/lib/activityQueue';
+import { resumeOwnership } from '@/lib/resumeOwnership';
 import { reportPlanSession } from '@/lib/planSessionRpc';
 
 export const ACTIVE_SESSION_KEY = 'paceless:active-session';
@@ -29,6 +30,7 @@ export interface ActiveSession {
   updatedAt: number;
   stopwatch: StopwatchSnapshot;
   track: TrackState;
+  locked: boolean;
 }
 
 export interface ResumableSession {
@@ -112,7 +114,9 @@ function restoreStopwatch(session: ActiveSession, taskRunning: boolean): Stopwat
 export async function loadResumableSession(): Promise<ResumableSession | null> {
   const session = await readActiveSession();
   if (!session) return null;
-  if (session.userId !== (await currentUserId())) {
+  const ownership = resumeOwnership(session.userId, await currentUserId());
+  if (ownership === 'defer') return null;
+  if (ownership === 'discard') {
     await discardActiveSession();
     return null;
   }

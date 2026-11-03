@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Play } from 'lucide-react-native';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
@@ -73,7 +73,11 @@ function StartButton(): ReactElement {
         }}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
       >
-        <Play size={sizes.iconXl} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
+        {starting ? (
+          <ActivityIndicator size="small" color={colors.onPrimary} />
+        ) : (
+          <Play size={sizes.iconXl} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
+        )}
       </Pressable>
     </View>
   );

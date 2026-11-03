@@ -87,5 +87,6 @@ export function parseSession(stored: unknown, route: unknown): ActiveSession | n
   }
   const userPlanWorkoutId = typeof planLink === 'string' ? planLink : null;
   const activityId = typeof storedActivityId === 'string' && storedActivityId !== '' ? storedActivityId : randomUUID();
-  return { userId, activityId, startedAt, type: workoutType, userPlanWorkoutId, updatedAt, stopwatch, track };
+  const locked = stored['locked'] === true;
+  return { userId, activityId, startedAt, type: workoutType, userPlanWorkoutId, updatedAt, stopwatch, track, locked };
 }

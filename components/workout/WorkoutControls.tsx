@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { Pause, Play, Square } from "lucide-react-native";
 import { Text } from "@/components/Text";
@@ -28,19 +28,36 @@ export function WorkoutControls({
   const styles = useThemedStyles(makeStyles);
   const PlayPauseIcon = paused ? Play : Pause;
   const [hold] = useState<Animated.Value>(() => new Animated.Value(0));
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return (): void => {
+      if (holdTimer.current !== null) clearTimeout(holdTimer.current);
+    };
+  }, []);
+
+  const cancelHold = (): void => {
+    if (holdTimer.current !== null) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    hold.stopAnimation();
+    hold.setValue(0);
+  };
 
   const startHold = (): void => {
     if (!locked) return;
+    cancelHold();
     Animated.timing(hold, {
       toValue: 1,
       duration: UNLOCK_HOLD_MS,
       useNativeDriver: true,
     }).start();
-  };
-
-  const cancelHold = (): void => {
-    hold.stopAnimation();
-    hold.setValue(0);
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      hold.setValue(0);
+      onToggleLock();
+    }, UNLOCK_HOLD_MS);
   };
 
   const fillOpacity = hold.interpolate({
@@ -60,9 +77,7 @@ export function WorkoutControls({
             locked ? "Segure por um segundo para desbloquear" : undefined
           }
           accessibilityState={{ selected: locked }}
-          delayLongPress={UNLOCK_HOLD_MS}
           onPress={locked ? undefined : onToggleLock}
-          onLongPress={locked ? onToggleLock : undefined}
           onPressIn={startHold}
           onPressOut={cancelHold}
           style={styles.secondary}

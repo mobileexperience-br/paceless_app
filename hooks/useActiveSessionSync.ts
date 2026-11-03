@@ -32,8 +32,8 @@ export function useActiveSessionSync(snapshot: ActiveSessionSyncOptions): Active
     });
   }, []);
 
-  const { stopwatch, type, track } = snapshot;
-  const shape = `${type}:${String(stopwatch.startedAt !== null)}`;
+  const { stopwatch, type, track, locked } = snapshot;
+  const shape = `${type}:${String(stopwatch.startedAt !== null)}:${String(locked)}`;
 
   useEffect(() => {
     latestRef.current = snapshot;

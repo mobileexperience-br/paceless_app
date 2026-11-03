@@ -7,7 +7,7 @@ import { startableRunToday } from '@/lib/planProgress';
 import { localToday } from '@/lib/planDates';
 import { fetchActivePlan } from '@/lib/planQueries';
 import { withTimeout } from '@/lib/timeout';
-import { isResumePromptOpen } from '@/lib/resumePrompt';
+import { isResumePromptOpen, isResuming } from '@/lib/resumePrompt';
 import { isWorkoutMounted, isWorkoutOpen, reserveWorkoutOpen } from '@/lib/workoutPresence';
 import type { ActivePlan } from '@/types/training';
 
@@ -48,13 +48,14 @@ export function useStartWorkout(): UseStartWorkout {
       reserveWorkoutOpen();
       router.push(target);
     };
-    if (isWorkoutOpen() || isResumePromptOpen()) {
+    if (isWorkoutOpen() || isResumePromptOpen() || isResuming()) {
       if (isWorkoutMounted()) router.navigate(RESUME_ROUTE);
       return;
     }
     const saved = await loadResumableSession();
     if (saved !== null) {
-      const resume = options.directResume === true || (await askResume());
+      const samePlanSession = sessionId !== undefined && saved.session.userPlanWorkoutId === sessionId;
+      const resume = (options.directResume === true && samePlanSession) || (await askResume());
       if (resume) {
         open(RESUME_ROUTE);
         return;

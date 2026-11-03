@@ -128,7 +128,7 @@ export async function flushPendingEfforts(userId: string): Promise<void> {
     const latest = await readPendingEfforts();
     if (latest === null) return;
     const remaining = Object.fromEntries(
-      Object.entries(latest).filter(([activityId, entry]) => entry.userId === userId && !sentIds.includes(activityId)),
+      Object.entries(latest).filter(([activityId]) => !sentIds.includes(activityId)),
     );
     await writePendingEfforts(remaining);
   } finally {

@@ -13,6 +13,8 @@ import { WeekProgressCard } from '@/components/home/WeekProgressCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { useActivities } from '@/hooks/useActivities';
+import { useDialog } from '@/hooks/useDialog';
+import { takeDroppedNotice } from '@/lib/activityRejections';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProfile } from '@/hooks/useProfile';
 import { PlanError } from '@/components/plan/PlanStates';
@@ -40,10 +42,20 @@ export default function HomeScreen(): ReactElement {
   const weekStatus = status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null;
   const startLabel = hasRunToday || planLoading ? 'Iniciar treino' : 'Corrida livre';
 
+  const { alert } = useDialog();
+
   useFocusEffect(
     useCallback((): void => {
       void load();
-    }, [load]),
+      void takeDroppedNotice().then((count) => {
+        if (count > 0) {
+          void alert({
+            title: 'Atividade não salva',
+            message: 'Uma atividade foi descartada porque o servidor não aceitou os dados. Os demais treinos seguem salvos.',
+          });
+        }
+      });
+    }, [alert, load]),
   );
 
   return (

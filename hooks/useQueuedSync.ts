@@ -24,7 +24,7 @@ export function useQueuedSync(queuedId: string | null, onOutcome: (outcome: Queu
             return;
           }
           const queue = await readQueue();
-          if (!queue.some((draft) => draft.id === queuedId)) outcomeRef.current('synced');
+          if (queue !== null && !queue.some((draft) => draft.id === queuedId)) outcomeRef.current('synced');
         })
         .catch(() => undefined);
     }, QUEUE_RETRY_MS);
