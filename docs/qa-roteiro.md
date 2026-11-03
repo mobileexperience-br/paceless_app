@@ -1377,3 +1377,65 @@ Prioridade desta leva, além da regressão normal:
 - Treino: em execução e pausado, guiado e livre, resumo com botões visíveis sem rolar.
 - Pendências conhecidas para corrigir: aviso de GPS cortado com treino pausado; Salvar/Concluir do resumo fora da tela; GPS ligado durante "Retomar treino?"; abertura sem internet; deriva do GPS parado; diálogos com tema misturado; corte com fonte 1.3; sessão de força sem como iniciar; "0 min" em treinos curtos.
 - O paywall continua desligado por flag (docs/feature-flags.md).
+
+## QA noturno: modo estabilização (03/11, orquestrador)
+
+Motivo: o QA anterior deixou passar erros reais (o usuário achou no próprio celular). A partir desta rodada valem as regras abaixo, e cada achado é registrado com tela, passos, esperado, obtido, severidade, lente e print.
+
+### Regras da rodada
+
+- Nenhuma correção é aceita sem reproduzir o erro no A12 ANTES e confirmar que sumiu DEPOIS, com print dos dois (`adb -s RX8T10EZ26E exec-out screencap -p`).
+- Contas: só qa1 a qa4 `@paceless.app` (senha `PacelessQA#2026`). Reset por SQL (`update profiles set goal=null, level=null, onboarding_completed_at=null ...`; apagar `user_plans` e `activities` do usuário). Cadastro pelo app: uma tentativa por rodada; 429 vira achado de infraestrutura (SMTP próprio), não bug do app.
+- Fora de escopo: barra de navegação do Android (outra frente).
+
+### Três lentes em TODAS as telas
+
+Telas: onboarding (4 passos), paywall, login/cadastro/recuperar senha, Início, Plano (e detalhe de sessão), treino em andamento (guiado e livre, rodando e pausado), resumo/conclusão, Atividades (lista, filtros, detalhe), Perfil, Minha conta, configurações do plano, notificações, ajuda/termos, Nutrição (via acesso rápido), diálogos (retomar, descartar, permissões, offline).
+
+1. **Bugs:** quebra, trava, perde dado, duplica, mostra valor errado. Conferir no banco (SQL) o que a tela diz que gravou.
+2. **Estilo:** comparar com `theme/` e `docs/design-system.md` e com as outras telas: texto cortado ou sobreposto, contraste, alinhamento, espaçamento, hierarquia, quebra de linha ruim em tela pequena (A12, 720 px), consistência de botões, cards e chips, tema claro e escuro, fonte 1.3.
+3. **Usabilidade:** fluxo confuso, rótulo que não bate com o estado, valor sem sentido para o usuário, alvo de toque pequeno (< 44 dp), falta de feedback, mensagem de erro inútil, passo desnecessário, acessibilidade (TalkBack com rótulos, fonte grande).
+
+Regras de erro: nenhuma tela mostra erro genérico quando o servidor devolveu motivo conhecido; toda tela de erro tem saída (voltar, tentar de novo ou ir ao início).
+
+### Itens obrigatórios já conhecidos
+
+| id | tela | descrição | lente | severidade |
+|---|---|---|---|---|
+| N-RESUME-OVER-ONBOARDING | onboarding 1/4 | Com treino interrompido salvo no aparelho e onboarding não concluído, "Retomar treino?" aparece por cima do passo 1/4 e o usuário não sai: `useResumeWorkout` em `app/(app)/_layout.tsx` roda com sessão ativa, e "Retomar" leva a `/workout`, que o gate de onboarding manda de volta. Esperado: só perguntar depois do onboarding concluído (ou descartar sessão local de outro usuário/antiga); "Descartar" sempre fecha e limpa; o gate não cria laço com `/workout`. Reproduzir no A12 antes e depois. | bug | blocker |
+| N-WORKOUT-TOTAL-HIDDEN | treino em andamento | Linha "Tempo total" abaixo do cronômetro fica escondida atrás do card do bloco (aquecimento). Print 19:52. | estilo | major |
+| N-FREE-RUN-SHOWS-BLOCKS | treino em andamento | Cabeçalho "Treino livre" mas mostra blocos do plano ("Bloco 1 de 18"). Decidir: rótulo da sessão guiada quando há blocos, ou não mostrar blocos em treino livre. Conferir a origem do bloco (sessão do plano vazando para corrida livre). | bug/usabilidade | major |
+| N-WORKOUT-TITLE-CONTRAST | treino em andamento | Título "Corrida" no topo com pouco contraste. | estilo | minor |
+| N-AVG-PACE-LABEL-WRAP | treino em andamento | "Ritmo médio (min/km)" quebra em duas linhas e desalinha as três métricas. | estilo | minor |
+| N-AVG-PACE-EARLY | treino em andamento | Ritmo médio sem sentido no início (63:01 min/km com 0,03 km). Mostrar "--" até distância mínima. | usabilidade | minor |
+| K-01 (reconferir) | barra de abas | Play central inicia corrida de qualquer aba (sessão do plano hoje e pendente, senão livre), mesmo fluxo do "Iniciar treino"; barra Início, Plano, [play], Atividades, Perfil; Nutrição fora da barra (registrado em `docs/decisoes-provisorias-prd.md`). | bug | blocker (regressão) |
+| K-02 | login | Apple "provider not enabled": configuração do Supabase, fora do código. | infra | info |
+| K-03 | cadastro | 429 do e-mail do Supabase: SMTP próprio pendente. | infra | info |
+
+### Matriz obrigatória no aparelho
+
+Para cada linha: completar o onboarding no A12, conferir `profiles` (goal, level, dias, `onboarding_completed_at`) por SQL e o resultado na tela: plano gerado ou mensagem clara de nível sem plano. Nunca erro genérico nem tela presa.
+
+| nível | objetivo | conta | profiles ok | tela ok | print |
+|---|---|---|---|---|---|
+| iniciante total | (cada objetivo, ao menos uma vez na matriz) | qa1 | | | |
+| iniciante | | qa2 | | | |
+| intermediário | | qa3 | | | |
+| avançado | | qa4 | | | |
+
+Completar até cada objetivo do onboarding aparecer pelo menos uma vez (repetir contas com reset por SQL).
+
+Casos extras:
+- **Conta antiga:** perfil com dias de treino salvos e `goal`/`level` nulos (como as contas reais após a migration). Esperado: onboarding pede só o que falta ou leva ao fluxo certo, sem erro nem laço.
+- **Treino interrompido salvo no aparelho:** com onboarding pendente (N-RESUME-OVER-ONBOARDING), com onboarding concluído (retomar e descartar), e com sessão local de outro usuário (logout e login com outra conta).
+
+### Erros reais de produção (toda rodada)
+
+Ler os logs do Supabase das últimas horas (`query_logs`) e tratar cada erro de usuário real como achado, com a causa:
+- `function_edge_logs` com status >= 400 (função, status, motivo, se a tela mostrou o motivo);
+- `postgres_logs` com `error` ou `violates` (constraint, RPC, origem no app);
+- `auth_logs` com erro (separar 429/SMTP e Apple, já conhecidos).
+
+### Registro por rodada
+
+Cada rodada acrescenta aqui: achados novos (com lente), reconfirmados, corrigidos com print antes/depois, erros de produção lidos e não coberto.
