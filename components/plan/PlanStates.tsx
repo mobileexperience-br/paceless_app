@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { CalendarPlus } from 'lucide-react-native';
-import { Button, EmptyState } from '@/components';
-import { layout, sizes } from '@/theme';
+import { Button, EmptyState, Text } from '@/components';
+import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useRouter } from 'expo-router';
 
@@ -11,6 +11,9 @@ export function PlanLoading(): ReactElement {
   return (
     <View style={styles.center}>
       <ActivityIndicator accessibilityLabel="Carregando plano" color={colors.primaryDeep} />
+      <Text variant="caption" color={colors.textSecondary} style={styles.waiting}>
+        Verificando conexão...
+      </Text>
     </View>
   );
 }
@@ -77,5 +80,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: layout.controlHeight,
+  },
+  waiting: {
+    marginTop: spacing.sm,
   },
 });

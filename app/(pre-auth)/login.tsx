@@ -16,6 +16,7 @@ import type { InputRef } from '@/components/Input';
 import { useSession } from '@/hooks/useSession';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
 import { validateCredentials } from '@/hooks/validateAuth';
+import { networkErrorMessage } from '@/lib/authErrors';
 import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -28,25 +29,33 @@ export default function LoginScreen(): ReactElement {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const social = useSocialSignIn();
+
+  const clearError = (): void => {
+    setError(null);
+    setFieldError(false);
+  };
 
   const submit = async (): Promise<void> => {
     if (submittingRef.current) return;
     const invalid = validateCredentials(email, password);
     if (invalid) {
       setError(invalid);
+      setFieldError(true);
       return;
     }
     submittingRef.current = true;
-    setError(null);
+    clearError();
     setSubmitting(true);
     const result = await signIn(email.trim(), password);
     submittingRef.current = false;
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
+      setFieldError(result.error !== networkErrorMessage);
       return;
     }
     router.replace('/(app)');
@@ -73,11 +82,11 @@ export default function LoginScreen(): ReactElement {
             keyboardType="email-address"
             returnKeyType="next"
             submitBehavior="submit"
-            error={error !== null}
+            error={fieldError}
             value={email}
             onChangeText={(value: string) => {
               setEmail(value);
-              setError(null);
+              clearError();
             }}
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
@@ -89,11 +98,11 @@ export default function LoginScreen(): ReactElement {
             textContentType="password"
             returnKeyType="go"
             secure
-            error={error !== null}
+            error={fieldError}
             value={password}
             onChangeText={(value: string) => {
               setPassword(value);
-              setError(null);
+              clearError();
             }}
             onSubmitEditing={() => { void submit(); }}
           />
@@ -129,7 +138,7 @@ export default function LoginScreen(): ReactElement {
               disabled={social.busy}
               pending={social.provider === 'apple'}
               onPress={() => {
-                setError(null);
+                clearError();
                 void social.signInWithApple();
               }}
             />
@@ -139,7 +148,7 @@ export default function LoginScreen(): ReactElement {
             disabled={social.busy}
             pending={social.provider === 'google'}
             onPress={() => {
-              setError(null);
+              clearError();
               void social.signInWithGoogle();
             }}
           />

@@ -5,7 +5,8 @@ import { ConnectionError } from '@/components/ConnectionError';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
-import { formatLongDate } from '@/lib/planCalendar';
+import { planStartsCopy } from '@/lib/planStartCopy';
+import { planWeekWindow } from '@/lib/planWeekWindow';
 import { distanceLabel } from '@/lib/units';
 import { spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -18,6 +19,8 @@ interface WeekProgressCardProps {
   status: PlanWeekStatus | null;
   loading: boolean;
   startsOn: string | null;
+  attempt: number;
+  weekNumber: number;
   failed: boolean;
   onRetry: () => void;
 }
@@ -38,9 +41,9 @@ function planLines(status: PlanWeekStatus): string {
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }
 
-export function WeekProgressCard({ activities, status, loading, startsOn, failed, onRetry }: WeekProgressCardProps): ReactElement {
+export function WeekProgressCard({ activities, status, loading, startsOn, attempt, weekNumber, failed, onRetry }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
-  const week = summarizeWeek(activities, new Date());
+  const week = summarizeWeek(activities, new Date(), planWeekWindow(status));
   const { colors } = useTheme();
   const totals = `${formatWeekDistance(week.distanceMeters, unit)} ${distanceLabel(unit)} • ${formatDuration(week.durationSeconds)}`;
   const hasPlan = status !== null && status.eligible > 0 && startsOn === null;
@@ -77,7 +80,7 @@ export function WeekProgressCard({ activities, status, loading, startsOn, failed
         </View>
       ) : (
         <Text variant="caption" color={colors.textSecondary} style={styles.label}>
-          {startsOn !== null ? `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}` : workoutsLabel(week.workouts)}
+          {startsOn !== null ? planStartsCopy(startsOn, attempt, weekNumber) : workoutsLabel(week.workouts)}
         </Text>
       )}
       {week.workouts > 0 && startsOn === null ? (

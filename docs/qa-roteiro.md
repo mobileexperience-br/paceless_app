@@ -1940,6 +1940,301 @@ Aparelho não verificado nesta rodada (sem build novo; OTA pendente).
 
 Verificação: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` sem erros, `npm test` 101/101.
 
+## Rodada 9 — Frente A (QA do aparelho RX8T10EZ26E, 04/11 14:43 a 15:32)
+
+Contas novas por SQL: `qa+z9a`, `z9b`, `z9c`, `z9d@paceless.test` (z9d apagada no A23). Evidências em `scratchpad/qa-layout/r9/device/` (screenshots 00 a 141).
+
+### Achados novos
+
+| id | severidade | resumo |
+|----|-----------|--------|
+| R9-OTA-R8-NOT-DELIVERED | major (infra) | O aparelho segue sem os commits da rodada 8 (`f6670fc`/`a9ff7b3`): treino offline de 61 s mostra "Será marcado no plano quando a conexão voltar" (o código atual usa o aviso condicional/"não foi marcado"); a aba Perfil reabre no sub-ecrã anterior (R8D-PROFILE-TAB-KEEPS-SUBSCREEN). Publicar OTA `preview`. Screenshots 50, 141. |
+| R9-BELL-OPENS-IN-PROFILE-TAB | minor | O sino do Início abre Notificações dentro da pilha de Perfil: a barra marca Perfil e Voltar leva à raiz do Perfil, não ao Início. Screenshots 135, 136, 138. |
+| R9-FIRST-WORKOUT-NEEDS-200M | minor (produto) | Corrida de 244 s com 7 m (sem GPS/sinal fraco) não concede `first_workout` (gatilho exige `distance_meters >= 200`), enquanto a sessão do plano conclui só por duração. Sem aviso na UI. |
+| R9-HOME-REST-DAY-AFTER-ADVANCE | minor | Ao avançar a semana numa quarta (dia de treino do plano), a semana 2 começa na segunda seguinte; o Início diz "Hoje é dia de descanso" e o bloco "Semana 2" mostra "0,00 km • <1 min" de atividades fora da janela. Screenshot 137. |
+| R9-SIGNUP-DOMAIN-REJECTED | info (infra) | Cadastro com `qa+cad0411@paceless.app`: Supabase 400 `email_address_invalid` (sem 429). A01 não é completável com domínios de teste. App mostra "Informe um e-mail válido." (correto). Log auth 18:14:00Z. |
+| R9-LOGIN-OFFLINE-RED-FIELDS | minor | Login offline pinta e-mail e senha em vermelho, embora o erro seja de conexão. Screenshot 102. |
+| R9-BACK-FROM-SUMMARY-EXITS-APP | minor (não reproduzido) | Uma vez, Voltar no resumo (corrida livre de ~4 min com tela bloqueada) saiu do app; 3 repetições (Início, Atividades, Perfil) voltaram ao Início. Screenshot 92. |
+| R9-QA2-WEEK-DATA-INCONSISTENT | minor (dado) | qa2: plano ativo com sessões da semana 1 em 27/10 e 30/10 mas `current_week_started_on=2026-11-09`; UI mostra "Semana encerrada" e lista a semana 1 como 9 a 15 nov. Provável efeito de SQL manual; conferir se alguma RPC produz isso. |
+
+### Reconfirmados ainda abertos
+NR4-GUIDED-BLOCK-TIMER-CLIPPED e NR4-GUIDED-HR-ROW-CLIPPED (fonte 1.0, screenshots 30, 85), R8-GPS-WARNING-OVERLAP (Abrir configurações cortado, 30), R8-GPS-ON-DURING-RESUME-DIALOG (HIGH_ACCURACY ativo com o diálogo aberto, 44), R8-TAB-LABEL-WRAP-FONT13 (83), R2-NOTIF-DENIED-TOGGLE-ON (77), NR4-QUEUED-LABEL ("Sincronizando" offline, 52), NR4-NUTRITION-DEAD-CTAS (99), D-TERMS-PLACEHOLDERS (80), D5-PLAY-SPINNER (cerca de 5 s offline, 53), R6-WORKOUT-A11Y-TREE (árvore de acessibilidade defasada após fechar diálogos).
+
+### Confirmado funcionando
+K-01 (play em Início, Atividades e Perfil; sessão guiada e corrida livre; GPS negado; offline com diálogo; toque duplo cria um treino), A02 a A08, A09 (3 combinações), A10, A11, A13 (uma só atividade e esforço), A14 (5 valores), A15 (totais batem com o banco), A16 (avançar), A17, A18 a A21, A23 (sem órfãos), R8-ONBOARDING-NO-SIGNOUT, R8-PROFILE-NAME-STALE-ERROR.
+
+### Não coberto
+Google completo (só contas reais no aparelho), Apple (iOS), rotação (app em retrato), Repetir semana, corrida ao ar livre real, avatar, paywall (flag).
+
+## Rodada 9 — consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend remoto) e C (código). K-01 (play central) confirmado no aparelho em Início, Atividades e Perfil. tsc, eslint e testes (101/101) limpos.
+
+### Achados novos confirmados
+
+| id | severidade | status |
+|---|---|---|
+| NEW-C-STRENGTH-SESSIONS-BLOCK-WEEK-AND-ACHIEVEMENT | major | aberto (regra provisória até decisão do Pedro, DP-86) |
+| NEW-C-PUSH-REMOVAL-FLUSHED-AS-NEXT-USER | minor | aberto |
+| NEW-C-AVATAR-TIMEOUT-DELETES-LIVE-FILE | minor | aberto |
+| NEW-C-UPDATE-NAME-PARTIAL-SUCCESS-REPORTED-AS-FAILURE | minor | aberto |
+| NEW-C-PROGRESS-SUMMARY-WEEK-TZ-HARDCODED | minor | aberto |
+| NEW-C-HEALTH-IMPORT-BAD-ROW-RETRIES-EVERY-SYNC | minor | aberto |
+| R9-BELL-OPENS-IN-PROFILE-TAB | minor | aberto |
+| R9-LOGIN-OFFLINE-RED-FIELDS | minor | aberto |
+| R9-HOME-REST-DAY-AFTER-ADVANCE | minor | aberto |
+
+### Descartados ou já conhecidos
+
+| id | motivo |
+|---|---|
+| R9-OTA-R8-NOT-DELIVERED | duplicado de R8D-OTA-NOT-DELIVERED (infra, publicar OTA no canal preview) |
+| R9-FIRST-WORKOUT-NEEDS-200M | comportamento intencional da correção NR3-ACH-FIRST-WORKOUT-TRIVIAL |
+| R9-SIGNUP-DOMAIN-REJECTED | infra (domínio de teste rejeitado pelo Supabase, como K-03) |
+| R9-BACK-FROM-SUMMARY-EXITS-APP | não reproduzido em três repetições |
+| R9-QA2-WEEK-DATA-INCONSISTENT | dado manipulado por SQL em outra frente |
+| R9-REOPENED-GUIDED-LAYOUT-FONT10, R9-REOPENED-MISC | reconfirmação de ids já abertos; o aparelho ainda não tem a OTA da rodada 8 |
+| R9B-USER-LOCAL-TODAY-ARBITRARY-UUID-REMOTE | já registrado (REVIEW-USER-LOCAL-TODAY-ARBITRARY-UUID): reaplicar a migration no remoto |
+| R9B-REVENUECAT-WEBHOOK-NOT-CONFIGURED | infra: definir o secret do webhook antes do release |
+
+Fechados no remoto (frente B): NB2-MIGRATION-20261104100000-NOT-APPLIED, NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD, B14-ZERO-DURATION-BYPASSES-SPEED-LIMIT, B14-EXTERNAL-ID-UNBOUNDED.
+
+## Rodada 10 — correções (implementador, fix/device-qa)
+
+| id | severidade | status | o que mudou |
+|----|-----------|--------|-------------|
+| NEW-C-STRENGTH-SESSIONS-BLOCK-WEEK-AND-ACHIEVEMENT | major | corrigido (remoto) | migrations `20261104140000_strength_excluded_from_week` e `20261104140100_achievement_week_excludes_strength`: `plan_week_state` e `award_achievements_for_activity` contam só `kind = 'run'`. DP-86 atualizado |
+| NEW-C-PUSH-REMOVAL-FLUSHED-AS-NEXT-USER | minor | corrigido | `lib/pushTokens.ts`: `delete ... select('id')` (sucesso só com linha removida); marcador guarda `{ token, userId }` e só é processado pelo mesmo usuário |
+| NEW-C-AVATAR-TIMEOUT-DELETES-LIVE-FILE | minor | corrigido | `hooks/useAvatar.ts`: arquivo novo só é removido em `AvatarError` (erro confirmado do servidor), não em timeout |
+| NEW-C-UPDATE-NAME-PARTIAL-SUCCESS-REPORTED-AS-FAILURE | minor | corrigido | `hooks/useUpdateName.ts`: falha de `auth.updateUser` não retorna erro depois que `profiles` foi salvo |
+| NEW-C-PROGRESS-SUMMARY-WEEK-TZ-HARDCODED | minor | corrigido (remoto) | migration `20261104140200_progress_summary_user_timezone`: `get_progress_summary` usa o fuso de `notification_settings` (helper `user_timezone()`) |
+| NEW-C-HEALTH-IMPORT-BAD-ROW-RETRIES-EVERY-SYNC | minor | corrigido | `lib/healthImport.ts`: `isStorableWorkout` espelha as checks de `activities` (velocidade, duração 0, janela, FC); fallback por linha com `withTimeout`; rejeições 23514 lembradas em `lib/healthRejected.ts` |
+| R9-BELL-OPENS-IN-PROFILE-TAB | minor | corrigido | Notificações movida para `app/(app)/notifications.tsx` (fora das abas); Voltar volta à origem (Início ou Perfil) |
+| R9-LOGIN-OFFLINE-RED-FIELDS | minor | corrigido | `app/(pre-auth)/login.tsx`: campos em erro só para validação/credencial; `networkErrorMessage` exportada de `lib/authErrors.ts` |
+| R9-HOME-REST-DAY-AFTER-ADVANCE | minor | corrigido | `lib/todayView.ts`: semana ainda não iniciada mostra "A semana N começa em <data>"; `summarizeWeek` aceita janela (`WeekProgressCard` usa a semana do plano) |
+| K-01 botão central de play | já implementado (DP-46/DP-47) | sem mudança | `components/navigation/PlayTabBar.tsx` já inicia a corrida pelo `useStartWorkout`; Nutrição já fora da barra |
+
+Validação: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` (101/101) limpos.
+Pendência fora do código: login Apple ("provider not enabled") é configuração do Supabase.
+
+## Rodada 10 (loop) — Frente A (QA do aparelho RX8T10EZ26E, 04/11 15:57 a 16:27)
+
+Evidências: `scratchpad/qa-layout/r10/device/*.png` (prints 00 a 183). OTA: o canal `preview` mostra como mais recente "QA rodada 8 review" (publicada ~1 h antes); `expo-updates` registrou "No update available" no segundo início. Não há OTA com as correções das rodadas 9 a 12 listada no canal; mesmo assim o cadastro já mostra só o campo inválido em vermelho (DP-111), então parte do código r12 está no aparelho. Contas: z9b (já logada), qa2 (resetada, onboarding completo), qa3 (nível não elegível). Cadastro: 1 tentativa (`qa+cad1104@paceless.app`), POST 400 no Auth (domínio recusado, infra).
+
+### Achados novos
+| id | severidade | resumo |
+|---|---|---|
+| R10A-NOTIF-DENIED-TOGGLE-STILL-ON | major | Com `POST_NOTIFICATIONS` revogada, Notificações abre com o switch LIGADO e sem aviso (print 140). Só depois de desligar e ligar aparece o aviso + "Abrir configurações" (142). Correção r12 do R2-NOTIF-DENIED-TOGGLE-ON não vale no aparelho. |
+| R10A-FONT13-WORD-BREAK | minor | Fonte 1.3: "Musculação" quebra no meio da palavra ("Musculaçã/o") no acesso rápido do Início e nas abas de Atividades ("Caminhad/a", "Musculaç/ão") (41, 43). |
+| R10A-NUTRITION-TABS-INERT | minor | Nutrição: abas Plano e Receitas ficam destacadas mas mostram o conteúdo de "Hoje" (135). Junto com os CTAs mortos (NR4-NUTRITION-DEAD-CTAS, reconfirmado: "Adicionar" e "Ver detalhes" não fazem nada, 133/134). |
+| R10A-OFFLINE-SLOW-FAIL | minor | Sem rede, Plano e Atividades ficam ~20 s em spinner antes do erro com "Tentar novamente" (121 a 124); play offline fica ~20 s em spinner sem texto antes do diálogo "Sem conexão" (19 a 23). O aparelho já sabe que está offline. |
+| R10A-WORKOUT-A11Y-TREE | minor (precisa confirmar com TalkBack) | `uiautomator dump` na tela de treino devolve nós de outra tela (Notificações) ou do diálogo "Descartar treino?" já dispensado, nunca os controles do treino. Árvore de acessibilidade do treino parece não refletir a tela. |
+| R10A-SIGNUP-SERVER-400-COPY | minor (infra) | E-mail bem formado recusado pelo Auth (400) mostra "Informe um e-mail válido." sem destacar o campo, mesmo depois do Auth recusar o domínio (75). |
+| R10A-WEEK-TIME-ROUNDING | baixa confiança | Último treino de 1:47 aparece "1 min" e o total da semana soma "3 min" (13, 28): arredondamento diferente entre item e agregado. |
+
+### Reconfirmados abertos (não contam como novos)
+NR4-GUIDED-BLOCK-TIMER-CLIPPED e NR4-GUIDED-HR-ROW-CLIPPED (guiado em fonte 1.0: "4:57" cortado no topo do card e "Frequência cardíaca indisponível" cortada, 90/91), NR5-PLAN-TAB-STUCK-ON-SESSION-DETAIL (abrir sessão pelo card do Início, trocar de aba e voltar ao Plano ou tocar de novo na aba continua no detalhe, 63/65/66), R7A-SIGNOUT-DESTRUCTIVE-PRIMARY ("Sair" é o botão verde primário, 67), NR4-CONFIG-CHANGE-DROPS-WORKOUT (mudar `font_scale` com treino ativo tira da tela de treino para o Início com "Retomar treino?"; treino não se perde, 181; ocorre também com troca automática de tema do sistema), R7-GPS-ON-DURING-RESUME-DIALOG (ícone de GPS ligado no diálogo "Retomar treino?", 08), R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL (início frio offline: "Plano atual" vazio e "Carregando seu treino" com "Iniciar treino" ativo, 120; Início online 25 s depois ainda com "Sem conexão" até tocar em tentar, 27), R11-SUMMARY-CONCLUIR-BELOW-FOLD (11), C-PAYWALL-NUTRITION-BENEFIT (97), R9-BELL-OPENS-IN-PROFILE-TAB (sino abre Notificações com a aba Perfil destacada, 160), R6-GPS-DRIFT-STATIONARY (0,04 km parado em 1:47, 07; 0,02 km em 35 s, 92).
+
+### Corrigidos e confirmados no aparelho
+K-01 play central (inicia corrida livre de Perfil/Início e sessão guiada de Atividades, barra Início/Plano/play/Atividades/Perfil, Nutrição fora da barra, toque triplo abre um só treino, 04/90/170); retomar após force-stop sem duplicar (08 a 13, uma linha em `activities` com `perceived_effort=moderate`); R2-EFFORT-UNSAVED-ON-CONCLUDE (Concluir com sensação selecionada grava, offline também: `hard` uma vez após religar, 24 a 27); R12-SIGNUP-ALL-FIELDS-RED e erro do cadastro some ao editar (71/72/78); onboarding retoma no passo 3 após force-stop e toque duplo em "Continuar" gera um só plano (82 a 87, `user_plans`=1); D-GUIDED-SHORT-COMPLETES e DP-115 (guiado de 35 s: "O treino do plano não foi marcado como concluído", sessão `interrupted/too_short` e "Iniciar treino" volta, 92 a 94); GPS negado mostra aviso e "Abrir configurações" sem sobrepor com treino pausado (15/16); configurações do plano com confirmação "Refazer o plano?" e linha nova no banco (100 a 105); estados não elegíveis (qa3) coerentes no Início e no Plano; troca de conta sem vazamento de dados (qa2 para qa3).
+
+### Não coberto
+Exclusão de conta (sem conta descartável), login Apple/Google, recuperação de senha (rate limit de e-mail), upload de avatar, conclusão real de sessão do plano (mínimo de 17 min para a sessão de 34 min), A16 repetir/avançar semana e A17 conquistas, rotação (app travado em retrato), tela bloqueada por longo prazo, Health Connect real.
+
+## Rodada 10 — Consolidação (orquestrador)
+
+Aparelho rodou a OTA "QA rodada 8 review": correções das rodadas 9 e 10 não estão no APK testado.
+
+| id | severidade | status |
+|---|---|---|
+| C10-RESUME-DISCARDS-OTHER-USERS-RUN | minor | novo, confirmado no código |
+| C10-HEALTH-IMPORT-NO-TIMEOUT-HOLDS-SYNC-LOCK | minor | novo |
+| C10-WEEK-CARD-PLAN-WINDOW-EXCLUDES-NEW-CALENDAR-WEEK | minor | novo |
+| C10-DELETE-ACCOUNT-RC-BEFORE-USER | minor | novo |
+| C10-PUSH-PENDING-REMOVAL-STUCK-AND-SINGLE-SLOT | minor | novo |
+| C10-PUSH-FN-PARTIAL-FAILURE-LOSES-DEAD-TOKENS | minor | novo |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | minor | novo (decisão do Pedro sobre correção de CPF) |
+| B15-BLANK-NAME-ACCEPTED | minor | novo |
+| B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH | minor | novo (resolver no merge com a main) |
+| R10A-FONT13-WORD-BREAK | minor | novo |
+| R10A-OFFLINE-SLOW-FAIL | minor | novo |
+| R10A-NOTIF-DENIED-TOGGLE-STILL-ON | major | descartado: correção já no código (useNotificationSettings), OTA não publicada |
+| R10A-NUTRITION-TABS-INERT | minor | duplicado de NR4-NUTRITION-DEAD-CTAS |
+| R10A-WORKOUT-A11Y-TREE | — | não confirmado (precisa TalkBack) |
+| R10A-SIGNUP-SERVER-400-COPY | — | infra (domínio de teste recusado) |
+| R10A-WEEK-TIME-ROUNDING | — | baixa confiança, não confirmado |
+| B15-QA1-RESET-BY-OTHER-FRONT | — | ambiente de teste, não é bug |
+| B15-LEAKED-PASSWORD-PROTECTION-OFF | — | infra (config do Auth antes do release) |
+| C10-RPC-AND-GENERATE-PLAN-TZ-SAO-PAULO | minor | reaberto (família B13-TRANSITION-TZ-HARDCODED) |
+| REOPEN user_local_today(uuid), NB2 corpo grande, segredos Edge | — | reconfirmados abertos (infra/remoto) |
+| NR4-GUIDED-BLOCK-TIMER-CLIPPED, NR5-PLAN-TAB-STUCK, NR4-CONFIG-CHANGE, R7A-SIGNOUT-DESTRUCTIVE | — | reconfirmados no APK antigo; revalidar após OTA |
+
+### Rodada 10 — correções aplicadas (branch fix/device-qa)
+
+| id | status | onde |
+|---|---|---|
+| K-01 play central | já estava implementado (DP-113); código conferido: barra Início, Plano, play, Atividades (`Activity`), Perfil; Nutrição fora da barra (DP-47/DP-112) | `components/navigation/PlayTabBar.tsx`, `app/(app)/(tabs)/_layout.tsx` |
+| C10-RESUME-DISCARDS-OTHER-USERS-RUN | corrigido (DP-120) | `hooks/useResumeWorkout.ts`, `lib/activeSession.ts` |
+| C10-HEALTH-IMPORT-NO-TIMEOUT-HOLDS-SYNC-LOCK | corrigido: SELECT e upsert em lote com `withTimeout`; fallback para no primeiro erro que não seja 23514 | `lib/healthImport.ts` |
+| C10-WEEK-CARD-PLAN-WINDOW-EXCLUDES-NEW-CALENDAR-WEEK | corrigido: semana encerrada usa a semana de calendário | `components/home/WeekProgressCard.tsx` |
+| C10-DELETE-ACCOUNT-RC-BEFORE-USER | corrigido (DP-121): avatares, RevenueCat com timeout, depois Auth | `supabase/functions/delete-account/index.ts` |
+| C10-PUSH-PENDING-REMOVAL-STUCK-AND-SINGLE-SLOT | corrigido (DP-124) | `lib/pushTokens.ts` |
+| C10-PUSH-FN-PARTIAL-FAILURE-LOSES-DEAD-TOKENS | corrigido (DP-124); envio ao Expo movido para `expo.ts` para caber em 200 linhas | `supabase/functions/push/index.ts`, `supabase/functions/push/expo.ts` |
+| B15-BLANK-NAME-ACCEPTED | migração criada, NÃO aplicada no remoto (aguarda aprovação) | `supabase/migrations/20261104150000_profiles_name_not_blank.sql` |
+| R10A-FONT13-WORD-BREAK | corrigido: `numberOfLines={1}` e `adjustsFontSizeToFit` no acesso rápido e nas abas de Atividades | `components/home/QuickAccess.tsx`, `components/SegmentedTabs.tsx` |
+| R10A-OFFLINE-SLOW-FAIL | corrigido (DP-123): leitura de sessão limitada a 8 s (era sem limite, causa dos ~20 s); texto "Verificando conexão..." no Plano, Atividades, Início e play | `lib/activityQueue.ts`, `hooks/useActivePlan.ts`, `components/plan/PlanStates.tsx`, `app/(app)/(tabs)/activities.tsx` |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | só documentado (DP-119); código de CPF não existe nesta branch, então o mapeamento de 23505 fica para o merge com a main | `docs/decisoes-provisorias-prd.md` |
+| B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH | não mexido. Ao mesclar com a main, conferir a ordem: a migração desta branch é `20261104150000` e a da main é `20261104180552` | — |
+
+## Rodada 11 — Consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend) e C (código). O aparelho rodou a mesma OTA da rodada 10 ("No update available"), então as correções das rodadas 10 e 11 não foram validadas lá. Os itens reabertos pela Frente A ficam como estão até a OTA ser publicada.
+
+### Achados novos confirmados
+
+| id | severidade | status |
+|---|---|---|
+| B16-ACTIVITIES-CREATED-AT-WRITABLE-QUOTA-BYPASS | major | aberto |
+| R11A-FAZER-DE-NOVO-STARTS-FREE-RUN | minor | aberto |
+| R11A-STRENGTH-FILTER-CTA-STARTS-RUN | minor | aberto |
+| R11A-NAME-OFFLINE-GENERIC-COPY | minor | aberto |
+| R11A-ACTIVITY-TITLE-LOSES-SESSION-NAME | minor | aberto |
+| B16-USER-LOCAL-TODAY-CROSS-USER | minor | aberto |
+| R10C-ACTIVITIES-WEEK-WINDOW-MISMATCH | minor | aberto |
+| R10C-HEALTH-DISCONNECT-PARTIAL-NO-RETRY | minor | aberto |
+| R10C-HEALTH-REJECTED-GLOBAL-UNBOUNDED | minor | aberto |
+| R10C-WEBHOOK-FETCH-NO-TIMEOUT | minor | aberto |
+| R10C-PUSH-REGISTER-NO-TIMEOUT | minor | aberto |
+
+### Descartados ou duplicados
+
+- R11A-OTA-NOT-REPUBLISHED: processo, já apontado na rodada 10. Publicar a OTA no canal preview antes da próxima Frente A.
+- R11A-FREE-RUN-NO-MINIMUM: duplica NR2-STATIONARY-RUN-COUNTS e NR3-ACH-FIRST-WORKOUT-TRIVIAL.
+- R11A-TRANSITION-400-AFTER-SYNC: sem efeito visível e causa não confirmada; o cliente já trata como permanente.
+- K-03-SIGNUP-SERVER-400: infraestrutura (domínio/SMTP), mesmo item de R10A-SIGNUP-SERVER-400-COPY.
+- B15-BLANK-NAME-ACCEPTED, NB2-GENERATE-PLAN-LARGE-BODY-HANG, B16-DRIFT-MIGRATIONS-QA-BRANCH: já registrados e ainda abertos (migrações do repo não aplicadas no remoto).
+- REOPEN-RECONFIRMED-STILL-OPEN: itens já registrados, não validáveis sem a OTA nova.
+- NB2-MIGRATION-20261104100000-NOT-APPLIED: passa a corrigido (aplicada no remoto com outro timestamp).
+
+## Rodada 11 — correções (implementador, fix/device-qa)
+
+### Processo
+
+- OTA base publicada antes das correções: canal `preview`, mensagem "QA rodada 11 base", commit `356b310`, update Android `01a1a85e-6b16-74cf-983e-122ab844e5b6`, runtime `22b74aa1...`.
+- Verificação estática: `npx tsc --noEmit` OK; `npx eslint . --max-warnings 0` OK; `npm test` 101/101 OK. Nada testado no aparelho ainda.
+
+### Feito
+
+| Achado | Estado | Onde |
+|---|---|---|
+| B16-ACTIVITIES-CREATED-AT-WRITABLE-QUOTA-BYPASS | corrigido no remoto | migração `20261104190000_activities_insert_column_grant.sql`. Aplicada no remoto. `has_column_privilege(authenticated, created_at, INSERT)` = false; insert normal segue passando (teste em transação revertida). `perceived_effort` UPDATE mantido |
+| R11A-FAZER-DE-NOVO-STARTS-FREE-RUN | corrigido | rótulo "Fazer uma corrida livre" em `plan/session/[id].tsx`; DP-125 |
+| R11A-STRENGTH-FILTER-CTA-STARTS-RUN | corrigido | `components/activities/ActivitiesEmpty.tsx` esconde o CTA no filtro Musculação; DP-129 |
+| R11A-NAME-OFFLINE-GENERIC-COPY | corrigido | `hooks/useUpdateName.ts` usa `OFFLINE_MESSAGE` para rede e timeout |
+| R11A-ACTIVITY-TITLE-LOSES-SESSION-NAME | corrigido | `lib/activities.ts` (embed `user_plan_workouts!user_plan_workout_id` → `plan_workouts.title`, validado na API) e `ActivityRow`; DP-128 |
+| R10C-ACTIVITIES-WEEK-WINDOW-MISMATCH | corrigido | `lib/planWeekWindow.ts` (extraído de `WeekProgressCard`), usado também em Atividades; DP-127 |
+| R10C-HEALTH-DISCONNECT-PARTIAL-NO-RETRY | corrigido | `useHealthHub.disconnect` apaga importados antes de marcar `disconnected`; `connectedDevices` com `withTimeout` |
+| R10C-HEALTH-REJECTED-GLOBAL-UNBOUNDED | corrigido | `lib/healthRejected.ts`: chave por usuário (`paceless:healthRejectedExternalIds:<userId>`), 500 IDs mais recentes, limpeza em `clearSignedOutData` |
+| R10C-WEBHOOK-FETCH-NO-TIMEOUT | corrigido e publicado | `revenuecat-webhook`: timeout de 8 s no fetch e 503 quando a consulta falha. Deploy: versão 7, `verify_jwt` false |
+| R10C-PUSH-REGISTER-NO-TIMEOUT | corrigido | `lib/pushTokens.ts`: `getExpoPushToken` e RPC com `withTimeout` |
+| K-01 botão central de play | já estava implementado (DP-113, DP-126), sem mudança | `components/navigation/PlayTabBar.tsx` chama `startWorkout()` (mesmo fluxo do Início). Barra: Início, Plano, play, Atividades, Perfil. Não reexecutado no aparelho nesta rodada |
+
+### Não aplicado
+
+- **B16-USER-LOCAL-TODAY-CROSS-USER (não aplicado).** O `revoke execute ... from authenticated` quebra a policy `activities_insert_own`, que chama `user_local_today(auth.uid())` como `authenticated`. Teste em transação revertida: `permission denied for function user_local_today`, tanto no caminho da policy quanto no RPC. Como anon e public já não têm EXECUTE no remoto, nada foi revogado. Para fechar o achado é preciso trocar a policy por uma função própria do usuário (`user_local_today_self()`, sem argumento, usa `auth.uid()`) e só depois revogar a versão com `p_user`. Mudança de policy de insert: pede aprovação.
+
+### Drift de banco (novo)
+
+- O remoto não bate com o repo. O remoto tem `user_local_today(p_user uuid)` (SECURITY DEFINER), usada pela policy de insert. O arquivo `20261104130000_activity_insert_user_timezone.sql` define `user_local_today()` sem argumento. Os nomes e timestamps das migrações remotas também diferem dos arquivos (ex.: remoto `20261104172756_activity_insert_user_timezone`).
+- Antes de qualquer `db push`, reconciliar o histórico. Não foi feito nesta rodada.
+
+### Pendências fora do código
+
+- K-02 (Apple "provider not enabled") e K-03 (429): sem tentativa de cadastro nesta rodada.
+- O POST sem `Authorization` no `revenuecat-webhook` retornou 500 na sonda. A causa não foi confirmada; pode ser secret ausente (B-02, sob responsabilidade do usuário).
+
+## Rodada 12 — Consolidação (orquestrador)
+
+Frentes: A (aparelho RX8T10EZ26E), B (backend remoto), C (código: tsc, eslint e 101/101 testes limpos, sem achado).
+O aparelho seguiu sem OTA novo ("No update available"), então as correções das rodadas 10 a 12 não foram validadas no aparelho. É o mesmo item de processo de R11A-OTA-NOT-REPUBLISHED (publicar `eas update --channel preview --environment preview`), não é bug do app.
+
+| id | severidade | status |
+|---|---|---|
+| R12A-HOME-VS-PLAN-REPEAT-COPY | minor | aberto (confirmado no código: `components/home/WeekProgressCard.tsx` e `lib/todayView.ts` ignoram a tentativa; `components/plan/PlanHero.tsx` usa "Repetição da semana N") |
+| B17-AVATAR-PATH-TRAVERSAL-ACCEPTED | minor | aberto |
+| B17-ROUTE-CONTENT-UNVALIDATED | minor | aberto |
+| B17-ACTIVITY-48H-AND-ONBOARDING-FUTURE | minor | aberto |
+
+Descartados ou não novos:
+
+- R12A-OTA-NOT-REPUBLISHED: processo, duplicado de R11A-OTA-NOT-REPUBLISHED.
+- R12A-SIGNUP-STALE-ERROR-AFTER-GOOGLE-CANCEL: duplicado de R8D-SIGNUP-ERROR-STALE (aparelho roda bundle antigo).
+- R12A-GERAR-PLANO-NO-PROGRESS: não confirmado. O código já desabilita o botão e mostra "Salvando..."/"Atualizando plano..." durante `save`/`regenerate`; o print a 1 s não prova a falta de estado. Revalidar com o OTA novo.
+- R12A-SIGNUP-TEST-DOMAIN-REJECTED: infraestrutura/roteiro (Supabase recusa o TLD .test). Nas próximas rodadas, o teste de cadastro usa só validação local, ou fica pendente do SMTP próprio.
+- R12A-REOPEN-GUIDED-LAYOUT e R12A-REOPEN-OTHERS: IDs já registrados, sem validação por falta de OTA.
+- R12A-NOTE-PLAN-STARTS-NEXT-MONDAY: decisão de produto (DP-26/27), pendente com o Pedro.
+
+## Rodada 12 — correções (implementador, fix/device-qa)
+
+### Feito
+
+| Achado | Estado | Onde |
+|---|---|---|
+| B17-AVATAR-PATH-TRAVERSAL-ACCEPTED | corrigido no remoto | migração `20261104220000_avatar_path_owner_format.sql`. `profiles_insert_own` e `profiles_update_own` aceitam `avatar_path` nulo ou `^<auth.uid()>/[A-Za-z0-9_-][A-Za-z0-9_.-]*$`. Teste do padrão no remoto (regex): `<uid>/a.jpg` passa, `<uid>/../<outro>/x.jpg` é recusado. Nenhum avatar atual no remoto foge do padrão `<uid>/<timestamp>.jpg`. Usada `WITH CHECK` (não constraint), porque a constraint não enxerga `auth.uid()` |
+| B17-ROUTE-CONTENT-UNVALIDATED | corrigido no remoto | migração `20261104220100_activity_route_points_valid.sql`: função imutável `route_points_valid(jsonb)` usada em `activities_route_max_length`. Rejeita não-array, mais de 20000 pontos, ponto que não seja objeto, `latitude`/`longitude` ausentes ou não numéricos, lat fora de -90..90 e lng fora de -180..180. Formato do app: `RoutePoint` (`lib/geo.ts`) com `latitude`, `longitude`, `timestamp`. Testado: `{"a":1}`, lat 999, lng ausente, elemento escalar e lat string recusados; array válido e `null` aceitos |
+| B17-ACTIVITY-48H-AND-ONBOARDING-FUTURE | corrigido no remoto | migração `20261104220200_activity_duration_and_onboarding_bounds.sql`: `activities_duration_limit_check` passa a `duration_seconds <= 86400`. Trigger `profiles_onboarding_not_future` (BEFORE INSERT/UPDATE OF `onboarding_completed_at`) recusa valor acima de `now() + 5 minutos` com SQLSTATE 22023. SELECT antes de aplicar: 0 atividades com duração acima de 86400, 0 com `ended_at - started_at` acima de 86400, 0 perfis com onboarding no futuro. Não foi adicionada constraint de janela `ended_at - started_at`, porque tempo pausado pode fazê-la passar de 86400 com duração válida |
+| R12A-HOME-VS-PLAN-REPEAT-COPY | corrigido | novo helper `lib/planStartCopy.ts` (`planStartsCopy`, com teste em `lib/planStartCopy.test.ts`). Usado por `PlanHero`, `WeekProgressCard` e `todayViewOf` (`lib/todayView.ts`). Início passa `attempt` (status da semana) e `weekNumber` (`currentWeekNumber(plan)`) |
+| Cliente alinhado ao banco | corrigido | `lib/healthImport.ts`: `MAX_DURATION_SECONDS` 172800 → 86400, para o filtro local bater com o banco |
+| K-01 botão central de play | já estava implementado (DP-46, DP-73, DP-113), sem mudança | `components/navigation/PlayTabBar.tsx` chama `useStartWorkout().startWorkout()`. Barra: Início, Plano, play, Atividades (`Activity`), Perfil. Nutrição fora da barra (DP-47) |
+
+### Drift de banco (confirmado nesta rodada)
+
+- O remoto tinha `activities_route_max_length` como `CHECK ((jsonb_array_length(route) <= 20000)) NOT VALID`, sem o `jsonb_typeof`. O arquivo `20261103240100_activities_payload_limits.sql` tem o guard, mas o remoto não tem essa definição. Por isso `route='{"a":1}'` dava 22023 bruto. Corrigido pela migração nova, que faz drop e recria a constraint.
+- As migrações novas foram aplicadas com `apply_migration`, e o remoto registra a versão pelo horário da aplicação. Os nomes batem com os arquivos.
+
+### Não feito / pendências fora do código
+
+- K-02 (Apple "provider not enabled"): configuração do Supabase, fora do código. Sem tentativa nesta rodada.
+- K-03 (429 no cadastro por e-mail): infraestrutura, SMTP próprio pendente. Sem conta criada nesta rodada. As contas qa1 a qa4 não foram usadas.
+- OTA `preview` publicada no fim desta rodada com as correções acima. Sem mudança nativa (`app.json`, plugins e libs não mudaram).
+- Verificação estática: `npx tsc --noEmit` OK; `npx eslint . --max-warnings 0` OK; `npm test` OK.
+
+## Fechamento do QA (orquestrador, 04/11)
+
+### Veredito
+
+**Pronto para testadores internos, com ressalvas.** Corrida (play central e "Iniciar treino"), gravação (GPS, pausa, retomada, offline com fila), plano (sessão guiada, marcação, repetir/avançar) e salvamento (atividade, sensação, totais batendo com o banco) foram validados no aparelho até a rodada 9 e no backend até a rodada 12. As correções das rodadas 10 a 12 estão no código e no remoto, mas só chegaram ao aparelho pela OTA `preview` publicada no fim da rodada 12 e não foram revalidadas lá. Antes de abrir para testadores externos, falta: uma passada curta de aparelho com a OTA r12, um build nativo (NR4-CONFIG-CHANGE-DROPS-WORKOUT), SMTP próprio (K-03) e o provider Apple (K-02).
+
+### Status final dos achados conhecidos
+
+| id | severidade | status final |
+|---|---|---|
+| K-01 play central só abria Atividades | blocker | corrigido e confirmado no aparelho (rodada 9: Início, Atividades e Perfil; sessão guiada e corrida livre; GPS negado; offline; toque duplo cria um treino só). Barra: Início, Plano, play, Atividades, Perfil. Nutrição fora da barra (DP-46, DP-47, DP-73, DP-113) |
+| K-02 login Apple "provider not enabled" | major (infra) | pendente: configuração do Supabase, fora do código |
+| K-03 cadastro por e-mail 429 / domínio .test recusado | major (infra) | pendente: SMTP próprio |
+| NR4-CONFIG-CHANGE-DROPS-WORKOUT | major | corrigido no código (plugin `withFontScaleConfigChanges`), depende de build nativo; na `main` o plugin está adiado (commit 5122802) |
+| B16-USER-LOCAL-TODAY-CROSS-USER | minor | pendente: precisa trocar a policy `activities_insert_own` por função sem argumento antes de revogar a versão `(uuid)` (pede aprovação) |
+| B15-BLANK-NAME-ACCEPTED | minor | migração no repo, não aplicada no remoto |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | minor | pendente: decisão do Pedro (DP-119) e merge com a `main` |
+| B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH / drift de migrações | minor | pendente: reconciliar histórico remoto x repo antes de qualquer `db push` e no merge com a `main` |
+| NR4-DB-FANOUT | minor | pendente (precisa de cache com invalidação) |
+| NR3-FONT13-GUIDED-METRICS-HIDDEN, NR4-QUEUED-LABEL, NR5-UI-POLISH | minor | parciais; revalidar com fonte 1.3 na OTA r12 |
+| B15-LEAKED-PASSWORD-PROTECTION-OFF, segredos Edge (B-02) | infra | pendente antes do release |
+| Demais achados das rodadas 1 a 12 | blocker/major/minor | corrigidos conforme as tabelas de correção de cada rodada; os das rodadas 10 a 12 sem validação no aparelho |
+
+### Cobertura
+
+- **Aparelho (RX8T10EZ26E):** onboarding, login e-mail, play central em todas as abas, sessão guiada, corrida livre, pausa/retomada, GPS negado, offline com fila, descarte, resumo e sensação, Atividades e totais, Plano (avançar semana), Perfil, dados pessoais, notificações, fonte 1.0 e 1.3.
+- **Backend (remoto twfqvvfpnspbdaytrerm):** RLS e grants de `activities`/`profiles`, limites de payload (rota, duração, velocidade, `external_id`), cota diária, fuso do usuário, RPCs do plano, conquistas, Edge Functions `generate-plan`, `push`, `delete-account`, `revenuecat-webhook`.
+- **Código:** `tsc`, `eslint --max-warnings 0` e `npm test` limpos em todas as rodadas.
+- **Não coberto:** login Google completo e Apple (iOS), cadastro e recuperação de senha (rate limit/SMTP), exclusão de conta real no aparelho, upload de avatar no aparelho, conclusão real de sessão longa ao ar livre, repetir semana e conquistas ponta a ponta, Health Connect real, paywall/RevenueCat (produtos não cadastrados), TalkBack, tela bloqueada por longo prazo, rotação (app em retrato) e validação no aparelho das correções das rodadas 10 a 12.
+
+### Publicado
+
+- Migrations no remoto: `20261104100000`, `20261104100400`, `20261104100500`, `20261104120000`, `20261104130000` (versão `(uuid)`), `20261104130100`, `20261104130200`, `20261104140000`, `20261104140100`, `20261104140200`, `20261104190000`, `20261104220000`, `20261104220100`, `20261104220200` (versões remotas registradas pelo horário de aplicação). Não aplicada: `20261104150000_profiles_name_not_blank`.
+- Edge Functions: `revenuecat-webhook` (v7, `verify_jwt` false), `push`, `delete-account`, `generate-plan` (conforme as rodadas de correção).
+- OTAs `preview`: "QA rodada 8 review", "QA rodada 11 base" (`01a1a85e-6b16-74cf-983e-122ab844e5b6`) e a OTA do fim da rodada 12.
+
 ## Próximo ciclo — dados pessoais e CPF (pedido do Pedro, 04/11)
 
 Funcionalidade nova em produção (commit `feat(profile): personal data with locked CPF and e-mail`). Testar no aparelho, com prints, como prioridade:

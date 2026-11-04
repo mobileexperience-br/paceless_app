@@ -135,7 +135,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
         ) : null}
         {isCompleted && isRun ? (
           <Button
-            label="Fazer de novo"
+            label="Fazer uma corrida livre"
             variant="secondary"
             onPress={() => {
               void startWorkout(undefined, { freeRun: true });

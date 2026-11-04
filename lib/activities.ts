@@ -41,10 +41,12 @@ export interface Activity {
   distanceMeters: number;
   source: ActivitySource;
   sourceName: string | null;
+  sessionTitle: string | null;
   pending?: boolean;
 }
 
-export const activitySelect = 'id,type,started_at,duration_seconds,distance_meters,source,source_name';
+export const activitySelect =
+  'id,type,started_at,duration_seconds,distance_meters,source,source_name,user_plan_workout:user_plan_workouts!user_plan_workout_id(plan_workouts(title))';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -77,6 +79,15 @@ function toNumber(value: unknown): number | null {
   return null;
 }
 
+function sessionTitleOf(row: Record<string, unknown>): string | null {
+  const link = row['user_plan_workout'];
+  if (!isRecord(link)) return null;
+  const workout = link['plan_workouts'];
+  if (!isRecord(workout)) return null;
+  const title = workout['title'];
+  return typeof title === 'string' ? title : null;
+}
+
 export function parseActivity(row: unknown): Activity | null {
   if (!isRecord(row)) return null;
   const { id, type, started_at: startedAt } = row;
@@ -98,6 +109,7 @@ export function parseActivity(row: unknown): Activity | null {
     distanceMeters: distance,
     source,
     sourceName: typeof sourceName === 'string' ? sourceName : null,
+    sessionTitle: sessionTitleOf(row),
   };
 }
 
@@ -110,6 +122,7 @@ export function draftToActivity(draft: ActivityDraft): Activity {
     distanceMeters: draft.distance_meters,
     source: 'paceless',
     sourceName: null,
+    sessionTitle: null,
     pending: true,
   };
 }

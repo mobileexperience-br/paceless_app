@@ -64,7 +64,7 @@ function StartButton(): ReactElement {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Iniciar treino"
+      accessibilityLabel={starting ? 'Verificando conexão' : 'Iniciar treino'}
       accessibilityState={{ disabled: starting, busy: starting }}
       disabled={starting}
       hitSlop={{ bottom: sizes.hitSlop }}

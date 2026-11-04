@@ -94,8 +94,8 @@ export function useHealthHub(): HealthHub {
       if (provider === null) return;
       setError(null);
       try {
-        await markStatus(provider, 'disconnected');
         if (removeData) await deleteImported(provider);
+        await markStatus(provider, 'disconnected');
         setLastImported(null);
         notifyActivitiesChanged();
       } catch {

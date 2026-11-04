@@ -10,6 +10,10 @@ O script roda `node --test` com `TZ=America/Sao_Paulo` (fuso do produto, DP-42) 
 
 Rode também `npx tsc --noEmit` e `npx eslint .` antes de terminar qualquer tarefa.
 
+## Testes SQL
+
+`npm run test:sql` roda `supabase/tests/rules.sql` com `psql` contra o banco indicado em `SUPABASE_DB_URL`. O script abre uma transação, faz as asserções e termina com `rollback`, então não deixa dado de teste. Cobre `route_points_valid` (pontos, faixas de lat/lng, limite de 20000 pontos), o limite de 24 h da duração, a fixação de `onboarding_completed_at` no horário do servidor e a regra de `avatar_path` por pasta do usuário (RLS como `authenticated`). Precisa de pelo menos um perfil no banco.
+
 ## O que cada arquivo cobre
 
 | Arquivo | Cobertura (seção 11 do PRD) |
@@ -25,6 +29,6 @@ Rode também `npx tsc --noEmit` e `npx eslint .` antes de terminar qualquer tare
 
 ## Lacunas (não automatizadas)
 
-Regras que moram em SQL não rodam com `node --test`: transições `transition_plan_session`, fechamento de semana, mínimo `ceil(2/3)`, conclusão pelo trigger da atividade, idempotência real de conquistas (`on conflict do nothing`) e acesso cruzado entre usuários (RLS). Exigem Supabase local com pgTAP (DP-43, pendente).
+Regras SQL que não estão em `supabase/tests/rules.sql` não rodam com `node --test`: transições `transition_plan_session`, fechamento de semana, mínimo `ceil(2/3)`, conclusão pelo trigger da atividade, idempotência real de conquistas (`on conflict do nothing`) e acesso cruzado entre usuários (RLS). A suíte pgTAP com Supabase local segue pendente (DP-43).
 
 E2E, acessibilidade automatizada, rede instável, bateria e GPS degradado ficam no roteiro manual de `docs/go-live.md`.

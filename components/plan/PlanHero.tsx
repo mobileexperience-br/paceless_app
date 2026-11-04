@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, ProgressBar, Text } from '@/components';
-import { formatLongDate } from '@/lib/planCalendar';
+import { planStartsCopy } from '@/lib/planStartCopy';
 import { createStyles, layout, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -56,7 +56,7 @@ export function PlanHero({
         />
         <Text variant="caption" color={colors.textSecondary}>
           {startsOn !== null
-            ? `${attempt > 1 ? `Repetição da semana ${String(weekNumber)}` : 'Seu plano'} começa em ${formatLongDate(startsOn).toLowerCase()}`
+            ? planStartsCopy(startsOn, attempt, weekNumber)
             : `${String(done)} de ${String(total)} treinos nesta semana`}
         </Text>
       </View>

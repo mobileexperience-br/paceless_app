@@ -34,6 +34,8 @@ export function SegmentedTabs({
             <Text
               variant={active ? 'captionStrong' : 'caption'}
               color={active ? colors.primaryDeep : colors.textSecondary}
+              numberOfLines={1}
+              adjustsFontSizeToFit
             >
               {item}
             </Text>

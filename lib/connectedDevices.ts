@@ -1,6 +1,7 @@
 import { isRecord } from '@/lib/activities';
 import { notifyActivitiesChanged } from '@/lib/activityQueue';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import type { DeviceProvider } from '@/types/healthHub';
 
 export type ConnectionStatus = 'connected' | 'disconnected' | 'error';
@@ -47,11 +48,13 @@ function parseConnection(row: unknown): DeviceConnection | null {
 }
 
 export async function fetchConnection(provider: DeviceProvider): Promise<DeviceConnection | null> {
-  const { data, error } = await requireClient()
-    .from('connected_devices')
-    .select(CONNECTION_COLUMNS)
-    .eq('provider', provider)
-    .maybeSingle();
+  const { data, error } = await withTimeout(
+    requireClient()
+      .from('connected_devices')
+      .select(CONNECTION_COLUMNS)
+      .eq('provider', provider)
+      .maybeSingle(),
+  );
   if (error) throw new Error(error.message);
   return parseConnection(data);
 }
@@ -60,37 +63,40 @@ export async function saveConnection(provider: DeviceProvider, scopes: string[])
   const client = requireClient();
   const existing = await fetchConnection(provider);
   const result = existing
-    ? await client
-        .from('connected_devices')
-        .update({ status: 'connected', granted_scopes: scopes, last_sync_at: null })
-        .eq('provider', provider)
-    : await client.from('connected_devices').insert({ provider, granted_scopes: scopes });
+    ? await withTimeout(
+        client
+          .from('connected_devices')
+          .update({ status: 'connected', granted_scopes: scopes, last_sync_at: null })
+          .eq('provider', provider),
+      )
+    : await withTimeout(client.from('connected_devices').insert({ provider, granted_scopes: scopes }));
   if (result.error) throw new Error(result.error.message);
 }
 
 export async function markSynced(provider: DeviceProvider): Promise<void> {
-  const { error } = await requireClient()
-    .from('connected_devices')
-    .update({ last_sync_at: new Date().toISOString() })
-    .eq('provider', provider);
+  const { error } = await withTimeout(
+    requireClient()
+      .from('connected_devices')
+      .update({ last_sync_at: new Date().toISOString() })
+      .eq('provider', provider),
+  );
   if (error) throw new Error(error.message);
 }
 
 export async function markStatus(provider: DeviceProvider, status: ConnectionStatus): Promise<void> {
-  const { error } = await requireClient()
-    .from('connected_devices')
-    .update({ status })
-    .eq('provider', provider);
+  const { error } = await withTimeout(
+    requireClient().from('connected_devices').update({ status }).eq('provider', provider),
+  );
   if (error) throw new Error(error.message);
 }
 
 export async function deleteImported(provider: DeviceProvider): Promise<void> {
-  const { error } = await requireClient().from('activities').delete().eq('source', provider);
+  const { error } = await withTimeout(requireClient().from('activities').delete().eq('source', provider));
   if (error) throw new Error(error.message);
   notifyActivitiesChanged();
 }
 
 export async function removeConnection(provider: DeviceProvider): Promise<void> {
-  const { error } = await requireClient().from('connected_devices').delete().eq('provider', provider);
+  const { error } = await withTimeout(requireClient().from('connected_devices').delete().eq('provider', provider));
   if (error) throw new Error(error.message);
 }

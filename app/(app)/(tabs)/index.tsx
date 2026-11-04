@@ -19,7 +19,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { PlanError } from '@/components/plan/PlanStates';
 import { localToday } from '@/lib/planDates';
 import { isEligibleLevel } from '@/lib/onboardingProgress';
-import { currentWeekRunCounts, planStartsOn, startableRunToday } from '@/lib/planProgress';
+import { currentWeekNumber, currentWeekRunCounts, planStartsOn, startableRunToday } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
 import { createStyles, layout, opacity, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -47,6 +47,8 @@ export default function HomeScreen(): ReactElement {
   const hasRunToday = startableRunToday(plan, today) !== null;
   const weekStatus = status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null;
   const startsOn = plan ? planStartsOn(plan, today) : null;
+  const attempt = status?.currentAttempt ?? 1;
+  const weekNumber = plan ? currentWeekNumber(plan) : 1;
   const startLabel = hasRunToday || planLoading ? 'Iniciar treino' : 'Corrida livre';
 
   const { alert } = useDialog();
@@ -82,7 +84,7 @@ export default function HomeScreen(): ReactElement {
             accessibilityRole="button"
             accessibilityLabel="Notificações"
             hitSlop={sizes.hitSlop}
-            onPress={() => { router.push('/profile/notifications'); }}
+            onPress={() => { router.push('/notifications'); }}
           >
             <Bell size={sizes.iconLg} color={colors.ink} strokeWidth={sizes.iconStroke} />
           </Pressable>
@@ -110,6 +112,8 @@ export default function HomeScreen(): ReactElement {
           status={weekStatus}
           loading={activitiesLoading || weekLoading}
           startsOn={startsOn}
+          attempt={attempt}
+          weekNumber={weekNumber}
           failed={activitiesFailed || weekError !== null || (plan === null && planError !== null)}
           onRetry={retryHome}
         />
@@ -119,6 +123,7 @@ export default function HomeScreen(): ReactElement {
           loading={planLoading}
           today={today}
           startsOn={startsOn}
+          attempt={attempt}
           failed={planError !== null}
           levelUnavailable={levelUnavailable}
           canAdvance={status?.canAdvance === true}
@@ -128,7 +133,7 @@ export default function HomeScreen(): ReactElement {
         {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
 
         <Button
-          label={startLabel}
+          label={starting ? 'Verificando conexão...' : startLabel}
           disabled={starting}
           icon={starting ? <ActivityIndicator size="small" color={colors.onPrimary} /> : undefined}
           onPress={() => {

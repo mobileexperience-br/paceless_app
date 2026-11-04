@@ -18,8 +18,8 @@ Formato:
 **Decisão:** o Pedro decidiu em 04/11/2026 que CPF e e-mail ficam travados depois de
 informados (o CPF só pode ser gravado uma vez, garantido por trigger no banco), que o
 sexo tem só as opções Masculino, Feminino e Prefiro não informar, e que os demais
-campos (data de nascimento, altura, peso) são editáveis. Escolhas provisórias (DP-119 e
-DP-120 em [decisoes-provisorias-prd.md](./decisoes-provisorias-prd.md)): data de
+campos (data de nascimento, altura, peso) são editáveis. Escolhas provisórias (DP-131 e
+DP-132 em [decisoes-provisorias-prd.md](./decisoes-provisorias-prd.md)): data de
 nascimento no lugar de idade, altura e peso incluídos, etapa de onboarding opcional e
 CPF só em Minha conta, até o Pedro responder se é obrigatório ou ligado a pagamento.
 **Por quê:** CPF identifica a pessoa e precisa ser estável; os demais dados só

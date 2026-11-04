@@ -9,6 +9,7 @@ import {
   todaySessions,
 } from '@/lib/planProgress';
 import { formatDayCaption, formatLongDate, weekdayName } from '@/lib/planCalendar';
+import { planStartsCopy } from '@/lib/planStartCopy';
 import type { ActivePlan, PlanSession } from '@/types/training';
 
 export const loadingView: TodayView = {
@@ -18,9 +19,18 @@ export const loadingView: TodayView = {
   icon: 'calendar',
 };
 
-function startsOnView(startsOn: string): TodayView {
+function startsOnView(startsOn: string, attempt: number, weekNumber: number): TodayView {
   return {
-    title: `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}`,
+    title: planStartsCopy(startsOn, attempt, weekNumber),
+    detail: 'Toque para ver as semanas do plano.',
+    route: '/plan',
+    icon: 'calendar',
+  };
+}
+
+function weekStartsOnView(week: number, date: string): TodayView {
+  return {
+    title: `A semana ${String(week)} começa em ${formatLongDate(date).toLowerCase()}`,
     detail: 'Toque para ver as semanas do plano.',
     route: '/plan',
     icon: 'calendar',
@@ -94,6 +104,7 @@ export function todayViewOf(
   startsOn: string | null,
   levelUnavailable: boolean,
   canAdvance: boolean,
+  attempt: number,
 ): TodayView {
   if (plan === null) {
     if (levelUnavailable) return unavailableView;
@@ -104,7 +115,8 @@ export function todayViewOf(
       icon: 'moon',
     };
   }
-  if (startsOn !== null) return startsOnView(startsOn);
+  if (startsOn !== null) return startsOnView(startsOn, attempt, plan.currentWeek);
+  if (plan.currentWeekStartedOn > today) return weekStartsOnView(plan.currentWeek, plan.currentWeekStartedOn);
   const todayRuns = todaySessions(plan, today).filter(
     (session) => isRunSession(session) && session.weekNumber === plan.currentWeek,
   );

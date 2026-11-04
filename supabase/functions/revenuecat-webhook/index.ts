@@ -3,6 +3,7 @@ import { timingSafeEqual } from '../_shared/timingSafeEqual.ts';
 
 const ENTITLEMENT = 'premium';
 const FOREIGN_KEY_VIOLATION = '23503';
+const LOOKUP_TIMEOUT_MS = 8000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RevenueCatEvent {
@@ -53,7 +54,7 @@ async function fetchEntitlement(userId: string, eventMs: number): Promise<Entitl
   }
   const response = await fetch(
     `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`,
-    { headers: { Authorization: `Bearer ${secret}` } },
+    { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) },
   );
   if (!response.ok) {
     return null;
@@ -145,7 +146,12 @@ async function handle(request: Request): Promise<Response> {
     return respond(400, { error: 'Invalid payload' });
   }
 
-  const entitlements = await resolveEntitlements(payload.event);
+  let entitlements: Entitlement[];
+  try {
+    entitlements = await resolveEntitlements(payload.event);
+  } catch {
+    return respond(503, { error: 'Entitlement lookup failed' });
+  }
   if (entitlements.length === 0) {
     return respond(200, { ignored: true });
   }
