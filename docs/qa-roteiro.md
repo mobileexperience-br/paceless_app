@@ -1510,3 +1510,42 @@ Novos / ainda abertos:
 | B-INFRA-ADVISORS (reconfirmado) | info | Leaked password protection off; 6 RPCs SECURITY DEFINER executáveis por `authenticated` (intencional); `device_credentials` com RLS sem política; 5 índices sem uso | `get_advisors` |
 
 Logs (postgres e edge) sem erro 5xx nem ERROR/FATAL desde 21:50Z. Não coberto: concorrência real de transações simultâneas, upload de avatar real, push, RevenueCat.
+
+## QA noturno — Rodada 2: achados consolidados (A + B + C)
+
+K-01 segue corrigido no aparelho (OTA 01a1a379): o play central inicia a sessão guiada ou a corrida livre a partir de qualquer aba. tsc, eslint e npm test (89/89) estão limpos. Cadastro: 1 tentativa rejeitada (K-03, infraestrutura). Corrigidos e conferidos: NR1-PLAY-HITSLOP-OVERLAP, NR1-SETTINGS-CONFIRM-DESTRUCTIVE, NC1-FORCED-SIGNOUT-NO-CLEANUP, NB1-REPEAT-INFINITY e NB1-UNBOUNDED-ROUTE-SPLITS.
+
+### Novos
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| NR2-RESUME-COUNTS-DEAD-TIME | major | aberto | Quando o app morre com o treino rodando, a retomada volta rodando e conta o tempo morto como tempo ativo (houve um caso de 11:27:50 após uma noite). |
+| NC2-DELETE-TIMEOUT-STUCK | major | aberto | `hooks/useDeleteAccount.ts:30`: o timeout de 8 s em `delete-account` vira 'network'. O servidor apaga a conta e a nova tentativa falha, então o usuário fica logado numa conta apagada. |
+| NR2-NAV-STATE-LEAK-ACROSS-LOGIN | minor | aberto | Depois de sair e entrar com outra conta, a aba Perfil abre na tela interna deixada pelo usuário anterior. Tocar na aba não volta para a raiz. |
+| NR2-NAME-SILENT-TRUNCATE | minor | aberto | A edição do nome aceita 145 caracteres e grava 60 sem aviso. |
+| NR2-ACTIVITY-ROW-FAKE-BUTTON | minor | aberto | A linha da lista de Atividades é exposta como clicável, mas não faz nada. |
+| NR2-STATIONARY-RUN-COUNTS | minor | aberto | Uma corrida parada (distância 0, sem GPS) é salva, conta no histórico e concede first_workout. |
+| NR2-OFFLINE-ACTIVITIES-ZERO-STATS | minor | aberto | Offline, Atividades mostra "0 Treinos / 0,00 / 0 min" por cerca de 10 s antes do erro. |
+| NR2-LOGIN-EMPTY-COPY | minor | aberto | Login com os dois campos vazios: a mensagem fala só do e-mail. |
+| NC2-FORCED-SIGNOUT-DROPS-RUN | minor | aberto | Um SIGNED_OUT forçado durante a corrida apaga a sessão ativa e o buffer de GPS sem salvar nem avisar. |
+| NC2-FINISH-CLOSESYNC-THEN-THROW | minor | aberto | `useFinishWorkout` fecha o sync antes de concluir. Uma exceção depois disso deixa o treino sem persistência. |
+| NC2-HEALTH-PACE-LOWER-BOUND | minor | aberto | `storablePace` não tem piso de 60 s/km, então o item importado é rejeitado pelo banco e falha em toda sincronização. |
+| NC2-GETSESSION-NO-CATCH | minor | aberto | `getSession()` sem `.catch` deixa `loading` true para sempre, com tela em branco. |
+| NC2-REMINDER-TZ-STALE | minor | aberto | O `timezone` de notification_settings não é atualizado quando o fuso do aparelho muda. |
+| NC2-START-AUTH-WINDOW-5S | minor | aberto | A autorização de abertura do treino expira em 5 s. Com montagem lenta, a tela trata a abertura como externa e volta para o Início. |
+| NC2-WEEKSTATUS-REENTRY | minor | aberto | Avançar e repetir semana não têm trava por ref, então o toque duplo mostra um erro falso. |
+| B13-REPLACE-PLAN-CARRIES-SHORT-COMPLETION | minor | aberto | `replace_generated_plan` copia `completed` e `activity_id` sem reaplicar o DP-107, e o vínculo de volta fica inconsistente. |
+| B13-TRANSITION-TZ-HARDCODED | minor | aberto | `transition_plan_session` usa America/Sao_Paulo fixo para definir "hoje". |
+| B13-GENERATE-PLAN-BODY-UNBOUNDED | minor | aberto | `generate-plan` lê corpos de qualquer tamanho. |
+| B13-NO-PER-USER-ACTIVITY-QUOTA | minor | aberto | Não há teto de atividades por usuário (3000 inserts de uma vez são aceitos). |
+
+### Reconfirmados abertos (duplicados)
+
+- D-FONT13: com fonte 1.3, as métricas do treino pausado ficam escondidas e aparece o ponto decimal "0.00" (NR2-FONT13-WORKOUT-METRICS-HIDDEN). O filtro mostra "Musculaçã/o" (NR2-FILTER-TABS-FONT13).
+- NR1-SHORT-SESSION-REASON: parcial. A mensagem não traz o motivo, a sessão fica `paused` e o play reinicia a mesma sessão (NR2-FINISH-LEAVES-SESSION-PAUSED).
+- NR1-GPS-NOTICE-NO-SETTINGS, R6-GPS-DRIFT-STATIONARY, R2-NOTIF-DENIED-TOGGLE-ON, R8-GPS-ON-DURING-RESUME-DIALOG, R11-SUMMARY-CONCLUIR-BELOW-FOLD, R2-OFFLINE-COLD-START, NR1-UI-POLISH, NC1-SIGNOUT-ORDER, NC1-RATE-LIMIT-COPY, NB1-CLIENT-WRITABLE-COLUMNS (`onboarding_completed_at`), R6-PLAN-STARTS-NEXT-WEEK (aguarda o Pedro).
+
+### Descartados / fora de escopo
+
+- INFRA-QA-ACCOUNT-PASSWORDS (= B11, resetado), INFRA-QUERY-LOGS-UNAVAILABLE (ferramental), cadastro rejeitado (K-03), Apple (K-02), B-03 (segredos no deploy), B-INFRA-ADVISORS (configuração).
+- NC1-EFFORT-EXIT-BLOCKS: não reproduzido no aparelho (menos de 2 s), continua aberto até a revisão de código.
