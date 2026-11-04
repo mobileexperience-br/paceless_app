@@ -1623,3 +1623,85 @@ O código já liga o botão central da barra ao mesmo `startWorkout` do Início 
 - Treino guiado pausado: "Frequência cardíaca indisponível" fica cortado pela metade atrás dos botões de controle (destravar / play / parar). Print: scratchpad/print-agora.png.
 - Mesma tela: "Tempo ativo" colado no subtítulo "Caminhada e corrida", sem espaço.
 - Resumo: "Salvar sensação" cortado no rodapé e "Concluir" fora da tela sem rolar.
+
+## QA noturno, Rodada 4: Frente A (aparelho RX8T10EZ26E, 04/11 09:05 a 09:35)
+
+OTA "QA rodada 3" carregada (`CheckCompleteUnavailable` no segundo início). Evidências em `scratchpad/qa-layout/r4/device/` (prints 00 a 116). Contas: qa1 (reset), qa2, qa3, qa4, qa6 (excluída em A23). Cadastro: 1 tentativa, 429 (K-03).
+
+### Novos
+
+| id | sev | lente | resumo |
+|---|---|---|---|
+| NR4-GUIDED-BLOCK-TIMER-CLIPPED | major | estilo | Treino guiado (fonte 1.0, rodando e pausado): dígitos grandes do "Restante do bloco" (4:51) cortados embaixo. Regressão da remoção da `lineHeight` (NR3-FONT13). Prints 69, 70, 71 |
+| NR4-GUIDED-HR-ROW-CLIPPED | major | estilo | Treino guiado: "Frequência cardíaca indisponível" cortada atrás dos controles (prints 70, 71) |
+| NR4-CONFIG-CHANGE-DROPS-WORKOUT | minor | bug | Mudar `font_scale` com o treino pausado recria a Activity: sai do treino para o Início e abre "Retomar treino?" (print 55) |
+| NR4-STATIONARY-JUNK-ACTIVITIES | minor | bug | Corrida de 11 s / 0 m e caminhada de 20 s sem GPS são salvas e contam em "Treinos" (reconfirma NR2-STATIONARY-RUN-COUNTS; first_workout correto: não concedido) |
+| NR4-OFFLINE-COLD-START-HOME | minor | bug/usab | Início sem rede na abertura: saudação vazia, card "Plano atual" em branco, "Carregando seu treino" por mais de 12 s, "Iniciar treino" já habilitado; após ~17 s vira 3 mensagens de erro redundantes (prints 103, 104). Play offline leva ~17 s até o diálogo |
+| NR4-NOTIF-DENIED-TOGGLE-ON | minor | bug | Permissão de notificação negada: switch continua ligado e sem aviso (print 45). R2-NOTIF-DENIED-TOGGLE-ON ainda aberto na OTA |
+| NR4-QUEUED-LABEL | minor | usab | Atividade na fila offline mostra "Sincronizando" sem rede (prints 25, 26); deveria dizer "Aguardando conexão" |
+| NR4-SHORT-SESSION-NO-REASON | minor | usab | Sessão guiada curta: "O treino do plano não foi marcado como concluído" sem dizer o motivo (duração mínima). Banco correto (`interrupted`/`too_short`), mas a atividade fica com `user_plan_workout_id` e a sessão com `activity_id` nulo (print 72) |
+| NR4-ONB-DEFAULT-DAYS-CONFIRMED | minor | bug | Matar o app no passo 3/4 ("Quais dias?") reabre no 4/4 com `training_days` padrão gravado; a escolha do usuário nunca é perguntada (confirma NR1-ONB-DEFAULT-DAYS) |
+| NR4-HOME-PROGRESS-BEFORE-WEEK1 | minor | bug | Início com plano começando só em 10/11: "Progresso da semana" mostra "0,01 mi, <1 min" de hoje (R12-HOME-STATS-INCLUDE-PRE-PLAN-ACTIVITY ainda reproduz; `started_at` = hoje e `current_week_started_on` = 09/11) |
+| NR4-NUTRITION-DEAD-CTAS | minor | usab | Nutrição: "Adicionar" e "Ver detalhes" sem ação nem aviso; Musculação "Novo treino" abre só "Em breve" (prints 86, 88) |
+| NR4-FLOW-ORDER | info | doc | "Começar" abre cadastro direto, sem onboarding e paywall antes (CLAUDE.md: Onboarding, Paywall, Auth) |
+| NR4-DB-FANOUT | minor | eficiência | Ao abrir o Início/finalizar, o app dispara GETs duplicados no mesmo instante (5x `user_plan_workouts`, 3x `profiles`, 3x `user_plans`) |
+| NR4-ACT-OFFLINE-GAP | baixa | estilo | Atividades offline: card de erro e primeira linha sem espaçamento (print 26) |
+
+### Reconfirmados abertos
+
+NR1-ONB-ERROR-CUTS-CARD (print 99: erro cortado em "Tente" e colado no aviso médico), R11-SUMMARY-CONCLUIR-BELOW-FOLD (print 18), D-TERMS-PLACEHOLDERS ([DATA], [RAZÃO SOCIAL], [Advogado: definir], print 110), R7-GPS-ON-DURING-RESUME-DIALOG (pino de GPS ligado sob o diálogo, print 77), NR1-UI-POLISH (check lima sem contraste no claro, chevron em "Caminhada" no seletor de tipo, folha encostada na borda), R6-PLAN-STARTS-NEXT-WEEK, NR2-NAME-SILENT-TRUNCATE (140 caracteres gravam 60), R11-HELP-NO-CONTACT, K-03 (429 no cadastro), K-02.
+
+### Corrigidos e confirmados no aparelho
+
+K-01 (play central: sessão de hoje guiada, senão livre; barra Início/Plano/play/Atividades/Perfil), NR2-LOGIN-EMPTY-COPY, NR1-GPS-NOTICE-NO-SETTINGS e R6-GPS-WARNING-OVERLAP (pausado), NR1-SETTINGS-CONFIRM-DESTRUCTIVE, NR2-RESUME-COUNTS-DEAD-TIME, NR3-SHORT-FINISH-LEAVES-SESSION-OPEN, NR3-ACTIVITIES-OFFLINE-NO-RETRY, NR3-ACH-FIRST-WORKOUT-TRIVIAL, N-WORKOUT-TOTAL-HIDDEN, R12-SIGNUP-ALL-FIELDS-RED, A05 (nível não elegível), A13 (uma só atividade após religar), A14 (very_hard salvo), A23 (exclusão, conta e perfil sumiram), A21 (sem dado de qa1 em qa2), A26 (voltar no treino pede confirmação; bloqueado com tela travada), toque triplo no play abre um só diálogo, duplo toque em Salvar configurações gera um só plano.
+
+### Erros de produção lidos (query_logs, 11:00Z em diante)
+
+Edge: 429 `/auth/v1/signup` (K-03), 400 `/auth/v1/token` (credencial), 400 `replace_generated_plan rate_limited` (12:06Z, não do aparelho). Postgres: `activities_duration_within_window` às 12:21:51Z (não veio do aparelho: o POST de atividades do app às 12:21:53 foi 201); demais erros são SQL de QA (colunas inexistentes). Nenhum 5xx.
+
+### Não coberto
+
+Sessão local de outro usuário (logout e login), TalkBack, A16/A17 (semana encerrada e `first_week_completed`), upload de avatar, Google/Apple, rotação (app fixa em retrato), corrida real com GPS em movimento, tela bloqueada por muito tempo.
+
+## QA noturno, Rodada 4: consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend) e C (código) deduplicadas entre si e contra os registros anteriores. Confirmações: `components/workout/BlockGuide.tsx` (estilo `remaining` troca só o `fontSize` da variante `metric`, sem `lineHeight` compatível), `components/activities/ActivityRow.tsx:40` (rótulo único "Sincronizando"), `lib/pendingActivityData.ts:14-19` (limpeza sem filtro por usuário), `hooks/useUpdateName.ts:34-46` (sem timeout nem finally).
+
+### Achados novos e reais
+
+| id | severidade | status |
+|---|---|---|
+| NR4-GUIDED-BLOCK-TIMER-CLIPPED | major | aberto |
+| NR4-GUIDED-HR-ROW-CLIPPED | major | aberto |
+| C-DELETE-WIPES-OTHER-USERS-QUEUE | minor | aberto |
+| C-UPDATE-NAME-NO-TIMEOUT-NO-CATCH | minor | aberto |
+| C-SETTINGS-ROLLBACK-RESULT-IGNORED | minor | aberto |
+| NB4-LINK-TRIGGER-TZ-HARDCODED | minor | aberto (migration) |
+| NR4-CONFIG-CHANGE-DROPS-WORKOUT | minor | aberto (precisa de build nativo) |
+| NR4-QUEUED-LABEL | minor | aberto |
+| NR4-NUTRITION-DEAD-CTAS | minor | aberto |
+| C-SUMMARY-RETRY-NO-ANALYTICS | minor | aberto |
+| NR4-DB-FANOUT | minor | aberto (baixa prioridade) |
+| NR4-ACT-OFFLINE-GAP | baixa | aberto |
+
+### Duplicados ou reconfirmados (não contam como novos)
+
+| id | vira | status |
+|---|---|---|
+| NR4-STATIONARY-JUNK-ACTIVITIES | NR2-STATIONARY-RUN-COUNTS | aberto |
+| NR4-OFFLINE-COLD-START-HOME | R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL | aberto |
+| NR4-NOTIF-DENIED-TOGGLE-ON | R2-NOTIF-DENIED-TOGGLE-ON | aberto |
+| NR4-SHORT-SESSION-NO-REASON | NR1-SHORT-SESSION-REASON | aberto |
+| NR4-ONB-DEFAULT-DAYS-CONFIRMED | NR1-ONB-DEFAULT-DAYS | aberto |
+| NR4-HOME-PROGRESS-BEFORE-WEEK1 | R12-HOME-STATS-INCLUDE-PRE-PLAN-ACTIVITY | aberto |
+| NR1-ONB-ERROR-CUTS-CARD, R11-SUMMARY-CONCLUIR-BELOW-FOLD, D-TERMS-PLACEHOLDERS, NR2-NAME-SILENT-TRUNCATE | já registrados | abertos |
+| NB2-MIGRATION-20261104100000-NOT-APPLIED, B13-REPLACE-PLAN-CARRIES-SHORT-COMPLETION, NB2-GENERATE-PLAN-LARGE-BODY-HANG | já registrados | abertos (deploy/migration pelo dono do banco) |
+
+### Descartados ou fora de escopo
+
+| id | motivo |
+|---|---|
+| NR4-FLOW-ORDER | decisão de produto (onboarding pós-login, paywall desligado); atualizar o doc de arquitetura com o Pedro, não é bug |
+| NB4-DELETE-ACTIVITY-KEEPS-SESSION-COMPLETED | decisão de produto pendente (estende DP-33); registrar em docs/decisoes-provisorias-prd.md |
+| K-03 | infraestrutura (SMTP próprio pendente) |
+| K-02 | configuração do Supabase (provedor Apple) |
