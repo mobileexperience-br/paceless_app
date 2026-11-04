@@ -1,6 +1,7 @@
 import { setResuming } from '@/lib/resumePrompt';
 
 const OPENING_WINDOW_MS = 5000;
+const START_AUTHORIZATION_MS = 60000;
 
 let mountedWorkouts = 0;
 let openingUntil = 0;
@@ -8,7 +9,7 @@ let startAuthorizedUntil = 0;
 
 export function reserveWorkoutOpen(now: number = Date.now()): void {
   openingUntil = now + OPENING_WINDOW_MS;
-  startAuthorizedUntil = now + OPENING_WINDOW_MS;
+  startAuthorizedUntil = now + START_AUTHORIZATION_MS;
 }
 
 export function isWorkoutStartAuthorized(now: number = Date.now()): boolean {

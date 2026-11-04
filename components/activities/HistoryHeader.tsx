@@ -9,7 +9,7 @@ import { InlineError } from '@/components/InlineError';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance } from '@/lib/activityStats';
 import { distanceLabel } from '@/lib/units';
-import { layout, sizes } from '@/theme';
+import { layout, radius, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { usePreferences } from '@/hooks/usePreferences';
 import type { ProgressTotals } from '@/types/progress';
@@ -18,9 +18,10 @@ interface HistoryHeaderProps {
   weekStats: Stat[] | null;
   total: ProgressTotals | null;
   showError: boolean;
+  loading: boolean;
 }
 
-export function HistoryHeader({ weekStats, total, showError }: HistoryHeaderProps): ReactElement {
+export function HistoryHeader({ weekStats, total, showError, loading }: HistoryHeaderProps): ReactElement {
   const { colors } = useTheme();
   const { distanceUnit } = usePreferences();
   const router = useRouter();
@@ -37,7 +38,14 @@ export function HistoryHeader({ weekStats, total, showError }: HistoryHeaderProp
 
   return (
     <View style={styles.header}>
-      {weekStats ? (
+      {loading ? (
+        <Card>
+          <View accessible accessibilityLabel="Carregando resumo" style={[styles.skeletonLine, { backgroundColor: colors.track }]} />
+          <View style={[styles.skeletonBlock, { backgroundColor: colors.track }]} />
+        </Card>
+      ) : null}
+
+      {!loading && weekStats ? (
         <>
           <Text variant="captionStrong">Esta semana</Text>
           <Card>
@@ -46,7 +54,7 @@ export function HistoryHeader({ weekStats, total, showError }: HistoryHeaderProp
         </>
       ) : null}
 
-      {total ? (
+      {!loading && total ? (
         <>
           <Text variant="captionStrong">Desde o início</Text>
           <Card>
@@ -75,5 +83,15 @@ const styles = StyleSheet.create({
   header: {
     gap: layout.cardGap,
     marginBottom: layout.cardGap,
+  },
+  skeletonLine: {
+    height: spacing.md,
+    width: '40%',
+    borderRadius: radius.sm,
+  },
+  skeletonBlock: {
+    marginTop: spacing.lg,
+    height: spacing.huge,
+    borderRadius: radius.md,
   },
 });

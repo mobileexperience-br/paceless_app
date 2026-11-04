@@ -4,13 +4,32 @@ import { Activity, ClipboardList, House, User } from 'lucide-react-native';
 import { PlayTabBar } from '@/components/navigation/PlayTabBar';
 import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useSession } from '@/hooks/useSession';
+
+const POP_TO_TOP_ACTION = { type: 'POP_TO_TOP' } as const;
+
+interface TabNavigation {
+  isFocused: () => boolean;
+  dispatch: (action: typeof POP_TO_TOP_ACTION) => void;
+}
+
+function popToRootOnTabPress({ navigation }: { navigation: TabNavigation }): { tabPress: () => void } {
+  return {
+    tabPress: (): void => {
+      if (navigation.isFocused()) navigation.dispatch(POP_TO_TOP_ACTION);
+    },
+  };
+}
 
 export default function TabsLayout(): ReactElement {
   const { colors } = useTheme();
+  const { user } = useSession();
 
   return (
     <Tabs
+      key={user?.id ?? 'signed-out'}
       tabBar={(props) => <PlayTabBar {...props} />}
+      screenListeners={popToRootOnTabPress}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },

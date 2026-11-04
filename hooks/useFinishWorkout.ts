@@ -99,7 +99,6 @@ export function useFinishWorkout({
         perceived_effort: null,
       };
       const status = await save(draft, hr?.samples ?? []);
-      closeSync();
       if (status !== 'failed') {
         heartRate.finish();
         track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
@@ -118,6 +117,7 @@ export function useFinishWorkout({
         heartRate: hr,
         discardSession: clearSession,
       });
+      closeSync();
       if (mountedRef.current) {
         setFinished(true);
         router.replace('/workout/summary');

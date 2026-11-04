@@ -107,18 +107,29 @@ function sameDays(stored: readonly number[], days: readonly number[]): boolean {
   return isoDaysFrom(stored).join(',') === isoDaysFrom(days).join(',');
 }
 
+function timezoneIsStale(row: NotificationSettingsRow): boolean {
+  return row.timezone !== deviceTimezone();
+}
+
 export async function syncReminders(userId: string, profileDays: readonly number[]): Promise<void> {
   const lookup = await lookupNotificationSettings(userId);
   if (!lookup.ok) return;
   const row = lookup.row;
   if (!row?.training_reminders) {
     await cancelReminders();
+    if (row !== null && timezoneIsStale(row)) {
+      await upsertNotificationSettings(userId, {
+        training_reminders: false,
+        reminder_time: row.reminder_time,
+        training_days: row.training_days,
+      });
+    }
     return;
   }
   const time = parseReminderTime(row.reminder_time);
   const days = isoDaysFrom(profileDays);
   await scheduleReminders({ enabled: true, time, days });
-  if (!sameDays(row.training_days, days)) {
+  if (!sameDays(row.training_days, days) || timezoneIsStale(row)) {
     await upsertNotificationSettings(userId, {
       training_reminders: true,
       reminder_time: formatReminderTime(time),

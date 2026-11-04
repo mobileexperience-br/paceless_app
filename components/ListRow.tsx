@@ -54,21 +54,8 @@ export function ListRow({
 }: ListRowProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  return (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={accessibilityRole ?? (onPress ? 'button' : undefined)}
-      accessibilityState={{ ...accessibilityState, busy: loading }}
-      disabled={!onPress || loading}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        divider && styles.divider,
-        pressed && onPress ? styles.pressed : null,
-        style,
-      ]}
-    >
+  const content = (
+    <>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
 
       <View style={styles.content}>
@@ -100,6 +87,32 @@ export function ListRow({
       {showChevron && !external ? (
         <ChevronRight size={sizes.iconMd} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
       ) : null}
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        accessibilityRole={accessibilityRole}
+        accessibilityState={{ ...accessibilityState, busy: loading }}
+        style={[styles.row, divider && styles.divider, style]}
+      >
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityRole={accessibilityRole ?? 'button'}
+      accessibilityState={{ ...accessibilityState, busy: loading }}
+      disabled={loading}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, divider && styles.divider, pressed ? styles.pressed : null, style]}
+    >
+      {content}
     </Pressable>
   );
 }

@@ -1,7 +1,16 @@
 export const INVALID_BODY = Symbol('invalid_body');
+export const TOO_LARGE_BODY = Symbol('too_large_body');
+
+const MAX_BODY_BYTES = 8192;
+
+export function declaredBodyTooLarge(request: Request): boolean {
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  return Number.isFinite(declared) && declared > MAX_BODY_BYTES;
+}
 
 export async function readBody(request: Request): Promise<unknown> {
   const text = await request.text();
+  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return TOO_LARGE_BODY;
   if (text.trim() === '') return null;
   try {
     return JSON.parse(text);

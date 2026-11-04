@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -50,18 +51,27 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
   const [recovering, setRecovering] = useState(false);
+  const explicitSignOutRef = useRef(false);
 
   useEffect(() => {
     if (!supabase) {
       return;
     }
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) {
-        setSession(data.session);
-        setLoading(false);
-      }
-    });
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (active) {
+          setSession(data.session);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSession(null);
+          setLoading(false);
+        }
+      });
     const applyAuthState = (event: AuthChangeEvent, next: Session | null): void => {
       setSession(next);
       setLoading(false);
@@ -73,7 +83,9 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
         applyAuthState(event, next);
         return;
       }
-      void clearSignedOutData().finally(() => {
+      const explicit = explicitSignOutRef.current;
+      explicitSignOutRef.current = false;
+      void clearSignedOutData(explicit).finally(() => {
         applyAuthState(event, next);
       });
     });
@@ -117,7 +129,9 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
       return notConfigured;
     }
     await unregisterPushToken();
+    explicitSignOutRef.current = true;
     const { error } = await supabase.auth.signOut();
+    if (error) explicitSignOutRef.current = false;
     return toResult(error);
   }, []);
 

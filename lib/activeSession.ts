@@ -5,7 +5,7 @@ import { peekLastFixTimestamp } from '@/lib/trackBuffer';
 import type { RoutePoint } from '@/lib/geo';
 import type { TrackState } from '@/lib/trackProcessor';
 import type { PlanStep } from '@/types/training';
-import { discardTracking, isTrackingTaskRunning } from '@/lib/trackingSession';
+import { discardTracking } from '@/lib/trackingSession';
 import { currentUserId } from '@/lib/activityQueue';
 import { resumeOwnership } from '@/lib/resumeOwnership';
 import { reportPlanSession } from '@/lib/planSessionRpc';
@@ -112,10 +112,9 @@ export async function discardResumable(resumable: ResumableSession): Promise<voi
   await discardOwnSession(resumable.session);
 }
 
-function restoreStopwatch(session: ActiveSession, taskRunning: boolean): StopwatchSnapshot {
+function restoreStopwatch(session: ActiveSession): StopwatchSnapshot {
   const { accumulatedMs, startedAt } = session.stopwatch;
   if (startedAt === null) return { accumulatedMs, startedAt: null };
-  if (taskRunning) return { accumulatedMs, startedAt };
   return {
     accumulatedMs: accumulatedMs + Math.max(0, session.updatedAt - startedAt),
     startedAt: null,
@@ -137,6 +136,5 @@ export async function loadResumableSession(): Promise<ResumableSession | null> {
     await discardOwnSession(session);
     return null;
   }
-  const taskRunning = await isTrackingTaskRunning();
-  return { session, stopwatch: restoreStopwatch(session, taskRunning) };
+  return { session, stopwatch: restoreStopwatch(session) };
 }

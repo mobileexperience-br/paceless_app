@@ -18,7 +18,7 @@ export async function clearPendingActivityData(): Promise<void> {
   await clearRejections();
 }
 
-async function clearTrackingData(): Promise<void> {
+export async function clearTrackingData(): Promise<void> {
   await discardTracking();
   await clearActiveSession();
   try {
@@ -32,12 +32,12 @@ export async function clearSessionCaches(): Promise<void> {
   await clearHeartRateLocalData();
   await clearProfileCache();
   await clearPreferencesCache();
-  await clearTrackingData();
 }
 
 export async function clearLocalUserData(): Promise<void> {
   await clearPendingActivityData();
   await clearSessionCaches();
+  await clearTrackingData();
 }
 
 export async function unsyncedCountAfterFlush(): Promise<number> {

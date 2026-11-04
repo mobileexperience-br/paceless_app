@@ -32,6 +32,7 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef<number>(0);
+  const actingRef = useRef<boolean>(false);
 
   const reload = useCallback(async (): Promise<void> => {
     requestRef.current += 1;
@@ -54,6 +55,8 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
 
   const runAction = useCallback(
     async (action: (today: string) => Promise<PlanWeekStatus | null>): Promise<void> => {
+      if (actingRef.current) return;
+      actingRef.current = true;
       setBusy(true);
       try {
         setStatus(await action(localToday()));
@@ -63,6 +66,7 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
       } catch {
         setError(ACTION_ERROR);
       } finally {
+        actingRef.current = false;
         setBusy(false);
       }
     },

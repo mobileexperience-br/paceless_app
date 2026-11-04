@@ -7,6 +7,9 @@ export function validateEmail(email: string): string | null {
 }
 
 export function validateCredentials(email: string, password: string): string | null {
+  if (email.trim() === '' && password === '') {
+    return 'Informe e-mail e senha.';
+  }
   const invalidEmail = validateEmail(email);
   if (invalidEmail) {
     return invalidEmail;
