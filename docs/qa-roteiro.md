@@ -1554,3 +1554,38 @@ K-01 segue corrigido no aparelho (OTA 01a1a379): o play central inicia a sessão
 
 - Review reprovou `20261104100200_activity_daily_quota.sql` por não ser idempotente: o `create trigger` não tinha `drop trigger if exists` antes. Corrigido; as demais migrations da rodada já eram idempotentes.
 - Efeito da cota de 200 atividades por 24 h sobre a fila e a importação de saúde: documentado em DP-114 (`docs/decisoes-provisorias-prd.md`). Sem mudança de código no `activityQueue` nem no `healthImport`.
+
+## QA noturno — Rodada 3: achados consolidados (A + B + C)
+
+K-01 (play central e barra Início/Plano/[play]/Atividades/Perfil) confirmado corrigido no aparelho e no código. Corrigidos também: NR1-GPS-NOTICE-NO-SETTINGS, NR1-SHORT-SESSION-REASON, NC1-ACTIVITIES-HIDES-QUEUED, NR1-SETTINGS-CONFIRM-DESTRUCTIVE, NR2-RESUME-COUNTS-DEAD-TIME, NB1-REPEAT-INFINITY, B13-NO-PER-USER-ACTIVITY-QUOTA, B13-TRANSITION-TZ-HARDCODED.
+
+### Novos
+
+| id | severidade | status |
+|---|---|---|
+| NR3-SHORT-FINISH-LEAVES-SESSION-OPEN | major | aberto |
+| NR3-NEXT-SESSION-SHOWS-PAST-INTERRUPTED | major | aberto (confirmado em lib/planProgress.ts:66) |
+| C-QUOTA-P0001-TRANSIENT | major | aberto (confirmado em lib/activityQueue.ts:18-23) |
+| NR3-FONT13-GUIDED-METRICS-HIDDEN | major | aberto |
+| NB2-MIGRATION-20261104100000-NOT-APPLIED | major | aberto (deploy, pendente do dono do banco) |
+| C-SETTINGS-SAVE-UNGUARDED-REMINDERS | minor | aberto (hooks/usePlanSettings.ts:150) |
+| NR3-ACTIVITIES-OFFLINE-NO-RETRY | minor | aberto |
+| NR3-WORKOUT-MILES-DECIMAL-DOT | minor | aberto |
+| NR3-ACH-FIRST-WORKOUT-TRIVIAL | minor | aberto |
+| C-HEALTH-IMPORT-EATS-QUOTA | minor | aberto |
+| NB2-GENERATE-PLAN-LARGE-BODY-HANG | minor | aberto |
+| NR3-EXPO-TASK-MANAGER-WARN | minor | aberto |
+| NR3-UI-POLISH-NEW | minor | aberto |
+
+### Reconfirmados abertos (duplicados)
+
+NR2-STATIONARY-RUN-COUNTS, NR2-NAME-SILENT-TRUNCATE, R12-HOME-STATS-INCLUDE-PRE-PLAN-ACTIVITY, NR1-ONB-ERROR-CUTS-CARD (voltou: NR3-ONB-ERROR-CLIPPED-REOPENED), B13-REPLACE-PLAN-CARRIES-SHORT-COMPLETION (no remoto), B-03.
+
+### Descartados / fora de escopo
+
+- NR3-A11Y-HOME-UNDER-WORKOUT: não confirmado (dump do uiautomator com animação contínua); repetir com TalkBack.
+- NR3-SIGNUP-EMAIL-DOMAIN-INFRA: infraestrutura (Auth recusa o domínio; SMTP próprio pendente). Duas tentativas feitas, 400, sem 429.
+- NB2-TZ-LETS-START-TOMORROW e NB2-QUOTA-CONCURRENT-BYPASS: margem aceita no MVP.
+- C-AUTH-CALLBACK-REPLAY: fluxo atual é implícito, risco teórico.
+- B-INFRA-ADVISORS-RECONFIRMED: sem mudança.
+- Apple (K-02): sem botão no Android; configuração do Supabase.
