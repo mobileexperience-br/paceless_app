@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 
 const BUCKET = 'avatars';
 const AVATAR_SIZE = 512;
@@ -56,24 +57,22 @@ export async function uploadAvatar(userId: string, uri: string): Promise<string>
   if (!supabase) throw new AvatarError('Serviço não configurado.');
   const buffer = await toJpegBuffer(uri);
   const path = `${userId}/${Date.now()}.jpg`;
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, buffer, { contentType: 'image/jpeg', upsert: true });
+  const { error } = await withTimeout(
+    supabase.storage.from(BUCKET).upload(path, buffer, { contentType: 'image/jpeg', upsert: true }),
+  );
   if (error) throw new AvatarError('Não foi possível enviar a foto. Tente novamente.');
   return path;
 }
 
 export async function removeAvatarFile(path: string): Promise<void> {
   if (!supabase) return;
-  await supabase.storage.from(BUCKET).remove([path]);
+  await withTimeout(supabase.storage.from(BUCKET).remove([path]));
 }
 
 export async function saveAvatarPath(userId: string, path: string | null): Promise<void> {
   if (!supabase) throw new AvatarError('Serviço não configurado.');
-  const { data, error } = await supabase
-    .from('profiles')
-    .update({ avatar_path: path })
-    .eq('id', userId)
-    .select('id');
+  const { data, error } = await withTimeout(
+    supabase.from('profiles').update({ avatar_path: path }).eq('id', userId).select('id'),
+  );
   if (error || data.length === 0) throw new AvatarError('Não foi possível salvar a foto. Tente novamente.');
 }

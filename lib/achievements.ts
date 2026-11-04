@@ -1,5 +1,6 @@
 import { isRecord } from '@/lib/activities';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import type { Achievement } from '@/types/achievements';
 
 interface CatalogRow {
@@ -42,12 +43,14 @@ function sortEarnedFirst(list: Achievement[]): Achievement[] {
 export async function fetchAchievements(): Promise<Achievement[]> {
   if (!supabase) throw new Error('Supabase não configurado.');
   const [catalog, earned] = await Promise.all([
-    supabase
-      .from('achievements')
-      .select('id,code,title,description,threshold')
-      .order('threshold', { ascending: true })
-      .order('code', { ascending: true }),
-    supabase.from('user_achievements').select('achievement_id,earned_at'),
+    withTimeout(
+      supabase
+        .from('achievements')
+        .select('id,code,title,description,threshold')
+        .order('threshold', { ascending: true })
+        .order('code', { ascending: true }),
+    ),
+    withTimeout(supabase.from('user_achievements').select('achievement_id,earned_at')),
   ]);
   if (catalog.error) throw new Error(catalog.error.message);
   if (earned.error) throw new Error(earned.error.message);

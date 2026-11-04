@@ -1,5 +1,6 @@
 import { isRecord } from '@/lib/activities';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import type { ProgressSummary, ProgressTotals } from '@/types/progress';
 
 function finiteNumber(value: unknown): number | null {
@@ -30,7 +31,7 @@ export function parseProgressSummary(value: unknown): ProgressSummary | null {
 
 export async function fetchProgressSummary(today: string): Promise<ProgressSummary | null> {
   if (!supabase) throw new Error('Supabase não configurado.');
-  const response = await supabase.rpc('get_progress_summary', { p_today: today });
+  const response = await withTimeout(supabase.rpc('get_progress_summary', { p_today: today }));
   if (response.error) throw new Error(response.error.message);
   const payload: unknown = response.data;
   return parseProgressSummary(payload);

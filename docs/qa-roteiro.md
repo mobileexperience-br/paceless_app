@@ -1784,3 +1784,19 @@ O aparelho não confirmou a OTA mais nova (APK de 03/11, logcat sem linha do exp
 | R6A-GUIDED-*, R6A-FONT13-*, R6A-CONFIG-CHANGE-DROPS-WORKOUT, R6A-GPS-*, R6A-NOTIF-DENIED-TOGGLE-ON, R6A-WEEK-ENDED-COPY-CONTRADICTION, R6A-HOME-NO-AUTO-RETRY-ON-RECONNECT | - | já registrados; não validados por falta da OTA |
 | R6A-REVENUECAT-OFFERINGS-POLLING, R6A-SIGNUP-429, R6A-APPLE-GOOGLE, B-03, B-INFRA-ADVISORS | - | infraestrutura e limitações já conhecidas (NR5-RC-OFFERINGS-ERROR-EVERY-LAUNCH, SMTP, K-02) |
 | NB2-MIGRATION-20261104100000-NOT-APPLIED, NB2-GENERATE-PLAN-LARGE-BODY-HANG, NR2-STATIONARY-RUN-COUNTS, NB1-CLIENT-WRITABLE-COLUMNS | - | reconfirmados abertos |
+
+## QA noturno, Rodada 6: correções (implementador, fix/device-qa)
+
+| id | status | onde |
+|---|---|---|
+| C-PREFS-PUSH-NO-TIMEOUT-NO-ROWCHECK | corrigido: `pushPreferences` com `withTimeout`, `.select('id')`, `try/catch`; zero linhas conta como falha | `providers/PreferencesProvider.tsx` |
+| C-PREFS-FAILED-EDIT-RESURRECTS | corrigido: ao reverter um envio, as chaves do patch saem de `editedSinceFetch`, então o merge do fetch não traz de volta um valor não salvo | `providers/PreferencesProvider.tsx` |
+| C-NO-TIMEOUT-ACHIEVEMENTS-PROGRESS-AVATAR | corrigido: chamadas ao Supabase em `withTimeout`. `useAchievements`, `useProgressSummary` e `useAvatar` já tratam a exceção e saem do loading/uploading com estado de erro | `lib/achievements.ts`, `lib/progressSummary.ts`, `lib/avatar.ts` |
+| NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD | corrigido no repositório: nova migration recria `repeat_plan_week` com `p_today is null or not isfinite(p_today) or ...`. Não aplicada no remoto, por decisão do orquestrador | `supabase/migrations/20261104120000_repeat_plan_week_null_guard.sql` |
+| K-01 (play central) | verificado no código, sem mudança: `PlayTabBar` chama `useStartWorkout().startWorkout()` em todas as abas; barra Início, Plano, play, Atividades (`Activity`), Perfil; Nutrição fora da barra (DP-47, DP-73, DP-112 já registrados em `docs/decisoes-provisorias-prd.md`) | `components/navigation/PlayTabBar.tsx`, `app/(app)/(tabs)/_layout.tsx` |
+| Login Apple "provider not enabled" | fora do código: configuração do Supabase (provider Apple) | - |
+| Cadastro por e-mail (429) | não tentado nesta rodada. Continua como infraestrutura (SMTP próprio pendente), não como bug do app | - |
+
+Verificações: `npx tsc --noEmit` sem erros; `npx eslint . --max-warnings 0` sem avisos; `npm test` com 101 testes passando.
+
+Pendências: a migration `20261104120000_repeat_plan_week_null_guard.sql` precisa ser aplicada no remoto quando o orquestrador decidir. A OTA "QA rodada 6" foi publicada a partir deste commit (id no registro do commit).
