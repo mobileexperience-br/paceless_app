@@ -1767,3 +1767,20 @@ O aparelho ainda roda o código de antes da R4: nenhuma OTA foi publicada depois
 - Login Apple: "provider not enabled" continua como configuração do Supabase, fora do código.
 - Cadastro por e-mail: nenhuma tentativa nesta rodada, para não consumir o rate limit (429 de infraestrutura, SMTP próprio pendente).
 - OTA preview "QA rodada 5 review": publicada a partir deste commit (ver commit para o id).
+
+## QA noturno, Rodada 6: consolidação (orquestrador)
+
+O aparelho não confirmou a OTA mais nova (APK de 03/11, logcat sem linha do expo-updates). Os itens de layout e de mudança de configuração que reapareceram ficam como "corrigido em código, sem validar", e não contam como reabertos. NR4-CONFIG-CHANGE-DROPS-WORKOUT ainda depende de build nativo. O play central (K-01) funcionou em todas as abas.
+
+| id | severidade | status |
+|---|---|---|
+| C-PREFS-PUSH-NO-TIMEOUT-NO-ROWCHECK | minor | novo, aberto (confirmado: `providers/PreferencesProvider.tsx` `pushPreferences` sem `withTimeout` e sem conferir as linhas) |
+| C-PREFS-FAILED-EDIT-RESURRECTS | minor | novo, aberto (confirmado: `editedSinceFetch` não é limpo quando o envio é revertido) |
+| C-NO-TIMEOUT-ACHIEVEMENTS-PROGRESS-AVATAR | minor | novo, aberto (`lib/achievements.ts`, `lib/progressSummary.ts`, `lib/avatar.ts`) |
+| NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD | minor | novo, aberto (confirmado: `not isfinite(null)` resulta em NULL e a guarda não dispara) |
+| NB5-DUP-ID-AT-QUOTA-MASKS-IDEMPOTENCY | - | duplicado de C-QUOTA-P0001-TRANSIENT |
+| R6A-PLAN-START-INCONSISTENT | - | fora de escopo: a regra de início do plano depende do DP-93 (Pedro) |
+| R6A-TAB-STACK-NOT-RESET, R6A-OFFLINE-PLAY-SLOW-DIALOG, R6A-HOME-DUPLICATED-PLAN-START-COPY | - | duplicados de NR5-PLAN-TAB-STUCK-ON-SESSION-DETAIL e NR5-UI-POLISH (c, g) |
+| R6A-GUIDED-*, R6A-FONT13-*, R6A-CONFIG-CHANGE-DROPS-WORKOUT, R6A-GPS-*, R6A-NOTIF-DENIED-TOGGLE-ON, R6A-WEEK-ENDED-COPY-CONTRADICTION, R6A-HOME-NO-AUTO-RETRY-ON-RECONNECT | - | já registrados; não validados por falta da OTA |
+| R6A-REVENUECAT-OFFERINGS-POLLING, R6A-SIGNUP-429, R6A-APPLE-GOOGLE, B-03, B-INFRA-ADVISORS | - | infraestrutura e limitações já conhecidas (NR5-RC-OFFERINGS-ERROR-EVERY-LAUNCH, SMTP, K-02) |
+| NB2-MIGRATION-20261104100000-NOT-APPLIED, NB2-GENERATE-PLAN-LARGE-BODY-HANG, NR2-STATIONARY-RUN-COUNTS, NB1-CLIENT-WRITABLE-COLUMNS | - | reconfirmados abertos |
