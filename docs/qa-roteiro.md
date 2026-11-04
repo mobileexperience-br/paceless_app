@@ -2016,3 +2016,55 @@ Fechados no remoto (frente B): NB2-MIGRATION-20261104100000-NOT-APPLIED, NB5-REP
 
 Validação: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` (101/101) limpos.
 Pendência fora do código: login Apple ("provider not enabled") é configuração do Supabase.
+
+## Rodada 10 (loop) — Frente A (QA do aparelho RX8T10EZ26E, 04/11 15:57 a 16:27)
+
+Evidências: `scratchpad/qa-layout/r10/device/*.png` (prints 00 a 183). OTA: o canal `preview` mostra como mais recente "QA rodada 8 review" (publicada ~1 h antes); `expo-updates` registrou "No update available" no segundo início. Não há OTA com as correções das rodadas 9 a 12 listada no canal; mesmo assim o cadastro já mostra só o campo inválido em vermelho (DP-111), então parte do código r12 está no aparelho. Contas: z9b (já logada), qa2 (resetada, onboarding completo), qa3 (nível não elegível). Cadastro: 1 tentativa (`qa+cad1104@paceless.app`), POST 400 no Auth (domínio recusado, infra).
+
+### Achados novos
+| id | severidade | resumo |
+|---|---|---|
+| R10A-NOTIF-DENIED-TOGGLE-STILL-ON | major | Com `POST_NOTIFICATIONS` revogada, Notificações abre com o switch LIGADO e sem aviso (print 140). Só depois de desligar e ligar aparece o aviso + "Abrir configurações" (142). Correção r12 do R2-NOTIF-DENIED-TOGGLE-ON não vale no aparelho. |
+| R10A-FONT13-WORD-BREAK | minor | Fonte 1.3: "Musculação" quebra no meio da palavra ("Musculaçã/o") no acesso rápido do Início e nas abas de Atividades ("Caminhad/a", "Musculaç/ão") (41, 43). |
+| R10A-NUTRITION-TABS-INERT | minor | Nutrição: abas Plano e Receitas ficam destacadas mas mostram o conteúdo de "Hoje" (135). Junto com os CTAs mortos (NR4-NUTRITION-DEAD-CTAS, reconfirmado: "Adicionar" e "Ver detalhes" não fazem nada, 133/134). |
+| R10A-OFFLINE-SLOW-FAIL | minor | Sem rede, Plano e Atividades ficam ~20 s em spinner antes do erro com "Tentar novamente" (121 a 124); play offline fica ~20 s em spinner sem texto antes do diálogo "Sem conexão" (19 a 23). O aparelho já sabe que está offline. |
+| R10A-WORKOUT-A11Y-TREE | minor (precisa confirmar com TalkBack) | `uiautomator dump` na tela de treino devolve nós de outra tela (Notificações) ou do diálogo "Descartar treino?" já dispensado, nunca os controles do treino. Árvore de acessibilidade do treino parece não refletir a tela. |
+| R10A-SIGNUP-SERVER-400-COPY | minor (infra) | E-mail bem formado recusado pelo Auth (400) mostra "Informe um e-mail válido." sem destacar o campo, mesmo depois do Auth recusar o domínio (75). |
+| R10A-WEEK-TIME-ROUNDING | baixa confiança | Último treino de 1:47 aparece "1 min" e o total da semana soma "3 min" (13, 28): arredondamento diferente entre item e agregado. |
+
+### Reconfirmados abertos (não contam como novos)
+NR4-GUIDED-BLOCK-TIMER-CLIPPED e NR4-GUIDED-HR-ROW-CLIPPED (guiado em fonte 1.0: "4:57" cortado no topo do card e "Frequência cardíaca indisponível" cortada, 90/91), NR5-PLAN-TAB-STUCK-ON-SESSION-DETAIL (abrir sessão pelo card do Início, trocar de aba e voltar ao Plano ou tocar de novo na aba continua no detalhe, 63/65/66), R7A-SIGNOUT-DESTRUCTIVE-PRIMARY ("Sair" é o botão verde primário, 67), NR4-CONFIG-CHANGE-DROPS-WORKOUT (mudar `font_scale` com treino ativo tira da tela de treino para o Início com "Retomar treino?"; treino não se perde, 181; ocorre também com troca automática de tema do sistema), R7-GPS-ON-DURING-RESUME-DIALOG (ícone de GPS ligado no diálogo "Retomar treino?", 08), R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL (início frio offline: "Plano atual" vazio e "Carregando seu treino" com "Iniciar treino" ativo, 120; Início online 25 s depois ainda com "Sem conexão" até tocar em tentar, 27), R11-SUMMARY-CONCLUIR-BELOW-FOLD (11), C-PAYWALL-NUTRITION-BENEFIT (97), R9-BELL-OPENS-IN-PROFILE-TAB (sino abre Notificações com a aba Perfil destacada, 160), R6-GPS-DRIFT-STATIONARY (0,04 km parado em 1:47, 07; 0,02 km em 35 s, 92).
+
+### Corrigidos e confirmados no aparelho
+K-01 play central (inicia corrida livre de Perfil/Início e sessão guiada de Atividades, barra Início/Plano/play/Atividades/Perfil, Nutrição fora da barra, toque triplo abre um só treino, 04/90/170); retomar após force-stop sem duplicar (08 a 13, uma linha em `activities` com `perceived_effort=moderate`); R2-EFFORT-UNSAVED-ON-CONCLUDE (Concluir com sensação selecionada grava, offline também: `hard` uma vez após religar, 24 a 27); R12-SIGNUP-ALL-FIELDS-RED e erro do cadastro some ao editar (71/72/78); onboarding retoma no passo 3 após force-stop e toque duplo em "Continuar" gera um só plano (82 a 87, `user_plans`=1); D-GUIDED-SHORT-COMPLETES e DP-115 (guiado de 35 s: "O treino do plano não foi marcado como concluído", sessão `interrupted/too_short` e "Iniciar treino" volta, 92 a 94); GPS negado mostra aviso e "Abrir configurações" sem sobrepor com treino pausado (15/16); configurações do plano com confirmação "Refazer o plano?" e linha nova no banco (100 a 105); estados não elegíveis (qa3) coerentes no Início e no Plano; troca de conta sem vazamento de dados (qa2 para qa3).
+
+### Não coberto
+Exclusão de conta (sem conta descartável), login Apple/Google, recuperação de senha (rate limit de e-mail), upload de avatar, conclusão real de sessão do plano (mínimo de 17 min para a sessão de 34 min), A16 repetir/avançar semana e A17 conquistas, rotação (app travado em retrato), tela bloqueada por longo prazo, Health Connect real.
+
+## Rodada 10 — Consolidação (orquestrador)
+
+Aparelho rodou a OTA "QA rodada 8 review": correções das rodadas 9 e 10 não estão no APK testado.
+
+| id | severidade | status |
+|---|---|---|
+| C10-RESUME-DISCARDS-OTHER-USERS-RUN | minor | novo, confirmado no código |
+| C10-HEALTH-IMPORT-NO-TIMEOUT-HOLDS-SYNC-LOCK | minor | novo |
+| C10-WEEK-CARD-PLAN-WINDOW-EXCLUDES-NEW-CALENDAR-WEEK | minor | novo |
+| C10-DELETE-ACCOUNT-RC-BEFORE-USER | minor | novo |
+| C10-PUSH-PENDING-REMOVAL-STUCK-AND-SINGLE-SLOT | minor | novo |
+| C10-PUSH-FN-PARTIAL-FAILURE-LOSES-DEAD-TOKENS | minor | novo |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | minor | novo (decisão do Pedro sobre correção de CPF) |
+| B15-BLANK-NAME-ACCEPTED | minor | novo |
+| B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH | minor | novo (resolver no merge com a main) |
+| R10A-FONT13-WORD-BREAK | minor | novo |
+| R10A-OFFLINE-SLOW-FAIL | minor | novo |
+| R10A-NOTIF-DENIED-TOGGLE-STILL-ON | major | descartado: correção já no código (useNotificationSettings), OTA não publicada |
+| R10A-NUTRITION-TABS-INERT | minor | duplicado de NR4-NUTRITION-DEAD-CTAS |
+| R10A-WORKOUT-A11Y-TREE | — | não confirmado (precisa TalkBack) |
+| R10A-SIGNUP-SERVER-400-COPY | — | infra (domínio de teste recusado) |
+| R10A-WEEK-TIME-ROUNDING | — | baixa confiança, não confirmado |
+| B15-QA1-RESET-BY-OTHER-FRONT | — | ambiente de teste, não é bug |
+| B15-LEAKED-PASSWORD-PROTECTION-OFF | — | infra (config do Auth antes do release) |
+| C10-RPC-AND-GENERATE-PLAN-TZ-SAO-PAULO | minor | reaberto (família B13-TRANSITION-TZ-HARDCODED) |
+| REOPEN user_local_today(uuid), NB2 corpo grande, segredos Edge | — | reconfirmados abertos (infra/remoto) |
+| NR4-GUIDED-BLOCK-TIMER-CLIPPED, NR5-PLAN-TAB-STUCK, NR4-CONFIG-CHANGE, R7A-SIGNOUT-DESTRUCTIVE | — | reconfirmados no APK antigo; revalidar após OTA |
