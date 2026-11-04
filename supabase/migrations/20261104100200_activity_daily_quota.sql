@@ -26,6 +26,8 @@ $$;
 
 revoke execute on function public.enforce_activity_daily_quota() from public, anon, authenticated;
 
+drop trigger if exists activities_daily_quota on public.activities;
+
 create trigger activities_daily_quota
 after insert on public.activities
 referencing new table as new_rows

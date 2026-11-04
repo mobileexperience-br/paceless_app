@@ -1549,3 +1549,8 @@ K-01 segue corrigido no aparelho (OTA 01a1a379): o play central inicia a sessão
 
 - INFRA-QA-ACCOUNT-PASSWORDS (= B11, resetado), INFRA-QUERY-LOGS-UNAVAILABLE (ferramental), cadastro rejeitado (K-03), Apple (K-02), B-03 (segredos no deploy), B-INFRA-ADVISORS (configuração).
 - NC1-EFFORT-EXIT-BLOCKS: não reproduzido no aparelho (menos de 2 s), continua aberto até a revisão de código.
+
+## Rodada 2 — review (migration e cota de atividades)
+
+- Review reprovou `20261104100200_activity_daily_quota.sql` por não ser idempotente: o `create trigger` não tinha `drop trigger if exists` antes. Corrigido; as demais migrations da rodada já eram idempotentes.
+- Efeito da cota de 200 atividades por 24 h sobre a fila e a importação de saúde: documentado em DP-114 (`docs/decisoes-provisorias-prd.md`). Sem mudança de código no `activityQueue` nem no `healthImport`.
