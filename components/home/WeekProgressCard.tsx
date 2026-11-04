@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
-import { ConnectionError } from '@/components/ConnectionError';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
@@ -21,8 +20,6 @@ interface WeekProgressCardProps {
   startsOn: string | null;
   attempt: number;
   weekNumber: number;
-  failed: boolean;
-  onRetry: () => void;
 }
 
 function workoutsLabel(count: number): string {
@@ -41,13 +38,13 @@ function planLines(status: PlanWeekStatus): string {
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }
 
-export function WeekProgressCard({ activities, status, loading, startsOn, attempt, weekNumber, failed, onRetry }: WeekProgressCardProps): ReactElement {
+export function WeekProgressCard({ activities, status, loading, startsOn, attempt, weekNumber }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
   const week = summarizeWeek(activities, new Date(), planWeekWindow(status));
   const { colors } = useTheme();
   const totals = `${formatWeekDistance(week.distanceMeters, unit)} ${distanceLabel(unit)} • ${formatDuration(week.durationSeconds)}`;
   const hasPlan = status !== null && status.eligible > 0 && startsOn === null;
-  if (loading && !failed) {
+  if (loading) {
     return (
       <Card>
         <Text variant="captionStrong">Progresso da semana</Text>
@@ -57,7 +54,6 @@ export function WeekProgressCard({ activities, status, loading, startsOn, attemp
       </Card>
     );
   }
-  if (failed) return <ConnectionError title="Progresso da semana" onRetry={onRetry} />;
   return (
     <Card>
       <Text variant="captionStrong">Progresso da semana</Text>

@@ -7,6 +7,7 @@ import {
   upsertNotificationSettings,
 } from '@/lib/notificationSettings';
 import { registerPushToken } from '@/lib/pushTokens';
+import { isReminderActive } from '@/lib/platform/reminderPermission';
 import {
   cancelReminders,
   getReminderPermission,
@@ -64,7 +65,7 @@ export function useNotificationSettings(): UseNotificationSettings {
           ? { enabled: row.training_reminders, time: parseReminderTime(row.reminder_time) }
           : defaultSettings;
         setSaved(next);
-        setEnabled(next.enabled && current !== 'denied');
+        setEnabled(next.enabled && current === 'granted');
         setTime(next.time);
         setPermission(current);
         setLoadedFor(userId);
@@ -177,7 +178,7 @@ export function useNotificationSettings(): UseNotificationSettings {
 
   return {
     loading: profileLoading || (userId !== null && loadedFor !== userId),
-    enabled: enabled && permission !== 'denied',
+    enabled: isReminderActive(enabled, permission),
     time,
     days,
     permission,

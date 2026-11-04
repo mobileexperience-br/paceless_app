@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { reminderMessage } from '@/lib/reminderCopy';
 import type { Weekday } from '@/lib/trainingDayCombos';
+import { toReminderPermission } from '@/lib/platform/reminderPermission';
 import type { ReminderPermission, ReminderPlan, ReminderTime } from '@/types/notifications';
 
 const channelId = 'training-reminders';
@@ -15,12 +16,6 @@ function serialize(task: () => Promise<void>): Promise<void> {
   const run = queue.then(task);
   queue = run.catch((): void => undefined);
   return run;
-}
-
-function toPermission(status: Notifications.PermissionStatus): ReminderPermission {
-  if (status === Notifications.PermissionStatus.GRANTED) return 'granted';
-  if (status === Notifications.PermissionStatus.DENIED) return 'denied';
-  return 'undetermined';
 }
 
 function scheduleDay(day: Weekday, time: ReminderTime): Promise<string> {
@@ -70,14 +65,14 @@ export function configureReminders(): void {
 
 export async function getReminderPermission(): Promise<ReminderPermission> {
   const status = await Notifications.getPermissionsAsync();
-  return toPermission(status.status);
+  return toReminderPermission(status.status, status.canAskAgain);
 }
 
 export async function requestReminderPermission(): Promise<ReminderPermission> {
   const status = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowSound: true, allowBadge: false },
   });
-  return toPermission(status.status);
+  return toReminderPermission(status.status, status.canAskAgain);
 }
 
 export function scheduleReminders(plan: ReminderPlan): Promise<void> {

@@ -117,8 +117,6 @@ export default function HomeScreen(): ReactElement {
               startsOn={startsOn}
               attempt={attempt}
               weekNumber={weekNumber}
-              failed={false}
-              onRetry={retryHome}
             />
 
             <TodayCard
@@ -127,10 +125,8 @@ export default function HomeScreen(): ReactElement {
               today={today}
               startsOn={startsOn}
               attempt={attempt}
-              failed={false}
               levelUnavailable={levelUnavailable}
               canAdvance={status?.canAdvance === true}
-              onRetry={retryHome}
             />
 
             {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
