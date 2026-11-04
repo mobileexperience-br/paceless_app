@@ -1939,3 +1939,62 @@ Aparelho não verificado nesta rodada (sem build novo; OTA pendente).
 | REVIEW-PLAN-NOTICE-PROMISES-MARK-OVER-6MIN | corrigido: aviso offline condicional ao mínimo do treino (o cliente não conhece o alvo offline); piso de 180 s continua espelhando o servidor | `hooks/usePlanNotice.ts` |
 
 Verificação: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` sem erros, `npm test` 101/101.
+
+## Rodada 9 — Frente A (QA do aparelho RX8T10EZ26E, 04/11 14:43 a 15:32)
+
+Contas novas por SQL: `qa+z9a`, `z9b`, `z9c`, `z9d@paceless.test` (z9d apagada no A23). Evidências em `scratchpad/qa-layout/r9/device/` (screenshots 00 a 141).
+
+### Achados novos
+
+| id | severidade | resumo |
+|----|-----------|--------|
+| R9-OTA-R8-NOT-DELIVERED | major (infra) | O aparelho segue sem os commits da rodada 8 (`f6670fc`/`a9ff7b3`): treino offline de 61 s mostra "Será marcado no plano quando a conexão voltar" (o código atual usa o aviso condicional/"não foi marcado"); a aba Perfil reabre no sub-ecrã anterior (R8D-PROFILE-TAB-KEEPS-SUBSCREEN). Publicar OTA `preview`. Screenshots 50, 141. |
+| R9-BELL-OPENS-IN-PROFILE-TAB | minor | O sino do Início abre Notificações dentro da pilha de Perfil: a barra marca Perfil e Voltar leva à raiz do Perfil, não ao Início. Screenshots 135, 136, 138. |
+| R9-FIRST-WORKOUT-NEEDS-200M | minor (produto) | Corrida de 244 s com 7 m (sem GPS/sinal fraco) não concede `first_workout` (gatilho exige `distance_meters >= 200`), enquanto a sessão do plano conclui só por duração. Sem aviso na UI. |
+| R9-HOME-REST-DAY-AFTER-ADVANCE | minor | Ao avançar a semana numa quarta (dia de treino do plano), a semana 2 começa na segunda seguinte; o Início diz "Hoje é dia de descanso" e o bloco "Semana 2" mostra "0,00 km • <1 min" de atividades fora da janela. Screenshot 137. |
+| R9-SIGNUP-DOMAIN-REJECTED | info (infra) | Cadastro com `qa+cad0411@paceless.app`: Supabase 400 `email_address_invalid` (sem 429). A01 não é completável com domínios de teste. App mostra "Informe um e-mail válido." (correto). Log auth 18:14:00Z. |
+| R9-LOGIN-OFFLINE-RED-FIELDS | minor | Login offline pinta e-mail e senha em vermelho, embora o erro seja de conexão. Screenshot 102. |
+| R9-BACK-FROM-SUMMARY-EXITS-APP | minor (não reproduzido) | Uma vez, Voltar no resumo (corrida livre de ~4 min com tela bloqueada) saiu do app; 3 repetições (Início, Atividades, Perfil) voltaram ao Início. Screenshot 92. |
+| R9-QA2-WEEK-DATA-INCONSISTENT | minor (dado) | qa2: plano ativo com sessões da semana 1 em 27/10 e 30/10 mas `current_week_started_on=2026-11-09`; UI mostra "Semana encerrada" e lista a semana 1 como 9 a 15 nov. Provável efeito de SQL manual; conferir se alguma RPC produz isso. |
+
+### Reconfirmados ainda abertos
+NR4-GUIDED-BLOCK-TIMER-CLIPPED e NR4-GUIDED-HR-ROW-CLIPPED (fonte 1.0, screenshots 30, 85), R8-GPS-WARNING-OVERLAP (Abrir configurações cortado, 30), R8-GPS-ON-DURING-RESUME-DIALOG (HIGH_ACCURACY ativo com o diálogo aberto, 44), R8-TAB-LABEL-WRAP-FONT13 (83), R2-NOTIF-DENIED-TOGGLE-ON (77), NR4-QUEUED-LABEL ("Sincronizando" offline, 52), NR4-NUTRITION-DEAD-CTAS (99), D-TERMS-PLACEHOLDERS (80), D5-PLAY-SPINNER (cerca de 5 s offline, 53), R6-WORKOUT-A11Y-TREE (árvore de acessibilidade defasada após fechar diálogos).
+
+### Confirmado funcionando
+K-01 (play em Início, Atividades e Perfil; sessão guiada e corrida livre; GPS negado; offline com diálogo; toque duplo cria um treino), A02 a A08, A09 (3 combinações), A10, A11, A13 (uma só atividade e esforço), A14 (5 valores), A15 (totais batem com o banco), A16 (avançar), A17, A18 a A21, A23 (sem órfãos), R8-ONBOARDING-NO-SIGNOUT, R8-PROFILE-NAME-STALE-ERROR.
+
+### Não coberto
+Google completo (só contas reais no aparelho), Apple (iOS), rotação (app em retrato), Repetir semana, corrida ao ar livre real, avatar, paywall (flag).
+
+## Rodada 9 — consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend remoto) e C (código). K-01 (play central) confirmado no aparelho em Início, Atividades e Perfil. tsc, eslint e testes (101/101) limpos.
+
+### Achados novos confirmados
+
+| id | severidade | status |
+|---|---|---|
+| NEW-C-STRENGTH-SESSIONS-BLOCK-WEEK-AND-ACHIEVEMENT | major | aberto (regra provisória até decisão do Pedro, DP-86) |
+| NEW-C-PUSH-REMOVAL-FLUSHED-AS-NEXT-USER | minor | aberto |
+| NEW-C-AVATAR-TIMEOUT-DELETES-LIVE-FILE | minor | aberto |
+| NEW-C-UPDATE-NAME-PARTIAL-SUCCESS-REPORTED-AS-FAILURE | minor | aberto |
+| NEW-C-PROGRESS-SUMMARY-WEEK-TZ-HARDCODED | minor | aberto |
+| NEW-C-HEALTH-IMPORT-BAD-ROW-RETRIES-EVERY-SYNC | minor | aberto |
+| R9-BELL-OPENS-IN-PROFILE-TAB | minor | aberto |
+| R9-LOGIN-OFFLINE-RED-FIELDS | minor | aberto |
+| R9-HOME-REST-DAY-AFTER-ADVANCE | minor | aberto |
+
+### Descartados ou já conhecidos
+
+| id | motivo |
+|---|---|
+| R9-OTA-R8-NOT-DELIVERED | duplicado de R8D-OTA-NOT-DELIVERED (infra, publicar OTA no canal preview) |
+| R9-FIRST-WORKOUT-NEEDS-200M | comportamento intencional da correção NR3-ACH-FIRST-WORKOUT-TRIVIAL |
+| R9-SIGNUP-DOMAIN-REJECTED | infra (domínio de teste rejeitado pelo Supabase, como K-03) |
+| R9-BACK-FROM-SUMMARY-EXITS-APP | não reproduzido em três repetições |
+| R9-QA2-WEEK-DATA-INCONSISTENT | dado manipulado por SQL em outra frente |
+| R9-REOPENED-GUIDED-LAYOUT-FONT10, R9-REOPENED-MISC | reconfirmação de ids já abertos; o aparelho ainda não tem a OTA da rodada 8 |
+| R9B-USER-LOCAL-TODAY-ARBITRARY-UUID-REMOTE | já registrado (REVIEW-USER-LOCAL-TODAY-ARBITRARY-UUID): reaplicar a migration no remoto |
+| R9B-REVENUECAT-WEBHOOK-NOT-CONFIGURED | infra: definir o secret do webhook antes do release |
+
+Fechados no remoto (frente B): NB2-MIGRATION-20261104100000-NOT-APPLIED, NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD, B14-ZERO-DURATION-BYPASSES-SPEED-LIMIT, B14-EXTERNAL-ID-UNBOUNDED.
