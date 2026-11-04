@@ -34,12 +34,19 @@ export const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 async function fetchPreferences(userId: string): Promise<Preferences | null> {
   if (!supabase) return null;
-  const result = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-  const raw: unknown = result.data;
-  const row = parseProfileRow(raw);
-  return row
-    ? { distanceUnit: row.distance_unit, theme: row.theme, maxHeartRate: row.max_heart_rate }
-    : null;
+  try {
+    const result = await withTimeout(
+      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    );
+    if (result.error) return null;
+    const raw: unknown = result.data;
+    const row = parseProfileRow(raw);
+    return row
+      ? { distanceUnit: row.distance_unit, theme: row.theme, maxHeartRate: row.max_heart_rate }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 async function pushPreferences(userId: string, patch: Partial<Preferences>): Promise<boolean> {
@@ -127,7 +134,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }): Reac
       const merged = { ...remote, ...editedSinceFetch.current };
       apply(merged);
       void savePreferences(merged);
-    });
+    }).catch(() => undefined);
     return (): void => {
       active = false;
     };

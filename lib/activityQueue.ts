@@ -160,7 +160,7 @@ export async function flushPendingActivities(): Promise<FlushResult> {
         }
       }
       if (outcome === 'rejected') rejectedIds.push(draft.id);
-      if (outcome === 'quota') break;
+      if (outcome === 'quota' || outcome === 'transient') break;
     }
     const pendingIds = new Set(queue.filter((draft) => !sentIds.has(draft.id)).map((draft) => draft.id));
     void flushPendingSamples(userId, pendingIds);

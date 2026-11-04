@@ -1847,3 +1847,24 @@ Descartados ou duplicados:
 - NEW-C-ACTIVITIES-LIST-CAP-200: limite de MVP, fora de escopo (registrar como melhoria futura).
 - NB6-LINK-TRIGGER-MIGRATION-NOT-APPLIED: estado remoto de NB4-LINK-TRIGGER-TZ-HARDCODED (deploy pendente).
 - Reconfirmados ainda presentes: NR4-GUIDED-BLOCK-TIMER-CLIPPED, NR4-GUIDED-HR-ROW-CLIPPED, NR4-CONFIG-CHANGE-DROPS-WORKOUT, NR4-QUEUED-LABEL, NR2-NAME-SILENT-TRUNCATE, NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD, NB2-MIGRATION-20261104100000-NOT-APPLIED, B-03 (push e webhook 500). Migrações 20261104100000, 20261104100500 e 20261104120000 continuam não aplicadas no remoto. Não foi possível confirmar que a OTA da rodada 6 está no aparelho.
+
+## Rodada 7 (correções do implementador)
+
+Itens de código corrigidos nesta rodada, sem migration nova (banco intacto).
+
+| id | status | onde |
+|---|---|---|
+| NEW-C-WEBHOOK-DELETED-USER-FK-500 | corrigido: FK 23503 no upsert vira log e `200 {ignored:true}` quando nenhuma entitlement foi salva. Função redeployada com `--no-verify-jwt` (o deploy sem a flag ligou `verify_jwt`, corrigido na mesma hora; ver `docs/assinaturas.md`) | `supabase/functions/revenuecat-webhook/index.ts` |
+| NEW-C-PUSH-UNREGISTER-IGNORES-ERROR | corrigido: `getExpoPushToken` e o delete em `withTimeout`; erro do delete mantém o token pendente no AsyncStorage; o próximo login ou abertura do app tenta de novo, antes de registrar o token atual | `lib/pushTokens.ts` |
+| NEW-C-FLUSH-SERIAL-TIMEOUTS | corrigido: `flushPendingActivities` para no primeiro `transient` | `lib/activityQueue.ts` |
+| NEW-C-PREFS-FETCH-UNGUARDED | corrigido: `fetchPreferences` com `withTimeout` e `try/catch`; `.catch` no `then` | `providers/PreferencesProvider.tsx` |
+| NEW-C-START-INFLIGHT-NO-FEEDBACK | corrigido: `starting` vive em store de módulo (`useSyncExternalStore`); play central e "Iniciar treino" do Início mostram spinner e ficam desabilitados | `hooks/useStartWorkout.ts`, `app/(app)/(tabs)/index.tsx` |
+| R7A-PLAN-SETTINGS-EDITABLE-WHILE-SAVING | corrigido: a trava `saving` cobria só a geração; a janela do `reload()` ficava liberada. Agora `saving` vale até o fim da regeneração e do reload | `hooks/usePlanSettings.ts` (opções e botão já estavam desabilitados por `saving`) |
+| R7A-HOME-WEEK-PROGRESS-BEFORE-PLAN-START | corrigido: antes do início do plano, o card mostra só "Seu plano começa em ..." (sem km/min de corrida livre) | `components/home/WeekProgressCard.tsx` |
+| R7A-SIGNOUT-DESTRUCTIVE-PRIMARY | corrigido: "Sair" vira `danger` (contorno vermelho) e "Cancelar" vira `primary`, via opção `cancelPrimary` do diálogo | `providers/DialogProvider.tsx`, `app/(app)/(tabs)/profile/index.tsx` |
+
+K-01 (play central) já estava implementado e verificado no código e no aparelho; sem mudança nesta rodada. Nutrição segue fora da barra (DP-47).
+
+Verificações: `npx tsc --noEmit` sem erros; `npx eslint . --max-warnings 0` sem avisos; `npm test` com 101 testes passando.
+
+Pendências: a migration `20261104100000` e as demais listadas na rodada 7 continuam não aplicadas no remoto (fora desta rodada). Sem mudança nativa: OTA `preview` publicada a partir deste commit.

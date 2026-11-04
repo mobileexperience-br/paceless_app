@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useDialog } from '@/hooks/useDialog';
@@ -28,6 +28,26 @@ type WorkoutRoute = { pathname: '/workout/[id]'; params: { id: string; session?:
 const RESUME_ROUTE = { pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } } as const;
 
 let startInFlight = false;
+let startingNow = false;
+const startingListeners = new Set<() => void>();
+
+function publishStarting(value: boolean): void {
+  startingNow = value;
+  startingListeners.forEach((listener) => {
+    listener();
+  });
+}
+
+function subscribeStarting(listener: () => void): () => void {
+  startingListeners.add(listener);
+  return (): void => {
+    startingListeners.delete(listener);
+  };
+}
+
+function readStarting(): boolean {
+  return startingNow;
+}
 
 function isStartableSession(plan: ActivePlan | null, sessionId: string, today: string): boolean {
   if (plan === null) return false;
@@ -47,7 +67,7 @@ export function useStartWorkout(): UseStartWorkout {
   const router = useRouter();
   const { askResume } = useWorkoutDialogs();
   const { confirm, alert } = useDialog();
-  const [starting, setStarting] = useState<boolean>(false);
+  const starting = useSyncExternalStore(subscribeStarting, readStarting, readStarting);
 
   const open = useCallback((target: WorkoutRoute): void => {
     reserveWorkoutOpen();
@@ -120,12 +140,12 @@ export function useStartWorkout(): UseStartWorkout {
   const startWorkout = useCallback(async (sessionId?: string, options: StartOptions = {}): Promise<void> => {
     if (startInFlight) return;
     startInFlight = true;
-    setStarting(true);
+    publishStarting(true);
     let offline = false;
     try {
       offline = await openWorkout(sessionId, options);
     } finally {
-      setStarting(false);
+      publishStarting(false);
       if (!offline) startInFlight = false;
     }
     if (offline) {

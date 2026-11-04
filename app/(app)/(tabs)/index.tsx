@@ -1,5 +1,5 @@
 import { useCallback, type ReactElement } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Bell } from 'lucide-react-native';
 import { Button, Avatar, Screen, Text } from '@/components';
@@ -130,6 +130,7 @@ export default function HomeScreen(): ReactElement {
         <Button
           label={startLabel}
           disabled={starting}
+          icon={starting ? <ActivityIndicator size="small" color={colors.onPrimary} /> : undefined}
           onPress={() => {
             void startWorkout();
           }}

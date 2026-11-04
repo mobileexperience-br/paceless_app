@@ -80,7 +80,7 @@ export function WeekProgressCard({ activities, status, loading, startsOn, failed
           {startsOn !== null ? `Seu plano começa em ${formatLongDate(startsOn).toLowerCase()}` : workoutsLabel(week.workouts)}
         </Text>
       )}
-      {week.workouts > 0 ? (
+      {week.workouts > 0 && startsOn === null ? (
         <Text variant="caption" color={colors.textSecondary} style={hasPlan ? styles.line : undefined}>
           {totals}
         </Text>

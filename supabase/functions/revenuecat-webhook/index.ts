@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { timingSafeEqual } from '../_shared/timingSafeEqual.ts';
 
 const ENTITLEMENT = 'premium';
+const FOREIGN_KEY_VIOLATION = '23503';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RevenueCatEvent {
@@ -90,7 +91,7 @@ async function resolveEntitlements(event: RevenueCatEvent): Promise<Entitlement[
   return [{ userId, expiresAtMs, isActive: isActive(event.type, expiresAtMs), eventMs }];
 }
 
-async function saveEntitlement(client: SupabaseClient, item: Entitlement): Promise<void> {
+async function saveEntitlement(client: SupabaseClient, item: Entitlement): Promise<boolean> {
   const fields = {
     is_active: item.isActive,
     expires_at: item.expiresAtMs === null ? null : new Date(item.expiresAtMs).toISOString(),
@@ -110,7 +111,12 @@ async function saveEntitlement(client: SupabaseClient, item: Entitlement): Promi
       { user_id: item.userId, entitlement: ENTITLEMENT, ...fields },
       { onConflict: 'user_id,entitlement', ignoreDuplicates: true },
     );
+  if (insertError?.code === FOREIGN_KEY_VIOLATION) {
+    console.warn('[revenuecat-webhook] usuário inexistente, evento ignorado', item.userId);
+    return false;
+  }
   if (insertError) throw insertError;
+  return true;
 }
 
 async function handle(request: Request): Promise<Response> {
@@ -148,9 +154,11 @@ async function handle(request: Request): Promise<Response> {
     auth: { persistSession: false },
   });
   try {
+    let anySaved = false;
     for (const item of entitlements) {
-      await saveEntitlement(adminClient, item);
+      if (await saveEntitlement(adminClient, item)) anySaved = true;
     }
+    if (!anySaved) return respond(200, { ignored: true });
   } catch {
     return respond(500, { error: 'Could not save subscription' });
   }

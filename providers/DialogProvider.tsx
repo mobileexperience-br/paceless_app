@@ -15,6 +15,7 @@ export interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  cancelPrimary?: boolean;
   dismissable?: boolean;
   icon?: ReactNode;
   tone?: DialogTone;
@@ -100,7 +101,11 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
               variant: options.destructive ? 'danger' : 'primary',
               result: true,
             },
-            { label: options.cancelLabel ?? 'Cancelar', variant: 'secondary', result: false },
+            {
+              label: options.cancelLabel ?? 'Cancelar',
+              variant: options.cancelPrimary === true ? 'primary' : 'secondary',
+              result: false,
+            },
           ],
           resolve,
         });

@@ -59,6 +59,8 @@ export default function ProfileScreen(): ReactElement {
           message: signOutMessage(pending),
           confirmLabel: 'Sair',
           cancelLabel: 'Cancelar',
+          destructive: true,
+          cancelPrimary: true,
           icon: <LogOut size={sizes.iconMd} color={colors.danger} strokeWidth={sizes.iconStroke} />,
         }),
       )

@@ -102,11 +102,9 @@ export function usePlanSettings(): UsePlanSettings {
     return true;
   }, [userId, refresh]);
 
-  const regenerate = useCallback(async (force: boolean): Promise<SaveOutcome> => {
-    setSaving(true);
+  const runRegeneration = useCallback(async (force: boolean): Promise<SaveOutcome> => {
     setError(null);
     const regeneration = await generate(force);
-    setSaving(false);
     if (regeneration.code === 'downgrade_requires_confirmation') {
       setNeedsRegeneration(true);
       setError(regeneration.error);
@@ -127,6 +125,15 @@ export function usePlanSettings(): UsePlanSettings {
     await reload();
     return 'saved';
   }, [generate, reload, rollback]);
+
+  const regenerate = useCallback(async (force: boolean): Promise<SaveOutcome> => {
+    setSaving(true);
+    try {
+      return await runRegeneration(force);
+    } finally {
+      setSaving(false);
+    }
+  }, [runRegeneration]);
 
   const save = useCallback(async (): Promise<SaveOutcome> => {
     const days = draft?.trainingDays ?? null;
