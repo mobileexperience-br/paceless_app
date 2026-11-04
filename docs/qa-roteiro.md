@@ -2068,3 +2068,20 @@ Aparelho rodou a OTA "QA rodada 8 review": correções das rodadas 9 e 10 não e
 | C10-RPC-AND-GENERATE-PLAN-TZ-SAO-PAULO | minor | reaberto (família B13-TRANSITION-TZ-HARDCODED) |
 | REOPEN user_local_today(uuid), NB2 corpo grande, segredos Edge | — | reconfirmados abertos (infra/remoto) |
 | NR4-GUIDED-BLOCK-TIMER-CLIPPED, NR5-PLAN-TAB-STUCK, NR4-CONFIG-CHANGE, R7A-SIGNOUT-DESTRUCTIVE | — | reconfirmados no APK antigo; revalidar após OTA |
+
+### Rodada 10 — correções aplicadas (branch fix/device-qa)
+
+| id | status | onde |
+|---|---|---|
+| K-01 play central | já estava implementado (DP-113); código conferido: barra Início, Plano, play, Atividades (`Activity`), Perfil; Nutrição fora da barra (DP-47/DP-112) | `components/navigation/PlayTabBar.tsx`, `app/(app)/(tabs)/_layout.tsx` |
+| C10-RESUME-DISCARDS-OTHER-USERS-RUN | corrigido (DP-120) | `hooks/useResumeWorkout.ts`, `lib/activeSession.ts` |
+| C10-HEALTH-IMPORT-NO-TIMEOUT-HOLDS-SYNC-LOCK | corrigido: SELECT e upsert em lote com `withTimeout`; fallback para no primeiro erro que não seja 23514 | `lib/healthImport.ts` |
+| C10-WEEK-CARD-PLAN-WINDOW-EXCLUDES-NEW-CALENDAR-WEEK | corrigido: semana encerrada usa a semana de calendário | `components/home/WeekProgressCard.tsx` |
+| C10-DELETE-ACCOUNT-RC-BEFORE-USER | corrigido (DP-121): avatares, RevenueCat com timeout, depois Auth | `supabase/functions/delete-account/index.ts` |
+| C10-PUSH-PENDING-REMOVAL-STUCK-AND-SINGLE-SLOT | corrigido (DP-124) | `lib/pushTokens.ts` |
+| C10-PUSH-FN-PARTIAL-FAILURE-LOSES-DEAD-TOKENS | corrigido (DP-124); envio ao Expo movido para `expo.ts` para caber em 200 linhas | `supabase/functions/push/index.ts`, `supabase/functions/push/expo.ts` |
+| B15-BLANK-NAME-ACCEPTED | migração criada, NÃO aplicada no remoto (aguarda aprovação) | `supabase/migrations/20261104150000_profiles_name_not_blank.sql` |
+| R10A-FONT13-WORD-BREAK | corrigido: `numberOfLines={1}` e `adjustsFontSizeToFit` no acesso rápido e nas abas de Atividades | `components/home/QuickAccess.tsx`, `components/SegmentedTabs.tsx` |
+| R10A-OFFLINE-SLOW-FAIL | corrigido (DP-123): leitura de sessão limitada a 8 s (era sem limite, causa dos ~20 s); texto "Verificando conexão..." no Plano, Atividades, Início e play | `lib/activityQueue.ts`, `hooks/useActivePlan.ts`, `components/plan/PlanStates.tsx`, `app/(app)/(tabs)/activities.tsx` |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | só documentado (DP-119); código de CPF não existe nesta branch, então o mapeamento de 23505 fica para o merge com a main | `docs/decisoes-provisorias-prd.md` |
+| B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH | não mexido. Ao mesclar com a main, conferir a ordem: a migração desta branch é `20261104150000` e a da main é `20261104180552` | — |

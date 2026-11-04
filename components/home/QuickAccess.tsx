@@ -30,7 +30,7 @@ export function QuickAccess(): ReactElement {
             style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
           >
             <Icon size={sizes.iconLg} color={colors.ink} strokeWidth={sizes.iconStroke} />
-            <Text variant="caption" center>{label}</Text>
+            <Text variant="caption" center numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
           </Pressable>
         ))}
       </View>

@@ -102,6 +102,12 @@ export async function discardActiveSession(): Promise<void> {
   await discardTracking();
 }
 
+export async function discardOwnActiveSession(): Promise<void> {
+  const session = await readActiveSession();
+  if (session === null) return;
+  if (resumeOwnership(session.userId, await currentUserId()) === 'keep') await discardActiveSession();
+}
+
 async function discardOwnSession(session: ActiveSession): Promise<void> {
   await discardActiveSession();
   const planSessionId = session.userPlanWorkoutId;

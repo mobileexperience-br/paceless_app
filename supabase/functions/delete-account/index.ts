@@ -7,6 +7,7 @@ const corsHeaders: Record<string, string> = {
 };
 
 const USER_NOT_FOUND = 'user_not_found';
+const REVENUECAT_TIMEOUT_MS = 10000;
 
 interface AuthFailure {
   status?: number;
@@ -39,6 +40,7 @@ async function deleteRevenueCatSubscriber(userId: string, hasActiveSubscription:
     const response = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${secretKey}` },
+      signal: AbortSignal.timeout(REVENUECAT_TIMEOUT_MS),
     });
     return response.ok || response.status === 404;
   } catch {
@@ -90,9 +92,6 @@ async function handle(request: Request): Promise<Response> {
   if (subscriptionError) {
     return respond(500, { error: 'Could not delete account' });
   }
-  if (!(await deleteRevenueCatSubscriber(data.user.id, activeSubscriptions.length > 0))) {
-    return respond(502, { error: 'Could not delete account' });
-  }
 
   const folder = data.user.id;
   const { data: files, error: listError } = await adminClient.storage
@@ -108,6 +107,10 @@ async function handle(request: Request): Promise<Response> {
     if (removeError) {
       return respond(500, { error: 'Could not delete account' });
     }
+  }
+
+  if (!(await deleteRevenueCatSubscriber(data.user.id, activeSubscriptions.length > 0))) {
+    return respond(502, { error: 'Could not delete account' });
   }
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(data.user.id);

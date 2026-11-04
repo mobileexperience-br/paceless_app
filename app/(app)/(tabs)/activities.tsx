@@ -87,11 +87,12 @@ export default function ActivitiesScreen(): ReactElement {
         ListHeaderComponent={header}
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator
-              color={colors.primaryDeep}
-              style={styles.loader}
-              accessibilityLabel="Carregando atividades"
-            />
+            <View style={styles.loader}>
+              <ActivityIndicator color={colors.primaryDeep} accessibilityLabel="Carregando atividades" />
+              <Text variant="caption" color={colors.textSecondary} style={styles.waiting}>
+                Verificando conexão...
+              </Text>
+            </View>
           ) : error === null ? (
             <ActivitiesEmpty filter={filter} allFilter={activityFilters[0]} />
           ) : undefined
@@ -135,6 +136,10 @@ const styles = StyleSheet.create({
     height: layout.cardGap,
   },
   loader: {
+    alignItems: 'center',
     paddingVertical: spacing.huge,
+  },
+  waiting: {
+    marginTop: spacing.sm,
   },
 });

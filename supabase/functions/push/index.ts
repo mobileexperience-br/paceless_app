@@ -1,7 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { timingSafeEqual } from '../_shared/timingSafeEqual.ts';
+import { buildMessage, isRecord, sendChunk } from './expo.ts';
 
-const expoPushUrl = 'https://exp.host/--/api/v2/push/send';
 const chunkSize = 100;
 
 const corsHeaders: Record<string, string> = {
@@ -24,21 +24,6 @@ interface PushRequest {
   data?: Record<string, unknown>;
 }
 
-interface PushMessage {
-  to: string;
-  title: string;
-  body: string;
-  data: Record<string, unknown>;
-  sound: 'default';
-  channelId: 'general';
-  priority: 'high';
-}
-
-interface PushTicket {
-  status: 'ok' | 'error';
-  details?: { error?: string };
-}
-
 interface PushConfig {
   url: string;
   serviceRoleKey: string;
@@ -51,10 +36,6 @@ function respond(status: number, body: ResponseBody): Response {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isText(value: unknown): value is string {
@@ -70,12 +51,6 @@ function isPushRequest(value: unknown): value is PushRequest {
     isText(value['body']) &&
     (data === undefined || isRecord(data))
   );
-}
-
-function isPushTicket(value: unknown): value is PushTicket {
-  if (!isRecord(value)) return false;
-  const details = value['details'];
-  return (value['status'] === 'ok' || value['status'] === 'error') && (details === undefined || isRecord(details));
 }
 
 function readConfig(): PushConfig | null {
@@ -99,38 +74,10 @@ function tokensFrom(rows: unknown): string[] {
   });
 }
 
-function buildMessage(token: string, request: PushRequest): PushMessage {
-  return {
-    to: token,
-    title: request.title,
-    body: request.body,
-    data: request.data ?? {},
-    sound: 'default',
-    channelId: 'general',
-    priority: 'high',
-  };
-}
-
-async function sendChunk(group: PushMessage[], expoToken: string): Promise<PushTicket[] | null> {
-  try {
-    const response = await fetch(expoPushUrl, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Accept-Encoding': 'gzip, deflate',
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${expoToken}`,
-      },
-      body: JSON.stringify(group),
-    });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    const tickets = isRecord(body) ? body['data'] : undefined;
-    if (!Array.isArray(tickets) || tickets.length !== group.length || !tickets.every(isPushTicket)) return null;
-    return tickets;
-  } catch {
-    return null;
-  }
+async function removeDeadTokens(client: ReturnType<typeof createClient>, tokens: string[]): Promise<boolean> {
+  if (tokens.length === 0) return true;
+  const { error } = await client.from('push_tokens').delete().in('expo_token', tokens);
+  return error === null;
 }
 
 async function handle(request: Request): Promise<Response> {
@@ -170,6 +117,7 @@ async function handle(request: Request): Promise<Response> {
     const group = messages.slice(start, start + chunkSize);
     const tickets = await sendChunk(group, config.expoToken);
     if (!tickets) {
+      await removeDeadTokens(adminClient, dead);
       return respond(502, { error: 'Push service error' });
     }
     tickets.forEach((ticket, index) => {
@@ -181,11 +129,8 @@ async function handle(request: Request): Promise<Response> {
     });
   }
 
-  if (dead.length > 0) {
-    const { error: deleteError } = await adminClient.from('push_tokens').delete().in('expo_token', dead);
-    if (deleteError) {
-      return respond(500, { error: 'Could not remove tokens' });
-    }
+  if (!(await removeDeadTokens(adminClient, dead))) {
+    return respond(500, { error: 'Could not remove tokens' });
   }
 
   return respond(200, { success: true, sent, removed: dead.length });

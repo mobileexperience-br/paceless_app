@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
-import { discardActiveSession, discardResumable, loadResumableSession } from '@/lib/activeSession';
+import { discardOwnActiveSession, discardResumable, loadResumableSession } from '@/lib/activeSession';
 import { setResumePromptOpen, setResuming } from '@/lib/resumePrompt';
 
 interface ResumeGate {
@@ -19,7 +19,7 @@ export function useResumeWorkout({ ready, onboardingDone }: ResumeGate): void {
     checkedRef.current = true;
     const check = async (): Promise<void> => {
       if (!onboardingDone) {
-        await discardActiveSession();
+        await discardOwnActiveSession();
         return;
       }
       setResumePromptOpen(true);

@@ -128,7 +128,7 @@ export default function HomeScreen(): ReactElement {
         {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
 
         <Button
-          label={startLabel}
+          label={starting ? 'Verificando conexão...' : startLabel}
           disabled={starting}
           icon={starting ? <ActivityIndicator size="small" color={colors.onPrimary} /> : undefined}
           onPress={() => {

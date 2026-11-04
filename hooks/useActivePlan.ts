@@ -68,7 +68,7 @@ export function useActivePlan({ live = true }: UseActivePlanOptions = {}): UseAc
     const requestId = requestRef.current;
     const isLatest = (): boolean => requestId === requestRef.current;
     try {
-      const userId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
+      const userId = (await withTimeout(supabase.auth.getSession())).data.session?.user.id ?? null;
       const next = await withTimeout(fetchActivePlan());
       if (!isLatest()) return next;
       cache = userId ? { userId, plan: next } : null;

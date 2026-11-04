@@ -10,6 +10,7 @@ import { decimateRoute, readQueue, writeQueue } from '@/lib/activityQueueStorage
 import { addDroppedNotice, forgetRejections, recordRejections } from '@/lib/activityRejections';
 import { exportToHealthHub } from '@/lib/healthExport';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 
 export { PENDING_ACTIVITIES_KEY, readQueue } from '@/lib/activityQueueStorage';
 export { activityStoredOnServer } from '@/lib/activityStored';
@@ -62,7 +63,7 @@ function withQueueLock<T>(job: () => Promise<T>): Promise<T> {
 export async function currentUserId(): Promise<string | null> {
   if (!supabase) return null;
   try {
-    const { data } = await supabase.auth.getSession();
+    const { data } = await withTimeout(supabase.auth.getSession());
     return data.session?.user.id ?? null;
   } catch {
     return null;

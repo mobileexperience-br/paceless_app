@@ -133,21 +133,23 @@ export interface ImportResult {
 interface SingleOutcome {
   imported: number;
   failed: boolean;
+  transient: boolean;
 }
 
 async function upsertSingle(client: SupabaseClient, row: ImportedActivityRow): Promise<SingleOutcome> {
   try {
     const single = await withTimeout(client.from('activities').upsert([row], UPSERT_OPTIONS).select('id'));
-    if (single.error === null) return { imported: rowCount(single.data), failed: false };
-    if (single.error.code === CHECK_VIOLATION) await rememberRejected(row.source, row.external_id);
-    return { imported: 0, failed: true };
+    if (single.error === null) return { imported: rowCount(single.data), failed: false, transient: false };
+    const rejected = single.error.code === CHECK_VIOLATION;
+    if (rejected) await rememberRejected(row.source, row.external_id);
+    return { imported: 0, failed: true, transient: !rejected };
   } catch {
-    return { imported: 0, failed: true };
+    return { imported: 0, failed: true, transient: true };
   }
 }
 
 async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): Promise<ImportResult> {
-  const batch = await client.from('activities').upsert(rows, UPSERT_OPTIONS).select('id');
+  const batch = await withTimeout(client.from('activities').upsert(rows, UPSERT_OPTIONS).select('id'));
   if (batch.error === null) return { imported: rowCount(batch.data), partial: false };
   if (isQuotaError(batch.error)) return { imported: 0, partial: true };
   let imported = 0;
@@ -156,6 +158,10 @@ async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): 
     const outcome = await upsertSingle(client, row);
     imported += outcome.imported;
     if (outcome.failed) failed += 1;
+    if (outcome.transient) {
+      if (imported === 0) throw new Error(batch.error.message);
+      return { imported, partial: true };
+    }
   }
   if (failed === rows.length) throw new Error(batch.error.message);
   return { imported, partial: failed > 0 };
@@ -168,11 +174,13 @@ export async function importWorkouts(
 ): Promise<ImportResult> {
   if (!supabase) throw new Error('Serviço não configurado.');
   const windowStart = importWindowStart(new Date()).toISOString();
-  const own = await supabase
-    .from('activities')
-    .select('started_at,ended_at')
-    .eq('source', 'paceless')
-    .gte('started_at', windowStart);
+  const own = await withTimeout(
+    supabase
+      .from('activities')
+      .select('started_at,ended_at')
+      .eq('source', 'paceless')
+      .gte('started_at', windowStart),
+  );
   if (own.error) throw new Error(own.error.message);
   const rejected = await loadRejectedKeys();
   const candidates = filterNewWorkouts(workouts, parseOwnSpans(own.data))
