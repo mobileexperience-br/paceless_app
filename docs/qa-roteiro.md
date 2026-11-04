@@ -2248,3 +2248,58 @@ Funcionalidade nova em produção (commit `feat(profile): personal data with loc
 - **Não é bug:** a política de privacidade ainda tem placeholders de CPF e idade mínima (pendência jurídica).
 - **B15-CPF-CLAIMABLE-AND-ENUMERABLE (rodada 10):** agora o código de CPF está nesta branch. O erro de unicidade (23505) do CPF deve virar mensagem genérica, sem confirmar que o CPF existe em outra conta. A prova de posse segue pendente de decisão do Pedro (DP-119).
 - **Runtime nativo:** não mexer em `package.json` (scripts e dependências), em plugins do `app.json` nem em nada que mude o fingerprint do Expo. Antes de publicar OTA, conferir `npx -y @expo/fingerprint fingerprint:generate --platform android` = `c339f4994b2c7d05b771d7958aebe51ee3caaf4d` e iOS = `f15be2bbe348c47d157f80fa3d85576dd829c563`. Hash diferente: reverter a mudança nativa, não publicar.
+
+## QA noturno — modo estabilização (orquestrador, 04/11)
+
+O QA anterior deixou passar erros reais. A partir daqui, todas as telas passam por três lentes, e nenhuma correção é aceita sem print do aparelho antes (erro reproduzido) e depois (erro sumiu).
+
+### Lentes aplicadas a todas as telas
+
+1. **Bugs:** tudo que quebra, trava, perde dado, duplica ou mostra valor errado. Conferir no banco (SQL) o que a tela diz ter salvo.
+2. **Estilo:** comparar com `theme/` e `docs/design-system.md` e com as outras telas. Texto cortado ou sobreposto, contraste, alinhamento, espaçamento, hierarquia, quebra de linha ruim no A12, consistência de botões, cards e chips, tema claro e escuro.
+3. **Usabilidade:** fluxo confuso, rótulo que não bate com o estado, valor sem sentido para o usuário, alvo de toque pequeno, falta de feedback, mensagem de erro inútil, passo desnecessário, acessibilidade (TalkBack, fonte grande 1.3).
+
+Telas: onboarding (4 passos + dados pessoais), paywall, login/cadastro, Início, Plano, sessão guiada, treino em andamento, resumo e sensação, Atividades e detalhe, Perfil, Minha conta, notificações, Nutrição (via acesso rápido), telas de erro e estados vazios. Fora de escopo: barra de navegação do Android.
+
+### Regras de mensagem de erro
+
+- Nenhuma tela mostra erro genérico quando o servidor devolveu motivo conhecido (ex.: nível sem plano, cota, CPF, payload inválido).
+- Toda tela de erro tem saída: voltar, tentar de novo ou ir ao Início.
+
+### Matriz obrigatória de onboarding (aparelho + SQL)
+
+Contas qa1 a qa4 (`PacelessQA#2026`), resetadas por SQL entre passadas. Para cada combinação, registrar o que `profiles` gravou (`goal`, `level`, `onboarding_completed_at`, dias) e o resultado na tela: plano gerado ou mensagem clara de nível sem plano. Erro genérico ou tela presa é bug.
+
+| nível | objetivo | conta | profiles ok | tela ok | print |
+|---|---|---|---|---|---|
+| iniciante total | cada objetivo ao menos uma vez | | | | |
+| iniciante | | | | | |
+| intermediário | | | | | |
+| avançado | | | | | |
+
+Casos extras:
+- **Conta antiga:** perfil com dias de treino salvos e `goal`/`level` nulos (como as contas reais após a migration). Deve cair no onboarding sem erro e gerar plano ao concluir.
+- **Treino interrompido salvo no aparelho:** ver K-06.
+
+### Erros reais de produção (toda rodada)
+
+Ler os logs do Supabase das últimas horas (`function_edge_logs` com status >= 400, `postgres_logs` com error/violates, `auth_logs` com erro). Cada erro de usuário real vira achado com a causa. Os das contas qa entram só se revelarem bug do app.
+
+### Achados conhecidos obrigatórios
+
+| id | lente | severidade | descrição | correção esperada |
+|---|---|---|---|---|
+| K-01 | usabilidade | blocker | play central só abria Atividades (já corrigido na rodada 9; revalidar na OTA atual) | play inicia corrida de qualquer aba: sessão do plano de hoje pendente vira sessão guiada, senão corrida livre; mesmo fluxo do "Iniciar treino" (permissões, retomada, confirmação). Barra: Início, Plano, play, Atividades, Perfil; Nutrição pelo acesso rápido (registrado em `docs/decisoes-provisorias-prd.md`) |
+| K-02 | bug (infra) | major | login Apple "provider not enabled" | configuração do Supabase, fora do código |
+| K-03 | bug (infra) | major | cadastro por e-mail 429 | SMTP próprio; uma tentativa por rodada |
+| K-04a | estilo | major | treino em andamento (print 19:52): linha "Tempo total" abaixo do cronômetro fica atrás do card do bloco (aquecimento) | "Tempo total" sempre visível, sem sobreposição, inclusive com fonte 1.3 |
+| K-04b | usabilidade | major | cabeçalho "Treino livre" mostrando blocos do plano ("Bloco 1 de 18") | rótulo bate com o estado: sessão guiada mostra nome da sessão e blocos; treino livre não mostra blocos |
+| K-04c | estilo | minor | título "Corrida" com pouco contraste no topo da tela de treino | cor de texto do token correto, contraste AA nos dois temas |
+| K-04d | estilo | minor | "Ritmo médio (min/km)" quebra em duas linhas e desalinha as três métricas | rótulos de uma linha ou altura fixa; as três métricas alinhadas no A12 |
+| K-04e | usabilidade | minor | ritmo médio sem sentido no início (63:01 min/km com 0,03 km) | mostrar "--" até uma distância mínima |
+| K-06 | bug | blocker | com treino interrompido salvo no aparelho e onboarding não concluído, "Retomar treino?" aparece sobre o passo 1/4 e o usuário não sai (`useResumeWorkout` em `app/(app)/_layout.tsx` roda com sessão ativa; "Retomar" vai a `/workout`, que o gate de onboarding devolve) | só perguntar depois do onboarding concluído (ou descartar sessão local de outro usuário/antiga); "Descartar" sempre fecha e limpa; o gate não cria laço com `/workout`. Reproduzir no A12 antes e depois |
+
+### Registro da rodada
+
+| id | tela | lente | severidade | antes (print) | depois (print) | status |
+|---|---|---|---|---|---|---|
