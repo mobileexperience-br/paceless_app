@@ -22,3 +22,21 @@ export function useHardwareBack(handler: () => void, enabled = true): void {
     }, [enabled]),
   );
 }
+
+export function useMountedHardwareBack(handler: () => void): void {
+  const handlerRef = useRef<() => void>(handler);
+
+  useEffect(() => {
+    handlerRef.current = handler;
+  }, [handler]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', (): boolean => {
+      handlerRef.current();
+      return true;
+    });
+    return (): void => {
+      subscription.remove();
+    };
+  }, []);
+}

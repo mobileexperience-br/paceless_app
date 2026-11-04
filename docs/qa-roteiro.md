@@ -2353,3 +2353,30 @@ Frentes A (aparelho), B (backend) e C (código) deduplicadas entre si e contra o
 | B15-ORPHAN-PLANS-ACCUMULATE | B | minor | aberto |
 
 Descartados / já registrados: R1A-FONT-CHANGE-NAV (= NR4-CONFIG-CHANGE-DROPS-WORKOUT, depende de build nativo); R1A-FIRST-WORKOUT-HINT (mínimo de 180 s e 200 m é decisão NR3, sem pedido de texto explicativo); B15-NAME-BLANK-MIGRATION-NOT-APPLIED (= B15-BLANK-NAME-ACCEPTED, migração aguarda aprovação); B15-USER-LOCAL-TODAY-ARBITRARY-UUID-REMOTE (= REVIEW-USER-LOCAL-TODAY-ARBITRARY-UUID, reaplicar no remoto); B15-REAPPEARING-KNOWN (push/revenuecat sem secrets, NOT VALID e advisors já conhecidos; hang de 2,5 MB fica como observação de infra).
+
+## Rodada 1 — correções (implementador, fix/device-qa, 04/11)
+
+Escopo: 17 itens da rodada 1 (2 major, 15 minor) mais a revisão de K-01. Sem push. Migrações novas não aplicadas no remoto (aguardam aprovação). Aparelho não foi usado nesta rodada para validar as correções; a validação em aparelho fica para a OTA "QA rodada 1".
+
+| Item | Status | O que mudou |
+|---|---|---|
+| R1A-GUIDED-TIMER-CLIP | corrigido (código) | `theme/workout.ts` linha do bloco (68 pt), `BlockGuide` sem `numberOfLines`/`adjustsFontSizeToFit` e com `flexShrink: 0` no tempo; `scrollContent` com espaço inferior para a linha de FC. Validar em 1.0 e 1.3 no A12 |
+| C-RESUME-DEFER-LOSS | corrigido + teste | `lib/resumeDecision.ts` (`decideResume`), `loadResumableSession` devolve `ownershipUnknown` e não descarta nem expira no "adiar"; `useResumeWorkout` não marca `checkedRef` no adiado e tenta de novo a cada 3 s (até 10 vezes). Teste: `lib/resumeDecision.test.ts` |
+| R1A-ACT-RETRY-MISSING-TOTAL | corrigido | "Tentar novamente" de Atividades também chama `reloadSummary` |
+| R1A-NOTIF-DENIED-NO-WARNING | corrigido | `toPermission` mapeia DENIED para `denied` sempre; `useNotificationSettings` devolve `enabled` falso quando negado (toggle desligado e desabilitado, aviso visível) |
+| R1A-STRENGTH-RESET-ON-KILL | parcial | Onboarding não envia `strength`. O 'no' vinha do default da coluna (migração `20261102000000`). Nova migração `20261105010300_null_strength_default_yes.sql` troca o default para 'yes' (aguarda aprovação). Edge `rows.ts` mantém fallback 'no' (teste existente exige) |
+| R1A-DURATION-ROUNDING | corrigido | `formatDuration` usa arredondamento ao minuto mais próximo (171 s = 3 min) em lista, semana e total. Teste: `lib/activityStats.test.ts` |
+| R1A-BACK-BURST | corrigido | `useMountedHardwareBack` registra o Back no primeiro render; `useWorkoutDiscard` ignora Back enquanto o diálogo "Descartar treino?" estiver aberto (ref) |
+| R1A-HOME-ERR-TRIPLE | corrigido | Início mostra um bloco `ConnectionError` com um "Tentar novamente" que recarrega plano, semana e atividades; cards dependentes ficam ocultos |
+| R1-SIGNUP-STALE-ERROR | corrigido | Qualquer edição no cadastro limpa erro de campo e erro do servidor |
+| C-PROFILE-RETRY-SILENT | corrigido | `useProfile` expõe `refreshing`; botão mostra "Tentando novamente..." e fica desabilitado; falha mantém a mensagem |
+| C-DELETE-CLEANUP-THROW | corrigido | `cancelReminders` e `clearLocalUserData` com `.catch(() => undefined)` antes do `signOut` local |
+| C-TZ-NO-ROW | corrigido | `syncReminders` grava o fuso (`upsertDeviceTimezone`) sem alterar os flags de lembrete quando não há linha ou o fuso mudou |
+| C-NOISE-REDUNDANT-RPC | corrigido | `too_short` só para `sent_unlinked` (fila), `saved_unlinked` (resumo e fim de treino) |
+| B15-AVATAR-PATH-UNBOUNDED | migração pendente | `20261105010000_profiles_avatar_path_length.sql` |
+| B15-UPDATED-AT-CLIENT-WRITABLE | migração pendente | `20261105010100_profiles_updated_at_server_owned.sql` (revoke de `updated_at`; trigger recriado). Nenhum código do cliente escreve `updated_at` |
+| B15-SPLITS-NON-ARRAY-WRONG-ERROR | migração pendente | `20261105010200_activities_splits_non_array_check.sql`: `CASE` garante a ordem (evita erro 22023 no lugar de check violation); adiciona `activities_json_size_max` (route e splits até 1 MB), ambos NOT VALID |
+| B15-ORPHAN-PLANS-ACCUMULATE | migração pendente | `20261105010400_replace_plan_prune_orphans.sql`: remove plano, semanas e treinos do próprio usuário sem `user_plans`. Limite: planos antigos continuam referenciados pelos `user_plans` cancelados (histórico), então esta poda não remove o acúmulo principal |
+| K-01 | revisado, sem mudança de código | Barra já é Início, Plano, play central, Atividades, Perfil. Play chama o mesmo `startWorkout` do Início. Não reproduzido por leitura de código; confirmar no aparelho |
+
+Migrações novas para aprovação (ordem): `20261105010000`, `20261105010100`, `20261105010200`, `20261105010300`, `20261105010400`.

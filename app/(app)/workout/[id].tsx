@@ -17,7 +17,8 @@ import { useActiveSessionSync } from '@/hooks/useActiveSessionSync';
 import { useWorkoutAnalytics } from '@/hooks/useWorkoutAnalytics';
 import { track } from '@/lib/analytics';
 import { analyticsSessionId } from '@/lib/analyticsRules';
-import { useHardwareBack } from '@/hooks/useHardwareBack';
+import { useMountedHardwareBack } from '@/hooks/useHardwareBack';
+import { useWorkoutDiscard } from '@/hooks/useWorkoutDiscard';
 import { usePlanSessionReporter } from '@/hooks/usePlanSessionReporter';
 import { useRunTracker } from '@/hooks/useRunTracker';
 import { reportPlanSession } from '@/lib/planSessionRpc';
@@ -45,7 +46,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   useKeepAwake();
   const router = useRouter();
   useWorkoutPresence();
-  const { confirmDiscard, showGpsHelp } = useWorkoutDialogs();
+  const { showGpsHelp } = useWorkoutDialogs();
   const preferences = usePreferences();
   const [distanceUnit] = useState<DistanceUnit>(preferences.distanceUnit);
   const [maxHeartRate] = useState<number | null>(preferences.maxHeartRate);
@@ -115,11 +116,9 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
 
   const finishLocked = finishing || finished;
 
-  const discardIfIdle = (): void => {
-    if (!finishLocked) confirmDiscard(leave);
-  };
+  const discardIfIdle = useWorkoutDiscard(leave, finishLocked);
 
-  useHardwareBack((): void => { if (!locked) discardIfIdle(); });
+  useMountedHardwareBack((): void => { if (!locked) discardIfIdle(); });
 
   return (
     <View style={styles.root}>
@@ -133,7 +132,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
           }}
         />
 
-        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <WorkoutHeading
             type={type}
             formatted={formatElapsed(elapsedMs)}

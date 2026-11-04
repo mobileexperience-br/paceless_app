@@ -154,7 +154,7 @@ export async function flushPendingActivities(): Promise<FlushResult> {
         sentIds.add(draft.id);
         void exportToHealthHub(draft);
         if (outcome === 'sent_unlinked') unlinkedIds.push(draft.id);
-        if (draft.user_plan_workout_id !== null) await enqueueTransition(draft.user_plan_workout_id, 'interrupted', 'too_short');
+        if (outcome === 'sent_unlinked' && draft.user_plan_workout_id !== null) await enqueueTransition(draft.user_plan_workout_id, 'interrupted', 'too_short');
         if (draft.perceived_effort !== null) {
           const effortSaved = await updateEffort(draft.id, draft.perceived_effort);
           if (!effortSaved) await storePendingEffort(draft.id, userId, draft.perceived_effort);

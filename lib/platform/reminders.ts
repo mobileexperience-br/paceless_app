@@ -17,9 +17,9 @@ function serialize(task: () => Promise<void>): Promise<void> {
   return run;
 }
 
-function toPermission(status: Notifications.PermissionStatus, canAskAgain: boolean): ReminderPermission {
+function toPermission(status: Notifications.PermissionStatus): ReminderPermission {
   if (status === Notifications.PermissionStatus.GRANTED) return 'granted';
-  if (status === Notifications.PermissionStatus.DENIED && !canAskAgain) return 'denied';
+  if (status === Notifications.PermissionStatus.DENIED) return 'denied';
   return 'undetermined';
 }
 
@@ -70,14 +70,14 @@ export function configureReminders(): void {
 
 export async function getReminderPermission(): Promise<ReminderPermission> {
   const status = await Notifications.getPermissionsAsync();
-  return toPermission(status.status, status.canAskAgain);
+  return toPermission(status.status);
 }
 
 export async function requestReminderPermission(): Promise<ReminderPermission> {
   const status = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowSound: true, allowBadge: false },
   });
-  return toPermission(status.status, status.canAskAgain);
+  return toPermission(status.status);
 }
 
 export function scheduleReminders(plan: ReminderPlan): Promise<void> {

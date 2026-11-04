@@ -56,8 +56,8 @@ export function useDeleteAccount(): UseDeleteAccount {
       if (outcome === 'network') return { error: OFFLINE_MESSAGE };
       if (outcome === 'service') return { error: serviceError };
       if (outcome !== 'deleted') return { error: deleteError };
-      await cancelReminders();
-      await clearLocalUserData(userId);
+      await cancelReminders().catch(() => undefined);
+      await clearLocalUserData(userId).catch(() => undefined);
       await supabase.auth.signOut({ scope: 'local' });
       return { error: null };
     } finally {

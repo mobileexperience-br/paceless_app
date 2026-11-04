@@ -16,7 +16,7 @@ import { useDialog } from '@/hooks/useDialog';
 import { takeDroppedNotice } from '@/lib/activityRejections';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProfile } from '@/hooks/useProfile';
-import { PlanError } from '@/components/plan/PlanStates';
+import { ConnectionError } from '@/components/ConnectionError';
 import { localToday } from '@/lib/planDates';
 import { isEligibleLevel } from '@/lib/onboardingProgress';
 import { currentWeekNumber, currentWeekRunCounts, planStartsOn, startableRunToday } from '@/lib/planProgress';
@@ -40,6 +40,7 @@ export default function HomeScreen(): ReactElement {
   const today = localToday();
   const { plan, loading: planLoading, error: planError, reload: reloadPlan } = useActivePlan();
   const { status, loading: weekLoading, error: weekError, reload: reloadWeek } = usePlanWeekStatus();
+  const homeFailed = (planError !== null && plan === null) || weekError !== null || activitiesFailed;
   const noPlan = !planLoading && plan === null && planError === null;
   const level = profile?.level ?? null;
   const levelUnavailable = level !== null && !isEligibleLevel(level);
@@ -99,38 +100,42 @@ export default function HomeScreen(): ReactElement {
           </Text>
         </View>
 
-        {planError !== null && plan === null ? (
-          <PlanError message={planError} onRetry={retryHome} />
-        ) : noPlan ? (
-          <NoPlanCard levelUnavailable={levelUnavailable} />
+        {homeFailed ? (
+          <ConnectionError title="Sua página inicial" onRetry={retryHome} />
         ) : (
-          <PlanCard plan={plan} loading={planLoading} />
+          <>
+            {noPlan ? (
+              <NoPlanCard levelUnavailable={levelUnavailable} />
+            ) : (
+              <PlanCard plan={plan} loading={planLoading} />
+            )}
+
+            <WeekProgressCard
+              activities={activities}
+              status={weekStatus}
+              loading={activitiesLoading || weekLoading}
+              startsOn={startsOn}
+              attempt={attempt}
+              weekNumber={weekNumber}
+              failed={false}
+              onRetry={retryHome}
+            />
+
+            <TodayCard
+              plan={plan}
+              loading={planLoading}
+              today={today}
+              startsOn={startsOn}
+              attempt={attempt}
+              failed={false}
+              levelUnavailable={levelUnavailable}
+              canAdvance={status?.canAdvance === true}
+              onRetry={retryHome}
+            />
+
+            {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
+          </>
         )}
-
-        <WeekProgressCard
-          activities={activities}
-          status={weekStatus}
-          loading={activitiesLoading || weekLoading}
-          startsOn={startsOn}
-          attempt={attempt}
-          weekNumber={weekNumber}
-          failed={activitiesFailed || weekError !== null || (plan === null && planError !== null)}
-          onRetry={retryHome}
-        />
-
-        <TodayCard
-          plan={plan}
-          loading={planLoading}
-          today={today}
-          startsOn={startsOn}
-          attempt={attempt}
-          failed={planError !== null}
-          levelUnavailable={levelUnavailable}
-          canAdvance={status?.canAdvance === true}
-          onRetry={retryHome}
-        />
-
-        {lastActivity ? <LastWorkoutCard activity={lastActivity} /> : null}
 
         <Button
           label={starting ? 'Verificando conexão...' : startLabel}

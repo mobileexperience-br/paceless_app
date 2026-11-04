@@ -4,7 +4,7 @@ import { useDialog } from '@/hooks/useDialog';
 import { palettes, sizes } from '@/theme';
 
 interface WorkoutDialogs {
-  confirmDiscard: (onConfirm: () => void) => void;
+  confirmDiscard: (onConfirm: () => void, onCancel?: () => void) => void;
   confirmStop: (onConfirm: () => void, onCancel: () => void) => Promise<void>;
   showGpsHelp: () => void;
   askResume: () => Promise<boolean>;
@@ -26,7 +26,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
 
   return useMemo(
     () => ({
-      confirmDiscard: (onConfirm: () => void): void => {
+      confirmDiscard: (onConfirm: () => void, onCancel?: () => void): void => {
         void confirm({
           title: 'Descartar treino?',
           message: 'O treino em andamento será descartado.',
@@ -36,6 +36,7 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           tone: 'dark',
         }).then((confirmed) => {
           if (confirmed) onConfirm();
+          else onCancel?.();
         });
       },
       confirmStop: (onConfirm: () => void, onCancel: () => void): Promise<void> => {

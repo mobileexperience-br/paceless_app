@@ -7,6 +7,7 @@ import type { TrackState } from '@/lib/trackProcessor';
 import type { PlanStep } from '@/types/training';
 import { discardTracking } from '@/lib/trackingSession';
 import { currentUserId } from '@/lib/activityQueue';
+import { decideResume } from '@/lib/resumeDecision';
 import { resumeOwnership } from '@/lib/resumeOwnership';
 import { reportPlanSession } from '@/lib/planSessionRpc';
 
@@ -43,6 +44,7 @@ export interface ActiveSession {
 export interface ResumableSession {
   session: ActiveSession;
   stopwatch: StopwatchSnapshot;
+  ownershipUnknown: boolean;
 }
 
 let chain: Promise<unknown> = Promise.resolve();
@@ -130,17 +132,16 @@ function restoreStopwatch(session: ActiveSession): StopwatchSnapshot {
 export async function loadResumableSession(): Promise<ResumableSession | null> {
   const session = await readActiveSession();
   if (!session) return null;
-  const ownership = resumeOwnership(session.userId, await currentUserId());
-  if (ownership === 'defer') return null;
-  if (ownership === 'discard') {
+  const lastFixAt = await peekLastFixTimestamp();
+  const lastActivityAt = Math.max(session.updatedAt, lastFixAt ?? 0);
+  const decision = decideResume(session.userId, await currentUserId(), lastActivityAt, Date.now(), SESSION_MAX_IDLE_MS);
+  if (decision.action === 'discard') {
     await discardActiveSession();
     return null;
   }
-  const lastFixAt = await peekLastFixTimestamp();
-  const lastActivityAt = Math.max(session.updatedAt, lastFixAt ?? 0);
-  if (Date.now() - lastActivityAt > SESSION_MAX_IDLE_MS) {
+  if (decision.action === 'expire') {
     await discardOwnSession(session);
     return null;
   }
-  return { session, stopwatch: restoreStopwatch(session) };
+  return { session, stopwatch: restoreStopwatch(session), ownershipUnknown: decision.ownershipUnknown };
 }

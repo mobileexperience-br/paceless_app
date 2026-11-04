@@ -177,7 +177,7 @@ export function useNotificationSettings(): UseNotificationSettings {
 
   return {
     loading: profileLoading || (userId !== null && loadedFor !== userId),
-    enabled,
+    enabled: enabled && permission !== 'denied',
     time,
     days,
     permission,
