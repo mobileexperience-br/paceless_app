@@ -2085,3 +2085,33 @@ Aparelho rodou a OTA "QA rodada 8 review": correções das rodadas 9 e 10 não e
 | R10A-OFFLINE-SLOW-FAIL | corrigido (DP-123): leitura de sessão limitada a 8 s (era sem limite, causa dos ~20 s); texto "Verificando conexão..." no Plano, Atividades, Início e play | `lib/activityQueue.ts`, `hooks/useActivePlan.ts`, `components/plan/PlanStates.tsx`, `app/(app)/(tabs)/activities.tsx` |
 | B15-CPF-CLAIMABLE-AND-ENUMERABLE | só documentado (DP-119); código de CPF não existe nesta branch, então o mapeamento de 23505 fica para o merge com a main | `docs/decisoes-provisorias-prd.md` |
 | B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH | não mexido. Ao mesclar com a main, conferir a ordem: a migração desta branch é `20261104150000` e a da main é `20261104180552` | — |
+
+## Rodada 11 — Consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend) e C (código). O aparelho rodou a mesma OTA da rodada 10 ("No update available"), então as correções das rodadas 10 e 11 não foram validadas lá. Os itens reabertos pela Frente A ficam como estão até a OTA ser publicada.
+
+### Achados novos confirmados
+
+| id | severidade | status |
+|---|---|---|
+| B16-ACTIVITIES-CREATED-AT-WRITABLE-QUOTA-BYPASS | major | aberto |
+| R11A-FAZER-DE-NOVO-STARTS-FREE-RUN | minor | aberto |
+| R11A-STRENGTH-FILTER-CTA-STARTS-RUN | minor | aberto |
+| R11A-NAME-OFFLINE-GENERIC-COPY | minor | aberto |
+| R11A-ACTIVITY-TITLE-LOSES-SESSION-NAME | minor | aberto |
+| B16-USER-LOCAL-TODAY-CROSS-USER | minor | aberto |
+| R10C-ACTIVITIES-WEEK-WINDOW-MISMATCH | minor | aberto |
+| R10C-HEALTH-DISCONNECT-PARTIAL-NO-RETRY | minor | aberto |
+| R10C-HEALTH-REJECTED-GLOBAL-UNBOUNDED | minor | aberto |
+| R10C-WEBHOOK-FETCH-NO-TIMEOUT | minor | aberto |
+| R10C-PUSH-REGISTER-NO-TIMEOUT | minor | aberto |
+
+### Descartados ou duplicados
+
+- R11A-OTA-NOT-REPUBLISHED: processo, já apontado na rodada 10. Publicar a OTA no canal preview antes da próxima Frente A.
+- R11A-FREE-RUN-NO-MINIMUM: duplica NR2-STATIONARY-RUN-COUNTS e NR3-ACH-FIRST-WORKOUT-TRIVIAL.
+- R11A-TRANSITION-400-AFTER-SYNC: sem efeito visível e causa não confirmada; o cliente já trata como permanente.
+- K-03-SIGNUP-SERVER-400: infraestrutura (domínio/SMTP), mesmo item de R10A-SIGNUP-SERVER-400-COPY.
+- B15-BLANK-NAME-ACCEPTED, NB2-GENERATE-PLAN-LARGE-BODY-HANG, B16-DRIFT-MIGRATIONS-QA-BRANCH: já registrados e ainda abertos (migrações do repo não aplicadas no remoto).
+- REOPEN-RECONFIRMED-STILL-OPEN: itens já registrados, não validáveis sem a OTA nova.
+- NB2-MIGRATION-20261104100000-NOT-APPLIED: passa a corrigido (aplicada no remoto com outro timestamp).
