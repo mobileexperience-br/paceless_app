@@ -3,10 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isRecord } from '@/lib/activities';
 import { isQuotaError } from '@/lib/activityOutcome';
 import { filterNewWorkouts, type Span } from '@/lib/healthDedupe';
+import { isRejected, loadRejectedKeys, rememberRejected } from '@/lib/healthRejected';
 import { notifyActivitiesChanged } from '@/lib/activityQueue';
 import { paceSecondsPerKm } from '@/lib/geo';
 import { storablePace } from '@/lib/trackProcessor';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 import type { HealthProvider, ImportedWorkout } from '@/types/healthHub';
 
 export const IMPORT_WINDOW_DAYS = 30;
@@ -17,6 +19,11 @@ const MIN_HEART_RATE = 20;
 const MAX_HEART_RATE = 250;
 const MAX_DURATION_SECONDS = 172800;
 const MAX_DISTANCE_METERS = 1000000;
+const MAX_SPEED_METERS_PER_SECOND = 12;
+const MAX_DISTANCE_WITHOUT_DURATION_METERS = 50;
+const DURATION_TOLERANCE_SECONDS = 60;
+const MIN_STARTED_AT_MS = Date.UTC(2000, 0, 1);
+const CHECK_VIOLATION = '23514';
 const UPSERT_CONFLICT = 'user_id,source,external_id';
 const UPSERT_OPTIONS = { onConflict: UPSERT_CONFLICT, ignoreDuplicates: true } as const;
 
@@ -49,13 +56,27 @@ function heartRateOrNull(value: number | null): number | null {
   return rounded >= MIN_HEART_RATE && rounded <= MAX_HEART_RATE ? rounded : null;
 }
 
+function speedWithinLimit(distance: number, duration: number): boolean {
+  if (duration === 0) return distance <= MAX_DISTANCE_WITHOUT_DURATION_METERS;
+  return Math.trunc(distance / duration) <= MAX_SPEED_METERS_PER_SECOND;
+}
+
 export function isStorableWorkout(workout: ImportedWorkout): boolean {
-  const duration = Math.round(workout.durationSeconds);
-  const distance = Math.round(workout.distanceMeters);
+  const duration = Math.max(0, Math.round(workout.durationSeconds));
+  const distance = Math.max(0, Math.round(workout.distanceMeters));
+  const startedMs = workout.startedAt.getTime();
+  const endedMs = workout.endedAt.getTime();
+  const avgHeart = heartRateOrNull(workout.avgHeartRate);
+  const maxHeart = heartRateOrNull(workout.maxHeartRate);
   return (
     duration <= MAX_DURATION_SECONDS &&
     distance <= MAX_DISTANCE_METERS &&
-    workout.endedAt.getTime() >= workout.startedAt.getTime()
+    speedWithinLimit(distance, duration) &&
+    endedMs >= startedMs &&
+    startedMs >= MIN_STARTED_AT_MS &&
+    endedMs <= Date.now() + MS_PER_DAY &&
+    duration <= (endedMs - startedMs) / 1000 + DURATION_TOLERANCE_SECONDS &&
+    (avgHeart === null || maxHeart === null || avgHeart <= maxHeart)
   );
 }
 
@@ -109,6 +130,22 @@ export interface ImportResult {
   partial: boolean;
 }
 
+interface SingleOutcome {
+  imported: number;
+  failed: boolean;
+}
+
+async function upsertSingle(client: SupabaseClient, row: ImportedActivityRow): Promise<SingleOutcome> {
+  try {
+    const single = await withTimeout(client.from('activities').upsert([row], UPSERT_OPTIONS).select('id'));
+    if (single.error === null) return { imported: rowCount(single.data), failed: false };
+    if (single.error.code === CHECK_VIOLATION) await rememberRejected(row.source, row.external_id);
+    return { imported: 0, failed: true };
+  } catch {
+    return { imported: 0, failed: true };
+  }
+}
+
 async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): Promise<ImportResult> {
   const batch = await client.from('activities').upsert(rows, UPSERT_OPTIONS).select('id');
   if (batch.error === null) return { imported: rowCount(batch.data), partial: false };
@@ -116,9 +153,9 @@ async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): 
   let imported = 0;
   let failed = 0;
   for (const row of rows) {
-    const single = await client.from('activities').upsert([row], UPSERT_OPTIONS).select('id');
-    if (single.error === null) imported += rowCount(single.data);
-    else failed += 1;
+    const outcome = await upsertSingle(client, row);
+    imported += outcome.imported;
+    if (outcome.failed) failed += 1;
   }
   if (failed === rows.length) throw new Error(batch.error.message);
   return { imported, partial: failed > 0 };
@@ -137,8 +174,10 @@ export async function importWorkouts(
     .eq('source', 'paceless')
     .gte('started_at', windowStart);
   if (own.error) throw new Error(own.error.message);
+  const rejected = await loadRejectedKeys();
   const candidates = filterNewWorkouts(workouts, parseOwnSpans(own.data))
     .filter(isStorableWorkout)
+    .filter((workout) => !isRejected(rejected, provider, workout.externalId))
     .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
   const fresh = candidates.slice(0, MAX_IMPORT_ROWS);
   const truncated = candidates.length > fresh.length;

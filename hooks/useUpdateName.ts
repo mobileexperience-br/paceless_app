@@ -45,11 +45,7 @@ export function useUpdateName(): UseUpdateName {
           return false;
         }
         await refresh();
-        const authResult = await withTimeout(supabase.auth.updateUser({ data: { name } }));
-        if (authResult.error) {
-          setError(saveError);
-          return false;
-        }
+        await withTimeout(supabase.auth.updateUser({ data: { name } })).catch(() => undefined);
         return true;
       } catch {
         setError(saveError);

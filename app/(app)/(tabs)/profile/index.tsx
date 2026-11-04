@@ -20,7 +20,7 @@ const menu: MenuItem[] = [
   { label: 'Minha conta', href: '/profile/account' },
   { label: 'Preferências', href: '/profile/preferences' },
   { label: 'Dispositivos conectados', href: '/profile/devices' },
-  { label: 'Notificações', href: '/profile/notifications' },
+  { label: 'Notificações', href: '/notifications' },
   { label: 'Ajuda e suporte', href: '/profile/help' },
 ];
 

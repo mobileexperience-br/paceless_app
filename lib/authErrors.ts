@@ -1,3 +1,5 @@
+export const networkErrorMessage = 'Sem conexão. Tente novamente.';
+
 export interface AuthErrorLike {
   message: string;
   code?: string | undefined;
@@ -26,7 +28,7 @@ export function translateError(message: string, code?: string): string {
     return 'Este e-mail já está cadastrado.';
   }
   if (text.includes('network') || text.includes('fetch')) {
-    return 'Sem conexão. Tente novamente.';
+    return networkErrorMessage;
   }
   if (text.includes('rate limit') || text.includes('too many') || text.includes('security purposes')) {
     return 'Muitas tentativas. Aguarde um instante e tente novamente.';

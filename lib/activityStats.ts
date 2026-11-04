@@ -24,6 +24,11 @@ export interface WeeklySummary {
   durationSeconds: number;
 }
 
+export interface WeekWindow {
+  start: Date;
+  endExclusive: Date;
+}
+
 export function filterActivities(
   activities: readonly Activity[],
   filter: string,
@@ -43,10 +48,11 @@ function startOfWeek(now: Date): Date {
   return day;
 }
 
-export function summarizeWeek(activities: readonly Activity[], now: Date): WeeklySummary {
-  const start = startOfWeek(now).getTime();
+export function summarizeWeek(activities: readonly Activity[], now: Date, window?: WeekWindow): WeeklySummary {
+  const start = (window?.start ?? startOfWeek(now)).getTime();
+  const end = window?.endExclusive.getTime() ?? Number.POSITIVE_INFINITY;
   return activities
-    .filter((a) => a.startedAt.getTime() >= start)
+    .filter((a) => a.startedAt.getTime() >= start && a.startedAt.getTime() < end)
     .reduce<WeeklySummary>(
       (acc, a) => ({
         workouts: acc.workouts + 1,

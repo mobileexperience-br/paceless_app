@@ -82,7 +82,7 @@ export default function HomeScreen(): ReactElement {
             accessibilityRole="button"
             accessibilityLabel="Notificações"
             hitSlop={sizes.hitSlop}
-            onPress={() => { router.push('/profile/notifications'); }}
+            onPress={() => { router.push('/notifications'); }}
           >
             <Bell size={sizes.iconLg} color={colors.ink} strokeWidth={sizes.iconStroke} />
           </Pressable>

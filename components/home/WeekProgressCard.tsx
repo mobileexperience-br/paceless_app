@@ -4,8 +4,8 @@ import { Card } from '@/components/Card';
 import { ConnectionError } from '@/components/ConnectionError';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
-import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
-import { formatLongDate } from '@/lib/planCalendar';
+import { formatDuration, formatWeekDistance, summarizeWeek, type WeekWindow } from '@/lib/activityStats';
+import { addDays, formatLongDate } from '@/lib/planCalendar';
 import { distanceLabel } from '@/lib/units';
 import { spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -20,6 +20,14 @@ interface WeekProgressCardProps {
   startsOn: string | null;
   failed: boolean;
   onRetry: () => void;
+}
+
+function planWeekWindow(status: PlanWeekStatus | null): WeekWindow | undefined {
+  if (status === null) return undefined;
+  return {
+    start: new Date(`${status.weekStartedOn}T00:00:00`),
+    endExclusive: new Date(`${addDays(status.weekEndsOn, 1)}T00:00:00`),
+  };
 }
 
 function workoutsLabel(count: number): string {
@@ -40,7 +48,7 @@ function planLines(status: PlanWeekStatus): string {
 
 export function WeekProgressCard({ activities, status, loading, startsOn, failed, onRetry }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
-  const week = summarizeWeek(activities, new Date());
+  const week = summarizeWeek(activities, new Date(), planWeekWindow(status));
   const { colors } = useTheme();
   const totals = `${formatWeekDistance(week.distanceMeters, unit)} ${distanceLabel(unit)} • ${formatDuration(week.durationSeconds)}`;
   const hasPlan = status !== null && status.eligible > 0 && startsOn === null;

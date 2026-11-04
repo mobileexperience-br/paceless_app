@@ -27,6 +27,15 @@ function startsOnView(startsOn: string): TodayView {
   };
 }
 
+function weekStartsOnView(week: number, date: string): TodayView {
+  return {
+    title: `A semana ${String(week)} começa em ${formatLongDate(date).toLowerCase()}`,
+    detail: 'Toque para ver as semanas do plano.',
+    route: '/plan',
+    icon: 'calendar',
+  };
+}
+
 export const failedView: TodayView = {
   title: 'Plano indisponível',
   detail: 'Verifique sua conexão e toque para tentar de novo.',
@@ -105,6 +114,7 @@ export function todayViewOf(
     };
   }
   if (startsOn !== null) return startsOnView(startsOn);
+  if (plan.currentWeekStartedOn > today) return weekStartsOnView(plan.currentWeek, plan.currentWeekStartedOn);
   const todayRuns = todaySessions(plan, today).filter(
     (session) => isRunSession(session) && session.weekNumber === plan.currentWeek,
   );

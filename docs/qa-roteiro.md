@@ -1998,3 +1998,21 @@ Frentes A (aparelho), B (backend remoto) e C (código). K-01 (play central) conf
 | R9B-REVENUECAT-WEBHOOK-NOT-CONFIGURED | infra: definir o secret do webhook antes do release |
 
 Fechados no remoto (frente B): NB2-MIGRATION-20261104100000-NOT-APPLIED, NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD, B14-ZERO-DURATION-BYPASSES-SPEED-LIMIT, B14-EXTERNAL-ID-UNBOUNDED.
+
+## Rodada 10 — correções (implementador, fix/device-qa)
+
+| id | severidade | status | o que mudou |
+|----|-----------|--------|-------------|
+| NEW-C-STRENGTH-SESSIONS-BLOCK-WEEK-AND-ACHIEVEMENT | major | corrigido (remoto) | migrations `20261104140000_strength_excluded_from_week` e `20261104140100_achievement_week_excludes_strength`: `plan_week_state` e `award_achievements_for_activity` contam só `kind = 'run'`. DP-86 atualizado |
+| NEW-C-PUSH-REMOVAL-FLUSHED-AS-NEXT-USER | minor | corrigido | `lib/pushTokens.ts`: `delete ... select('id')` (sucesso só com linha removida); marcador guarda `{ token, userId }` e só é processado pelo mesmo usuário |
+| NEW-C-AVATAR-TIMEOUT-DELETES-LIVE-FILE | minor | corrigido | `hooks/useAvatar.ts`: arquivo novo só é removido em `AvatarError` (erro confirmado do servidor), não em timeout |
+| NEW-C-UPDATE-NAME-PARTIAL-SUCCESS-REPORTED-AS-FAILURE | minor | corrigido | `hooks/useUpdateName.ts`: falha de `auth.updateUser` não retorna erro depois que `profiles` foi salvo |
+| NEW-C-PROGRESS-SUMMARY-WEEK-TZ-HARDCODED | minor | corrigido (remoto) | migration `20261104140200_progress_summary_user_timezone`: `get_progress_summary` usa o fuso de `notification_settings` (helper `user_timezone()`) |
+| NEW-C-HEALTH-IMPORT-BAD-ROW-RETRIES-EVERY-SYNC | minor | corrigido | `lib/healthImport.ts`: `isStorableWorkout` espelha as checks de `activities` (velocidade, duração 0, janela, FC); fallback por linha com `withTimeout`; rejeições 23514 lembradas em `lib/healthRejected.ts` |
+| R9-BELL-OPENS-IN-PROFILE-TAB | minor | corrigido | Notificações movida para `app/(app)/notifications.tsx` (fora das abas); Voltar volta à origem (Início ou Perfil) |
+| R9-LOGIN-OFFLINE-RED-FIELDS | minor | corrigido | `app/(pre-auth)/login.tsx`: campos em erro só para validação/credencial; `networkErrorMessage` exportada de `lib/authErrors.ts` |
+| R9-HOME-REST-DAY-AFTER-ADVANCE | minor | corrigido | `lib/todayView.ts`: semana ainda não iniciada mostra "A semana N começa em <data>"; `summarizeWeek` aceita janela (`WeekProgressCard` usa a semana do plano) |
+| K-01 botão central de play | já implementado (DP-46/DP-47) | sem mudança | `components/navigation/PlayTabBar.tsx` já inicia a corrida pelo `useStartWorkout`; Nutrição já fora da barra |
+
+Validação: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` (101/101) limpos.
+Pendência fora do código: login Apple ("provider not enabled") é configuração do Supabase.
