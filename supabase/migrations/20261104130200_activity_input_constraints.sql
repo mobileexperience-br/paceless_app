@@ -8,6 +8,9 @@ alter table public.activities
       or (duration_seconds = 0 and distance_meters <= 50)
     ) not valid;
 
+alter table public.activities drop constraint if exists activities_external_id_max_length;
+alter table public.activities drop constraint if exists activities_source_name_not_blank;
+
 alter table public.activities
   add constraint activities_external_id_max_length
     check (external_id is null or char_length(external_id) <= 255) not valid,

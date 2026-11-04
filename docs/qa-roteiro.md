@@ -1915,7 +1915,7 @@ Reconfirmados abertos: NB2-MIGRATION-20261104100000-NOT-APPLIED, NB4-LINK-TRIGGE
 | B14-ACTIVITY-INSERT-RLS-TZ-HARDCODED | corrigido (migration `20261104130000`, função `user_local_today`); migrations pendentes `20261104100000`, `20261104100500` e `20261104120000` aplicadas no remoto | `supabase/migrations/20261104130000_activity_insert_user_timezone.sql` |
 | C-SUMMARY-DISCARD-LEAVES-PLAN-PAUSED | corrigido: descarte no resumo reporta `interrupted/discarded` | `hooks/useFinishWorkout.ts` |
 | R8D-DISCARD-AFTER-SAVED-ATTEMPT-INTERRUPTS-SESSION | corrigido no RPC: descarte com atividade ligada volta a sessão para `scheduled` (não interrompe) | `supabase/migrations/20261104130100_discard_keeps_linked_session.sql` |
-| R8D-OFFLINE-SUMMARY-PROMISES-PLAN-MARK | corrigido: abaixo de 180 s usa "não foi marcado"; acima, "Será marcado no plano se atingir o mínimo quando a conexão voltar" | `hooks/usePlanNotice.ts` |
+| R8D-OFFLINE-SUMMARY-PROMISES-PLAN-MARK | corrigido: abaixo de 180 s usa "não foi marcado"; acima, "Será enviado quando a conexão voltar. Se atingir a duração mínima do treino, será marcado no plano" (condicional, não promete marcação) | `hooks/usePlanNotice.ts` |
 | R8D-SIGNUP-ERROR-STALE | corrigido: erro do servidor limpa ao editar campo e ao iniciar login social | `app/(pre-auth)/signup.tsx` |
 | R8D-PROFILE-TAB-KEEPS-SUBSCREEN | corrigido: foco na aba Perfil (tab ou avatar do Início) abre a raiz | `app/(app)/(tabs)/_layout.tsx` |
 | C-AUTH-CALLBACK-NO-TIMEOUT-NO-CATCH | corrigido: `withTimeout`, `.catch`, e falha após 4 s sem URL | `app/auth/callback.tsx` |
@@ -1929,3 +1929,13 @@ Reconfirmados abertos: NB2-MIGRATION-20261104100000-NOT-APPLIED, NB4-LINK-TRIGGE
 Verificação: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` sem erros, `npm test` 101/101.
 Registrado em DP: Nutrição fora da barra já estava em DP-73 (`docs/decisoes-provisorias-prd.md`), sem novo DP.
 Aparelho não verificado nesta rodada (sem build novo; OTA pendente).
+
+## Rodada 8 — review (implementador, fix/device-qa)
+
+| id | status | onde |
+|---|---|---|
+| REVIEW-ACTIVITY-CONSTRAINTS-NOT-IDEMPOTENT | corrigido: `drop constraint if exists` antes de `add` para `activities_external_id_max_length` e `activities_source_name_not_blank`. `activities_source_name_max_length` depende da ordem (criada em `20261103240100`, antes deste arquivo) | `supabase/migrations/20261104130200_activity_input_constraints.sql` |
+| REVIEW-USER-LOCAL-TODAY-ARBITRARY-UUID | corrigido: `user_local_today()` sem parâmetro, usa `auth.uid()`; policy `activities_insert_own` atualizada; grant só para `authenticated`. Pendente no remoto: a versão `(uuid)` foi aplicada no MVP, precisa ser reaplicada/corrigida lá | `supabase/migrations/20261104130000_activity_insert_user_timezone.sql` |
+| REVIEW-PLAN-NOTICE-PROMISES-MARK-OVER-6MIN | corrigido: aviso offline condicional ao mínimo do treino (o cliente não conhece o alvo offline); piso de 180 s continua espelhando o servidor | `hooks/usePlanNotice.ts` |
+
+Verificação: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` sem erros, `npm test` 101/101.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchPlanWorkoutCompleted } from '@/lib/planCompletion';
 import type { SummaryStatus, WorkoutSummary } from '@/lib/workoutSummary';
 
-const QUEUED_NOTICE = 'Será marcado no plano se atingir o mínimo quando a conexão voltar';
+const QUEUED_NOTICE = 'Será enviado quando a conexão voltar. Se atingir a duração mínima do treino, será marcado no plano';
 const COMPLETED_NOTICE = 'Treino do plano concluído';
 const NOT_COMPLETED_NOTICE = 'Atividade salva. O treino do plano não foi marcado como concluído.';
 const MIN_PLAN_SECONDS = 180;
