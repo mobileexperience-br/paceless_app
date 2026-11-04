@@ -14,6 +14,7 @@ import { usePlanNotice } from '@/hooks/usePlanNotice';
 import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
 import { activityLabels, type PerceivedEffort } from '@/lib/activities';
+import { trackWorkoutCompleted } from '@/lib/workoutCompletedAnalytics';
 import { distanceLabel, formatDistanceStat } from '@/lib/units';
 import { paceValue } from '@/components/workout/workoutStats';
 import {
@@ -26,8 +27,6 @@ import { queuedOutcomeStatus, statusMessages } from '@/components/workout/summar
 import { layout, sizes, spacing, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { ThemeScope } from '@/providers/ThemeProvider';
-
-const MS_PER_SECOND = 1000;
 
 function WorkoutSummaryContent(): ReactElement {
   const { colors } = useTheme();
@@ -55,13 +54,14 @@ function WorkoutSummaryContent(): ReactElement {
       value: formatDistanceStat(summary.distanceMeters === 0 ? null : summary.distanceMeters, summary.distanceUnit),
       label: `Distância (${distanceLabel(summary.distanceUnit)})`,
     },
-    { value: formatElapsed(summary.durationSeconds * MS_PER_SECOND), label: 'Tempo ativo' },
+    { value: formatElapsed(summary.durationSeconds * 1000), label: 'Tempo ativo' },
     { value: paceValue(summary.averagePaceSecondsPerKm, summary.distanceUnit), label: 'Ritmo médio' },
   ];
 
   const retry = async (): Promise<void> => {
     const result = await save(summary.draft, summary.heartRate?.samples ?? []);
     if (result === 'failed') return;
+    trackWorkoutCompleted(summary.draft);
     await settlePlanSession(summary.draft.user_plan_workout_id, result === 'saved' || result === 'saved_unlinked');
     await summary.discardSession();
     setWorkoutSummary({ ...summary, status: result }); setStatus(result);

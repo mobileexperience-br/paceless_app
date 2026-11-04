@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Plus } from 'lucide-react-native';
 import {
   Card,
@@ -12,6 +12,7 @@ import {
 } from '@/components';
 import { createStyles, layout, radius, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { useDialog } from '@/hooks/useDialog';
 
 const tabs = ['Hoje', 'Plano', 'Receitas'] as const;
 
@@ -27,6 +28,14 @@ export default function NutritionScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [tab, setTab] = useState<string>(tabs[0]);
+  const { alert } = useDialog();
+
+  const showSoon = (): void => {
+    void alert({
+      title: 'Em breve',
+      message: 'O registro de alimentação estará disponível em breve.',
+    });
+  };
 
   return (
     <Screen scroll flush>
@@ -40,9 +49,11 @@ export default function NutritionScreen(): ReactElement {
             <Text variant="captionStrong" style={styles.grow}>
               Resumo do dia
             </Text>
-            <Text variant="caption" color={colors.textSecondary}>
-              Ver detalhes
-            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ver detalhes" hitSlop={sizes.hitSlop} onPress={showSoon}>
+              <Text variant="caption" color={colors.textSecondary}>
+                Ver detalhes
+              </Text>
+            </Pressable>
           </View>
 
           <View style={styles.summary}>
@@ -79,6 +90,7 @@ export default function NutritionScreen(): ReactElement {
               title={meal}
               leading={<Plus size={sizes.iconMd} color={colors.ink} strokeWidth={sizes.iconStroke} />}
               value="Adicionar"
+              onPress={showSoon}
               divider={index < meals.length - 1}
             />
           ))}

@@ -18,5 +18,6 @@ export const workout = {
   sliderBottomGap: 16,
   statusIconSize: 18,
   blockTimeSize: 56,
+  blockTimeLineHeight: 72,
   blockBannerMs: 4000,
 } as const;

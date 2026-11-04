@@ -39,6 +39,7 @@ export interface UsePlanSettings {
 export type SaveOutcome = 'saved' | 'regeneration_failed' | 'downgrade_pending' | 'failed';
 
 const saveError = 'Não foi possível salvar as configurações. Tente novamente.';
+const revertError = 'Não foi possível salvar as configurações. Elas podem não ter sido revertidas: confira antes de tentar de novo.';
 
 export function usePlanSettings(): UsePlanSettings {
   const { user } = useSession();
@@ -87,14 +88,18 @@ export function usePlanSettings(): UsePlanSettings {
     });
   }, []);
 
-  const rollback = useCallback(async (): Promise<void> => {
+  const rollback = useCallback(async (): Promise<boolean> => {
     const previous = previousProfile.current;
-    if (!userId || previous === null) return;
-    await writePlanSettings(userId, settingsFromProfile(previous));
+    if (!userId || previous === null) return false;
     const restored = draftFromProfile(previous);
+    if (!(await writePlanSettings(userId, settingsFromProfile(previous)))) {
+      setInitial(restored);
+      return false;
+    }
     setDraft(restored);
     setInitial(restored);
     await refresh();
+    return true;
   }, [userId, refresh]);
 
   const regenerate = useCallback(async (force: boolean): Promise<SaveOutcome> => {
@@ -108,9 +113,9 @@ export function usePlanSettings(): UsePlanSettings {
       return 'downgrade_pending';
     }
     if (regeneration.code === 'level_not_supported') {
-      await rollback();
+      const reverted = await rollback();
       setNeedsRegeneration(false);
-      setError(regeneration.error);
+      setError(reverted ? regeneration.error : revertError);
       return 'failed';
     }
     if (regeneration.error) {

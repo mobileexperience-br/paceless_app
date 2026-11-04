@@ -95,6 +95,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     justifyContent: 'center',
     gap: spacing.sm,
+    marginTop: spacing.lg,
   },
   statusSlot: {
     height: typography.captionStrong.lineHeight,

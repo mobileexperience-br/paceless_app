@@ -51,14 +51,6 @@ export async function forgetRejections(ids: readonly string[]): Promise<void> {
   await writeRejections(Object.fromEntries(Object.entries(counts).filter(([id]) => !ids.includes(id))));
 }
 
-export async function clearRejections(): Promise<void> {
-  try {
-    await AsyncStorage.removeItem(ACTIVITY_REJECTIONS_KEY);
-  } catch {
-    return;
-  }
-}
-
 export async function addDroppedNotice(count: number): Promise<void> {
   try {
     const stored = await AsyncStorage.getItem(DROPPED_NOTICE_KEY);

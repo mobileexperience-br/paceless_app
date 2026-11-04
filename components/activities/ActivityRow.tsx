@@ -37,7 +37,7 @@ export function ActivityRow({ activity, now }: ActivityRowProps): ReactElement {
   const hasDistance = activity.type !== 'strength';
   const Icon = activityIcons[activity.type];
   const base = `${dayLabel(activity.startedAt, now)} • ${formatDuration(activity.durationSeconds)}`;
-  const subtitle = activity.pending ? `${base} • Sincronizando` : base;
+  const subtitle = activity.pending ? `${base} • Aguardando conexão` : base;
   const distance = hasDistance ? distanceValueOf(activity.distanceMeters, distanceUnit) : undefined;
   const origin = sourceLabel(activity.source, activity.sourceName);
 

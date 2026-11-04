@@ -184,6 +184,7 @@
       ],
       "react-native-health-connect",
       "./plugins/withoutDuplicateLocationPermissions",
+      "./plugins/withFontScaleConfigChanges",
       [
         "react-native-ble-plx",
         {

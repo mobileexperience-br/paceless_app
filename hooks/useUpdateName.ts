@@ -3,6 +3,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { validateName } from '@/hooks/validateAuth';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
+
+const saveError = 'Não foi possível salvar o nome. Tente novamente.';
 
 interface UseUpdateName {
   saving: boolean;
@@ -32,20 +35,28 @@ export function useUpdateName(): UseUpdateName {
       const name = value.trim();
       setError(null);
       setSaving(true);
-      const profileResult = await supabase
-        .from('profiles')
-        .update({ name })
-        .eq('id', userId)
-        .select('id');
-      const saved = !profileResult.error && profileResult.data.length > 0;
-      if (saved) await supabase.auth.updateUser({ data: { name } });
-      setSaving(false);
-      if (!saved) {
-        setError('Não foi possível salvar o nome. Tente novamente.');
+      try {
+        const profileResult = await withTimeout(
+          supabase.from('profiles').update({ name }).eq('id', userId).select('id'),
+        );
+        const profileSaved = !profileResult.error && profileResult.data.length > 0;
+        if (!profileSaved) {
+          setError(saveError);
+          return false;
+        }
+        await refresh();
+        const authResult = await withTimeout(supabase.auth.updateUser({ data: { name } }));
+        if (authResult.error) {
+          setError(saveError);
+          return false;
+        }
+        return true;
+      } catch {
+        setError(saveError);
         return false;
+      } finally {
+        setSaving(false);
       }
-      await refresh();
-      return true;
     },
     [userId, refresh],
   );

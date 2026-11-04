@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { clearLocalUserData } from '@/lib/pendingActivityData';
 import { cancelReminders } from '@/lib/platform/reminders';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
+import { useSession } from '@/hooks/useSession';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
 
@@ -34,6 +35,8 @@ type DeletionOutcome = 'deleted' | 'network' | 'failed';
 
 export function useDeleteAccount(): UseDeleteAccount {
   const [deleting, setDeleting] = useState(false);
+  const { user } = useSession();
+  const userId = user?.id ?? null;
 
   const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<DeletionOutcome> => {
     try {
@@ -49,19 +52,22 @@ export function useDeleteAccount(): UseDeleteAccount {
     if (!supabase) {
       return { error: 'Serviço de conta não configurado.' };
     }
+    if (userId === null) {
+      return { error: deleteError };
+    }
     setDeleting(true);
     try {
       const outcome = await requestDeletion(supabase);
       if (outcome === 'network') return { error: OFFLINE_MESSAGE };
       if (outcome === 'failed') return { error: deleteError };
       await cancelReminders();
-      await clearLocalUserData();
+      await clearLocalUserData(userId);
       await supabase.auth.signOut({ scope: 'local' });
       return { error: null };
     } finally {
       setDeleting(false);
     }
-  }, [requestDeletion]);
+  }, [requestDeletion, userId]);
 
   return { deleting, deleteAccount };
 }

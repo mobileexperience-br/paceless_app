@@ -1705,3 +1705,33 @@ Frentes A (aparelho), B (backend) e C (código) deduplicadas entre si e contra o
 | NB4-DELETE-ACTIVITY-KEEPS-SESSION-COMPLETED | decisão de produto pendente (estende DP-33); registrar em docs/decisoes-provisorias-prd.md |
 | K-03 | infraestrutura (SMTP próprio pendente) |
 | K-02 | configuração do Supabase (provedor Apple) |
+
+## QA noturno, Rodada 4: correções (implementação, sem OTA)
+
+Escopo: só o worktree `paceless_qa` (branch `fix/device-qa`). Sem push.
+
+| id | status | o que mudou |
+|---|---|---|
+| NR4-GUIDED-BLOCK-TIMER-CLIPPED | corrigido (código) | token `workout.blockTimeLineHeight` (72) em `theme/workout.ts`, aplicado ao `remaining` do `BlockGuide`. Validação com fonte 1.0 e 1.3 pendente de aparelho. |
+| NR4-GUIDED-HR-ROW-CLIPPED | corrigido (código) | `ScrollView` com `minHeight: 0` e controles com `flexShrink: 0` em `workoutScreenStyles.ts`. Espaço de `spacing.lg` acima de "Tempo ativo". Validação rodando/pausado com fonte 1.0 e 1.3 pendente de aparelho. |
+| C-DELETE-WIPES-OTHER-USERS-QUEUE | corrigido | `clearLocalUserData(userId)` remove só a fila, as rejeições (ids do usuário), esforços e amostras do usuário que apaga a conta. |
+| C-UPDATE-NAME-NO-TIMEOUT-NO-CATCH | corrigido | `withTimeout`, `try/catch/finally` e falha de `auth.updateUser` vira erro. Perfil é recarregado antes da atualização de metadados. |
+| C-SETTINGS-ROLLBACK-RESULT-IGNORED | corrigido | `rollback` retorna booleano. Se a reversão falhar, o rascunho fica marcado como alterado e a mensagem avisa que as configurações podem não ter sido revertidas. |
+| NB4-LINK-TRIGGER-TZ-HARDCODED | migration criada, NÃO aplicada | `supabase/migrations/20261104100500_link_activity_user_timezone.sql`. Aplicação pelo dono do banco, conforme a instrução da rodada. |
+| NR4-CONFIG-CHANGE-DROPS-WORKOUT | corrigido (precisa de build nativo) | `plugins/withFontScaleConfigChanges.js` adiciona `fontScale|density` ao `android:configChanges` da `.MainActivity`, registrado em `app.json`. Sem OTA: exige novo build. |
+| NR4-QUEUED-LABEL | parcial | pendentes agora mostram "Aguardando conexão". "Sincronizando" não aparece mais, porque não há sinal de envio em andamento exposto para a linha. |
+| NR4-NUTRITION-DEAD-CTAS | corrigido | "Adicionar" (todas as refeições) e "Ver detalhes" mostram o aviso "Em breve". Musculação já mostrava o aviso em "Novo treino", sem mudança. |
+| C-SUMMARY-RETRY-NO-ANALYTICS | corrigido | helper `trackWorkoutCompleted` em `lib/workoutCompletedAnalytics.ts`, usado por `useFinishWorkout` e pelo retry do resumo. |
+| NR4-DB-FANOUT | não feito | dedupe simples de requisição em andamento foi testado e revertido: uma requisição já em voo poderia devolver plano ou perfil antigos após uma escrita (regressão de DP-51). Fica pendente, com cache com invalidação por escrita. |
+| NR4-ACT-OFFLINE-GAP | corrigido | `errorSlot` com `layout.cardGap` abaixo do card de erro em Atividades. |
+
+### Play central (K-01, DP-46/DP-113)
+
+Já estava implementado no código (commit 097bb6e): `components/navigation/PlayTabBar.tsx` chama `useStartWorkout().startWorkout()`, o mesmo fluxo do "Iniciar treino" do Início. A barra tem Início, Plano, play central, Atividades (ícone `Activity`) e Perfil, sem Nutrição (DP-47 e DP-112). Nenhuma mudança nesta rodada. Validação no aparelho depende de nova OTA ou build.
+
+### Verificações
+
+- `npx tsc --noEmit`: sem erros.
+- `npx eslint . --max-warnings 0`: sem avisos.
+- `npm test`: 96 passando.
+- OTA: não publicada, porque a correção NR4-CONFIG-CHANGE-DROPS-WORKOUT mudou `app.json` (plugin nativo). Precisa de novo build Android.

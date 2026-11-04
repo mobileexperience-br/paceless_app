@@ -93,8 +93,12 @@ export async function hasPendingSamplesFor(userId: string): Promise<boolean> {
   return Object.values(pending).some((entry) => entry.userId === userId);
 }
 
-export function clearPendingSamples(): Promise<void> {
-  return withPendingLock(() => writePending({}));
+export function clearPendingSamplesFor(userId: string): Promise<void> {
+  return withPendingLock(async () => {
+    const pending = await readPending();
+    const remaining = Object.fromEntries(Object.entries(pending).filter(([, entry]) => entry.userId !== userId));
+    await writePending(remaining);
+  });
 }
 
 export function forgetPendingSamples(activityIds: readonly string[]): Promise<void> {

@@ -1,9 +1,9 @@
 import { clearActiveSession } from '@/lib/activeSession';
 import { currentUserId, flushPendingActivities } from '@/lib/activityQueue';
 import { readQueue, writeQueue } from '@/lib/activityQueueStorage';
-import { clearRejections, DROPPED_NOTICE_KEY } from '@/lib/activityRejections';
-import { clearPendingSamples } from '@/lib/activitySamples';
-import { clearPendingEfforts, flushPendingEfforts } from '@/lib/perceivedEffort';
+import { DROPPED_NOTICE_KEY, forgetRejections } from '@/lib/activityRejections';
+import { clearPendingSamplesFor } from '@/lib/activitySamples';
+import { clearPendingEffortsFor, flushPendingEfforts } from '@/lib/perceivedEffort';
 import { clearProfileCache } from '@/lib/profileCache';
 import { PREFERENCES_STORAGE_KEY } from '@/lib/preferencesStorage';
 import { clearHeartRateLocalData } from '@/lib/strapDevice';
@@ -11,11 +11,15 @@ import { TRACK_BUFFER_KEY } from '@/lib/trackBuffer';
 import { discardTracking } from '@/lib/trackingSession';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export async function clearPendingActivityData(): Promise<void> {
-  await writeQueue([]);
-  await clearPendingEfforts();
-  await clearPendingSamples();
-  await clearRejections();
+export async function clearPendingActivityData(userId: string): Promise<void> {
+  const queue = await readQueue();
+  if (queue !== null) {
+    const ownIds = queue.filter((draft) => draft.user_id === userId).map((draft) => draft.id);
+    await writeQueue(queue.filter((draft) => draft.user_id !== userId));
+    await forgetRejections(ownIds);
+  }
+  await clearPendingEffortsFor(userId);
+  await clearPendingSamplesFor(userId);
 }
 
 export async function clearTrackingData(): Promise<void> {
@@ -34,8 +38,8 @@ export async function clearSessionCaches(): Promise<void> {
   await clearPreferencesCache();
 }
 
-export async function clearLocalUserData(): Promise<void> {
-  await clearPendingActivityData();
+export async function clearLocalUserData(userId: string): Promise<void> {
+  await clearPendingActivityData(userId);
   await clearSessionCaches();
   await clearTrackingData();
 }

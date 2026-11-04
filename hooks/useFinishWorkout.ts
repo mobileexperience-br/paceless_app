@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import type { RunTracker } from '@/hooks/useRunTracker';
 import { track } from '@/lib/analytics';
 import { analyticsSessionId } from '@/lib/analyticsRules';
+import { trackWorkoutCompleted } from '@/lib/workoutCompletedAnalytics';
 import { reportPlanSession, settlePlanSession } from '@/lib/planSessionRpc';
 import { useSaveActivity, type NewActivity, type SaveResult } from '@/hooks/useSaveActivity';
 import { averagePaceFor, storablePace } from '@/lib/trackProcessor';
@@ -104,7 +105,7 @@ export function useFinishWorkout({
       await settlePlanSession(userPlanWorkoutId, status === 'saved' || status === 'saved_unlinked');
       if (status !== 'failed') {
         heartRate.finish();
-        track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
+        trackWorkoutCompleted(draft);
         await clearSession();
       }
       setWorkoutSummary({

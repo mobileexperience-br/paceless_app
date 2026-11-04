@@ -142,6 +142,7 @@ const makeStyles = createStyles((colors) =>
     },
     remaining: {
       fontSize: workout.blockTimeSize,
+      lineHeight: workout.blockTimeLineHeight,
     },
   }),
 );

@@ -121,12 +121,13 @@ export async function forgetPendingEfforts(activityIds: readonly string[]): Prom
   });
 }
 
-export async function clearPendingEfforts(): Promise<void> {
-  try {
-    await AsyncStorage.removeItem(PENDING_EFFORTS_KEY);
-  } catch {
-    return;
-  }
+export async function clearPendingEffortsFor(userId: string): Promise<void> {
+  await withEffortLock(async () => {
+    const pending = await readPendingEfforts();
+    if (pending === null) return;
+    const remaining = Object.fromEntries(Object.entries(pending).filter(([, entry]) => entry.userId !== userId));
+    await writePendingEfforts(remaining);
+  });
 }
 
 let flushing = false;

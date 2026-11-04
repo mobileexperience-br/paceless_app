@@ -56,7 +56,9 @@ export default function ActivitiesScreen(): ReactElement {
   const header = (
     <>
       {error !== null ? (
-        <ConnectionError title="Suas atividades" onRetry={() => { void load(); }} />
+        <View style={styles.errorSlot}>
+          <ConnectionError title="Suas atividades" onRetry={() => { void load(); }} />
+        </View>
       ) : (
         <HistoryHeader
           loading={loading}
@@ -117,6 +119,9 @@ function Separator(): ReactElement {
 const styles = StyleSheet.create({
   tabs: {
     paddingHorizontal: layout.screenPadding,
+  },
+  errorSlot: {
+    marginBottom: layout.cardGap,
   },
   quotaNotice: {
     marginBottom: layout.cardGap,
