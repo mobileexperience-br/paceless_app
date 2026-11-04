@@ -1800,3 +1800,50 @@ O aparelho não confirmou a OTA mais nova (APK de 03/11, logcat sem linha do exp
 Verificações: `npx tsc --noEmit` sem erros; `npx eslint . --max-warnings 0` sem avisos; `npm test` com 101 testes passando.
 
 Pendências: a migration `20261104120000_repeat_plan_week_null_guard.sql` precisa ser aplicada no remoto quando o orquestrador decidir. A OTA "QA rodada 6" foi publicada a partir deste commit (id no registro do commit).
+
+## Rodada 7 (loop QA) — Frente A (aparelho RX8T10EZ26E, 04/11 11:58 a 12:28)
+
+Contas novas por SQL: `qa+r7a`, `r7b`, `r7c@paceless.test` (r7c apagada no A23). Evidências: `scratchpad/qa-layout/r7/device/` (screenshots 01 a 120). O aparelho informou "No update available" em todo início (sem como confirmar se a OTA da R6 entrou).
+
+### Novos
+| id | severidade | resumo |
+|---|---|---|
+| R7A-PLAN-SETTINGS-EDITABLE-WHILE-SAVING | baixa | Em "Atualizando plano...", as opções continuam tocáveis (um segundo toque no Salvar caiu em "Talvez depois" e a tela mostrou seleção diferente do banco `strength=yes`). Screenshot 25/27. |
+| R7A-HOME-WEEK-PROGRESS-BEFORE-PLAN-START | baixa | Plano começando em 9/11: "Progresso da semana" mostra "Seu plano começa em segunda" e, abaixo, "0,01 km • 1 min" (atividade livre). Card do plano diz "0/3 treinos". Screenshot 44. |
+| R7A-FREERUN-STATIONARY-LAST-WORKOUT | baixa | Corrida parada de 21 s (11 m de deriva GPS) vira "Último treino" e conta em "Treinos" (reconfirma NR2-STATIONARY-RUN-COUNTS). Screenshots 97/98. |
+| R7A-SIGNOUT-DESTRUCTIVE-PRIMARY | baixa | Diálogo "Sair da conta?": "Sair" é o botão verde primário e "Cancelar" o secundário (inverso do diálogo de excluir conta). Screenshot 80. |
+| R7A-PLAN-SETTINGS-NO-CONFIRM-WITHOUT-PLAN | baixa | Sem plano ativo (nível inelegível), "Gerar plano" gera direto, sem confirmação, e o plano começa só em 10/11 (terça) embora hoje seja quarta. Screenshot 101/102. |
+
+### Reconfirmados abertos (ainda presentes neste aparelho)
+NR4-GUIDED-BLOCK-TIMER-CLIPPED (screenshots 52, 55, 57, 59, 60), NR4-GUIDED-HR-ROW-CLIPPED (52, 57), NR1-GPS-NOTICE / R8-GPS-WARNING-OVERLAP (botão "Abrir configurações" cortado, 55), R8-GPS-ON-DURING-RESUME-DIALOG (pino de localização e HIGH_ACCURACY com o diálogo "Retomar treino?" aberto, 33 e 88), R8-DIALOG-THEME-MIX (diálogo "Descartar treino?" escuro após "Retomar" claro, 91/92), R8-TAB-LABEL-WRAP-FONT13 ("Caminhad/a", "Musculaç/ão", 64), NR4-QUEUED-LABEL (Home offline mostra "Sincronizando", 42), NR4-CONFIG-CHANGE-DROPS-WORKOUT (mudar font_scale cai em "Retomar treino?", 58), R2-NOTIF-DENIED-TOGGLE-ON (toggle ligado com permissão negada, 76), R2-OFFLINE-COLD-START / R6-HOME-RETRY-PARTIAL (Home sem nome, card do plano vazio, "Carregando seu treino", 110), NR2-NAME-SILENT-TRUNCATE (69), NR5-UI-POLISH (a: próximo treino sem data na Home, f: banner Premium com paywall desligado, g: spinner de cerca de 3 s no play offline, d: três ações no resumo), D-GUIDED-SHORT-COMPLETES não reproduzido (sessão guiada de 29 s: atividade salva, sessão marcada interrompida e recriada).
+
+### Corrigidos e confirmados no aparelho
+K-01 (play em Início, Plano, Perfil e Atividades; guiada com plano hoje, livre sem), R8-ONBOARDING-NO-SIGNOUT ("Sair da conta" nas 4 telas), R8-PROFILE-NAME-STALE-ERROR, R8-PLAN-RESUME-WEEK-SKIPS-WEEK1 (não reproduz: semana 1 em 2/11 após plano anterior em 9/11), NR5-PLAN-TAB-STUCK-ON-SESSION-DETAIL (tocar na aba ativa volta à raiz), NR2-ACTIVITY-ROW-FAKE-BUTTON, NR3-ACH-FIRST-WORKOUT-TRIVIAL (corrida de 80 s/8 m não concede `first_workout`), NR1-SHORT-SESSION-REASON, A03, A05, A13 (uma única linha, esforço salvo), A11 (retomar paused, tempo ativo sem tempo morto), A16 parcial (repetir semana gera tentativa 2, 3 corridas + fortalecimento), A19, A21 (sem vazamento de dados/tema entre r7a e r7b), A23 (`auth.users` e perfil apagados).
+
+### Infra
+Cadastro por e-mail: 1 tentativa (`qa+cad7@paceless.test`) recusada no cliente com "Informe um e-mail válido." (domínio `.test` rejeitado, igual R8); 429 não observável. Login Apple: botão ausente na welcome.
+
+### Não coberto
+A17 `first_week_completed`, A22 Google/Apple, avançar semana, upload de avatar, corrida real ao ar livre, notificação push real.
+
+## QA noturno, Rodada 7: consolidação (orquestrador)
+
+Achados novos e reais (8, todos minor):
+
+| ID | Severidade | Status |
+|---|---|---|
+| R7A-PLAN-SETTINGS-EDITABLE-WHILE-SAVING | minor | aberto |
+| R7A-HOME-WEEK-PROGRESS-BEFORE-PLAN-START | minor | aberto |
+| R7A-SIGNOUT-DESTRUCTIVE-PRIMARY | minor | aberto |
+| NEW-C-WEBHOOK-DELETED-USER-FK-500 | minor | aberto |
+| NEW-C-PUSH-UNREGISTER-IGNORES-ERROR | minor | aberto |
+| NEW-C-FLUSH-SERIAL-TIMEOUTS | minor | aberto |
+| NEW-C-PREFS-FETCH-UNGUARDED | minor | aberto |
+| NEW-C-START-INFLIGHT-NO-FEEDBACK | minor | aberto |
+
+Descartados ou duplicados:
+- R7A-FREERUN-STATIONARY-LAST-WORKOUT: duplicado de NR2-STATIONARY-RUN-COUNTS (ainda aberto).
+- R7A-PLAN-SETTINGS-NO-CONFIRM-WITHOUT-PLAN: sem plano ativo não há o que substituir; data de início já coberta por DP-93.
+- NEW-C-ACTIVITIES-LIST-CAP-200: limite de MVP, fora de escopo (registrar como melhoria futura).
+- NB6-LINK-TRIGGER-MIGRATION-NOT-APPLIED: estado remoto de NB4-LINK-TRIGGER-TZ-HARDCODED (deploy pendente).
+- Reconfirmados ainda presentes: NR4-GUIDED-BLOCK-TIMER-CLIPPED, NR4-GUIDED-HR-ROW-CLIPPED, NR4-CONFIG-CHANGE-DROPS-WORKOUT, NR4-QUEUED-LABEL, NR2-NAME-SILENT-TRUNCATE, NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD, NB2-MIGRATION-20261104100000-NOT-APPLIED, B-03 (push e webhook 500). Migrações 20261104100000, 20261104100500 e 20261104120000 continuam não aplicadas no remoto. Não foi possível confirmar que a OTA da rodada 6 está no aparelho.
