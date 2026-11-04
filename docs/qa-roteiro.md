@@ -1735,3 +1735,25 @@ Já estava implementado no código (commit 097bb6e): `components/navigation/Play
 - `npx eslint . --max-warnings 0`: sem avisos.
 - `npm test`: 96 passando.
 - OTA: não publicada, porque a correção NR4-CONFIG-CHANGE-DROPS-WORKOUT mudou `app.json` (plugin nativo). Precisa de novo build Android.
+
+## QA noturno, Rodada 5: consolidação (orquestrador)
+
+O aparelho ainda roda o código de antes da R4: nenhuma OTA foi publicada depois do commit 2703e93. Por isso os itens da R4 que o aparelho mostrou de novo continuam como "corrigido em código, sem validar" e não contam como reabertos. Para validar, publicar a OTA no canal preview. NR4-CONFIG-CHANGE-DROPS-WORKOUT precisa de build nativo.
+
+| id | severidade | status |
+|---|---|---|
+| NEW-C-TRANSITION-RPC-NO-TIMEOUT-BLOCKS-FINISH | major | aberto (confirmado no código: `lib/planTransitionQueue.ts` sem timeout) |
+| NEW-C-DELETE-404-401-TREATED-AS-DELETED | major | aberto (confirmado: `GONE_STATUSES = [401, 404]`) |
+| NR5-PLAN-TAB-STUCK-ON-SESSION-DETAIL | major | aberto (reprodução inconsistente) |
+| NEW-C-WEEK-RPC-NO-TIMEOUT | minor | aberto (confirmado: `lib/planWeekStatus.ts` sem timeout) |
+| NEW-C-ONBOARD-REFRESH-SILENT-FAIL | minor | aberto |
+| NEW-C-SIGNEDOUT-CLEANUP-RACE | minor | aberto (não reproduzido) |
+| NR5-WEEK-ENDED-COPY-CONTRADICTION | minor | aberto |
+| NR5-GPS-GRANT-WHILE-FOREGROUND-NOT-DETECTED | minor | aberto |
+| B13-ACTIVITY-PACE-UNBOUNDED | minor | aberto |
+| NR5-UI-POLISH | minor | aberto: (a) próximo treino sem data, (c) tocar na aba ativa não volta à raiz, (d) três ações no resumo, (f) banner Premium com o paywall desligado, (g) spinner de cerca de 7 s no play offline, (h) skeleton de cerca de 20 s em Atividades offline |
+| NR4-* (timer, FC, rótulo da fila, mudança de config) | - | corrigido em código, sem OTA no aparelho |
+| NR5-OTA-R4-NOT-ON-DEVICE | - | processo: publicar a OTA da R4 |
+| NR5-SIGNUP-EMAIL-DOMAIN-INVALID, NR5-RC-OFFERINGS-ERROR-EVERY-LAUNCH, B-03, B-INFRA-ADVISORS | - | infraestrutura (domínio/SMTP, produtos RC, secrets, proteção de senha vazada) |
+| NB2-MIGRATION-20261104100000-NOT-APPLIED (inclui 20261104100500, NB4-LINK-TRIGGER-TZ-HARDCODED no remoto), NB2-GENERATE-PLAN-LARGE-BODY-HANG | major | ainda aberto (já registrado) |
+| Duplicados de itens já abertos: ONB-ERROR-CUTS-CARD, ATIVIDADES-FILTER-WRAP-FONT13 (R8-TAB-LABEL-WRAP-FONT13), GPS-ON-DURING-RESUME-DIALOG, NOTIF-DENIED (R2-NOTIF-DENIED-TOGGLE-ON), POLISH (b)/(e) (R12-HOME-STATS, NR3-ACH-FIRST-WORKOUT-TRIVIAL) | - | já registrados |
