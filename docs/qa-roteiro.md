@@ -2381,3 +2381,16 @@ Escopo: 17 itens da rodada 1 (2 major, 15 minor) mais a revisão de K-01. Sem pu
 
 Migrações novas para aprovação (ordem): `20261105010000`, `20261105010100`, `20261105010200`, `20261105010300`, `20261105010400`.
 - **SQL destrutivo sem confirmação:** o MCP do Supabase (`execute_sql`) abre um pedido de confirmação para DROP, DELETE, TRUNCATE ou UPDATE sem WHERE e trava a rodada sem ninguém para responder. Para esses comandos, usar a CLI: `supabase db query --linked --project-ref twfqvvfpnspbdaytrerm "<sql>"` (ou `-f arquivo.sql`). SELECT e INSERT podem seguir pelo MCP.
+
+## Retomada sem supervisão: rodada 2 (orquestrador, 04/11)
+
+Anotado para reiniciar o workflow correto sem ninguém no computador. As lentes (bugs, estilo, usabilidade), as regras de erro, a matriz de onboarding e os achados K-01 a K-06 acima continuam valendo. A rodada 2 começa por aqui:
+
+1. **Validar no A12 as correções da rodada 1** (OTA "QA rodada 1", canal preview, depois de conferir o fingerprint android `c339f499...` e ios `f15be2bb...`). Cada item precisa de print antes e depois. Prioridade: R1A-GUIDED-TIMER-CLIP com fonte 1.0 e 1.3, C-RESUME-DEFER-LOSS, R1A-BACK-BURST e R1A-HOME-ERR-TRIPLE.
+2. **K-04a a K-04e** (treino em andamento, print 19:52): nenhum tem correção registrada na rodada 1. Reproduzir em treino livre e em sessão guiada, corrigir e validar. Para K-04b, rótulo: sessão guiada mostra nome e blocos, treino livre não mostra blocos.
+3. **K-06:** revalidar com treino interrompido de outra conta e com conta nova no onboarding. Conferir que "Descartar" fecha e limpa e que não existe laço com `/workout`.
+4. **Ciclo dados pessoais e CPF** (seção "Próximo ciclo"): não foi coberto na rodada 1 porque a tela Minha conta desta branch não tinha os campos. Primeiro confirmar se o commit `feat(profile): personal data with locked CPF and e-mail` está em `fix/device-qa`. Se não estiver, registrar como bloqueio, sem fazer merge por conta própria.
+5. **Matriz de onboarding:** preencher a tabela com os 4 níveis e todos os objetivos (faltam iniciante e avançado), mais a conta antiga com `goal`/`level` nulos.
+6. **Logs de produção** das últimas horas, conforme a seção "Erros reais de produção".
+7. **Migrações pendentes** `20261105010000` a `20261105010400`: não aplicar no remoto sem aprovação. Testar só o que não depende delas.
+8. Ao final: rodar `npx tsc --noEmit` e `npx eslint .`, fazer commit em `fix/device-qa`, sem push, e registrar uma tabela "Rodada 2" neste arquivo.
