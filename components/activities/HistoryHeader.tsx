@@ -5,7 +5,6 @@ import { Trophy } from 'lucide-react-native';
 import { Card } from '@/components/Card';
 import { ListRow } from '@/components/ListRow';
 import { StatRow, type Stat } from '@/components/StatRow';
-import { InlineError } from '@/components/InlineError';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance } from '@/lib/activityStats';
 import { distanceLabel } from '@/lib/units';
@@ -17,11 +16,10 @@ import type { ProgressTotals } from '@/types/progress';
 interface HistoryHeaderProps {
   weekStats: Stat[] | null;
   total: ProgressTotals | null;
-  showError: boolean;
   loading: boolean;
 }
 
-export function HistoryHeader({ weekStats, total, showError, loading }: HistoryHeaderProps): ReactElement {
+export function HistoryHeader({ weekStats, total, loading }: HistoryHeaderProps): ReactElement {
   const { colors } = useTheme();
   const { distanceUnit } = usePreferences();
   const router = useRouter();
@@ -73,8 +71,6 @@ export function HistoryHeader({ weekStats, total, showError, loading }: HistoryH
           onPress={() => { router.push('/achievements'); }}
         />
       </Card>
-
-      <InlineError message={showError ? 'Não foi possível carregar seus treinos.' : null} />
     </View>
   );
 }

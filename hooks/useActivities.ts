@@ -10,6 +10,7 @@ import {
   readQueue,
   subscribeActivityChanges,
 } from '@/lib/activityQueue';
+import { activityQuotaBlocked } from '@/lib/activityQuota';
 import { useSession } from '@/hooks/useSession';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +24,7 @@ interface UseActivities {
   refreshing: boolean;
   error: string | null;
   failed: boolean;
+  quotaBlocked: boolean;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -35,12 +37,15 @@ export function useActivities(): UseActivities {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [quotaBlocked, setQuotaBlocked] = useState<boolean>(false);
   const requestRef = useRef<number>(0);
 
   const readPending = useCallback(async (): Promise<void> => {
     const queue = await readQueue();
     if (queue === null) return;
-    setPending(queue.filter((draft) => draft.user_id === userId).map(draftToActivity));
+    const mine = queue.filter((draft) => draft.user_id === userId);
+    setPending(mine.map(draftToActivity));
+    setQuotaBlocked(mine.length > 0 && activityQuotaBlocked());
   }, [userId]);
 
   const flushInBackground = useCallback((): void => {
@@ -115,5 +120,5 @@ export function useActivities(): UseActivities {
     );
   }, [remote, pending]);
 
-  return { activities, loading, refreshing, error, failed: error !== null, load, refresh };
+  return { activities, loading, refreshing, error, failed: error !== null, quotaBlocked, load, refresh };
 }

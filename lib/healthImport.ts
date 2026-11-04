@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isRecord } from '@/lib/activities';
+import { isQuotaError } from '@/lib/activityOutcome';
 import { filterNewWorkouts, type Span } from '@/lib/healthDedupe';
 import { notifyActivitiesChanged } from '@/lib/activityQueue';
 import { paceSecondsPerKm } from '@/lib/geo';
@@ -9,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import type { HealthProvider, ImportedWorkout } from '@/types/healthHub';
 
 export const IMPORT_WINDOW_DAYS = 30;
+export const MAX_IMPORT_ROWS = 100;
 
 const MS_PER_DAY = 86400000;
 const MIN_HEART_RATE = 20;
@@ -102,9 +104,15 @@ function rowCount(data: unknown): number {
   return Array.isArray(data) ? data.length : 0;
 }
 
-async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): Promise<number> {
+export interface ImportResult {
+  imported: number;
+  partial: boolean;
+}
+
+async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): Promise<ImportResult> {
   const batch = await client.from('activities').upsert(rows, UPSERT_OPTIONS).select('id');
-  if (batch.error === null) return rowCount(batch.data);
+  if (batch.error === null) return { imported: rowCount(batch.data), partial: false };
+  if (isQuotaError(batch.error)) return { imported: 0, partial: true };
   let imported = 0;
   let failed = 0;
   for (const row of rows) {
@@ -113,14 +121,14 @@ async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): 
     else failed += 1;
   }
   if (failed === rows.length) throw new Error(batch.error.message);
-  return imported;
+  return { imported, partial: failed > 0 };
 }
 
 export async function importWorkouts(
   provider: HealthProvider,
   userId: string,
   workouts: ImportedWorkout[],
-): Promise<number> {
+): Promise<ImportResult> {
   if (!supabase) throw new Error('Serviço não configurado.');
   const windowStart = importWindowStart(new Date()).toISOString();
   const own = await supabase
@@ -129,13 +137,17 @@ export async function importWorkouts(
     .eq('source', 'paceless')
     .gte('started_at', windowStart);
   if (own.error) throw new Error(own.error.message);
-  const fresh = filterNewWorkouts(workouts, parseOwnSpans(own.data)).filter(isStorableWorkout);
+  const candidates = filterNewWorkouts(workouts, parseOwnSpans(own.data))
+    .filter(isStorableWorkout)
+    .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+  const fresh = candidates.slice(0, MAX_IMPORT_ROWS);
+  const truncated = candidates.length > fresh.length;
   if (fresh.length === 0) {
     notifyActivitiesChanged();
-    return 0;
+    return { imported: 0, partial: false };
   }
   const rows = fresh.map((workout) => toActivityRow(workout, provider, userId));
-  const imported = await upsertRows(supabase, rows);
+  const result = await upsertRows(supabase, rows);
   notifyActivitiesChanged();
-  return imported;
+  return { imported: result.imported, partial: result.partial || truncated };
 }

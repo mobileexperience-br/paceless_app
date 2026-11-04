@@ -137,18 +137,21 @@ export function usePlanSettings(): UsePlanSettings {
     setSaving(true);
     setError(null);
     previousProfile.current = profile;
-    if (!(await writePlanSettings(userId, settingsFromDraft(draft, days)))) {
+    try {
+      if (!(await writePlanSettings(userId, settingsFromDraft(draft, days)))) {
+        setError(saveError);
+        return 'failed';
+      }
+      setInitial(draft);
+      await refresh();
+      const reminderDays = trainingDaysFor(days);
+      const permission = await offerReminderPermission(userId, reminderDays);
+      if (permission === 'granted') void registerPushToken(userId);
+      await syncReminders(userId, reminderDays).catch(() => undefined);
+      return await regenerate(false);
+    } finally {
       setSaving(false);
-      setError(saveError);
-      return 'failed';
     }
-    setInitial(draft);
-    await refresh();
-    const reminderDays = trainingDaysFor(days);
-    const permission = await offerReminderPermission(userId, reminderDays);
-    if (permission === 'granted') void registerPushToken(userId);
-    await syncReminders(userId, reminderDays);
-    return regenerate(false);
   }, [draft, complete, dirty, userId, profile, refresh, regenerate]);
 
   const confirmDowngrade = useCallback((): Promise<SaveOutcome> => regenerate(true), [regenerate]);

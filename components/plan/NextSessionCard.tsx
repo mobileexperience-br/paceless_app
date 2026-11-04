@@ -26,7 +26,7 @@ interface EmptyCopy {
 
 function emptyCopyOf(delayed: boolean, advance: boolean, locked: boolean): EmptyCopy {
   if (delayed) {
-    return { title: 'Semana atrasada', detail: 'Repita a semana ou avance para a próxima.', paywall: false };
+    return { title: 'Semana encerrada', detail: 'Repita a semana ou avance para a próxima.', paywall: false };
   }
   if (advance) {
     return { title: 'Semana concluída, avance', detail: 'Avance para a próxima semana do plano.', paywall: false };

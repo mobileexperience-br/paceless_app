@@ -1589,3 +1589,31 @@ NR2-STATIONARY-RUN-COUNTS, NR2-NAME-SILENT-TRUNCATE, R12-HOME-STATS-INCLUDE-PRE-
 - C-AUTH-CALLBACK-REPLAY: fluxo atual é implícito, risco teórico.
 - B-INFRA-ADVISORS-RECONFIRMED: sem mudança.
 - Apple (K-02): sem botão no Android; configuração do Supabase.
+
+## QA noturno — Rodada 3: correções (implementação, sem aparelho ainda)
+
+| id | severidade | status | o que mudou |
+|---|---|---|---|
+| NR3-SHORT-FINISH-LEAVES-SESSION-OPEN | major | corrigido em código | `useFinishWorkout` aguarda `reportPlanSession(interrupted, too_short)` no treino curto. Após salvar (`saved`/`saved_unlinked`), `settlePlanSession` aplica a mesma transição; a RPC ignora sessão já concluída. Com fila (`queued`/`quota`), a transição roda no flush de `activityQueue`. |
+| NR3-NEXT-SESSION-SHOWS-PAST-INTERRUPTED | major | corrigido em código | `nextSession` ignora datas anteriores a hoje. `hasMissedRunSessions` conta interrompida vencida como atrasada. Teste novo com ontem interrompida e amanhã agendada. |
+| C-QUOTA-P0001-TRANSIENT | major | corrigido em código | `lib/activityOutcome.ts` classifica `P0001 activity_quota_exceeded` como `quota`. A fila para de enviar e fica em espera de 1 h (`lib/activityQuota.ts`). Resumo mostra "Limite diário de atividades atingido"; Atividades mostra aviso. Testes em `lib/activityOutcome.test.ts`. |
+| NR3-FONT13-GUIDED-METRICS-HIDDEN | major | parcial | Removida a `lineHeight` fixa do tempo restante do bloco. Falta validar com fonte 1.0 e 1.3 no aparelho; as métricas (`StatRow`) ainda usam `lineHeight` fixa de `typography`. |
+| NB2-MIGRATION-20261104100000-NOT-APPLIED | major | pendente do dono do banco | Não aplicado por mim, como pedido. `supabase/migrations/20261104100000_replace_plan_history_guards.sql` precisa ser aplicado no remoto pelo dono. |
+| C-SETTINGS-SAVE-UNGUARDED-REMINDERS | minor | corrigido em código | `usePlanSettings.save` com `try/finally` para `setSaving(false)` e `syncReminders(...).catch(() => undefined)`. |
+| NR3-ACTIVITIES-OFFLINE-NO-RETRY | minor | corrigido em código | Atividades mostra `ConnectionError` (mesmo componente de Progresso da semana) com "Tentar novamente" chamando `load`. |
+| NR3-WORKOUT-MILES-DECIMAL-DOT | minor | já atendido | `formatDistance` troca o ponto por vírgula para km e mi. Teste novo em `lib/units.test.ts`. |
+| NR3-ACH-FIRST-WORKOUT-TRIVIAL | minor | corrigido no banco | Migração `20261104100400_first_workout_minimum_session.sql` aplicada no remoto: exige `duration_seconds >= 180` e distância `>= 200` (ou musculação). Limiar em DP-117. |
+| C-HEALTH-IMPORT-EATS-QUOTA | minor | corrigido em código | `importWorkouts` limita a 100 mais recentes e, com erro de cota, não faz o loop por linha. Devolve `{ imported, partial }`; `syncHub` repassa `partial`. Aviso de importação parcial na UI ainda não existe. |
+| NB2-GENERATE-PLAN-LARGE-BODY-HANG | minor | corrigido em código | `cancelOversizedBody` cancela o corpo ao devolver 413 pelo `Content-Length`. Deploy da função pendente. |
+| NR3-EXPO-TASK-MANAGER-WARN | minor | corrigido em código | `index.ts` novo importa `lib/trackingTask` antes de `expo-router/entry`; `package.json` `main` aponta para `index.ts`. O root layout continua importando. |
+| NR3-UI-POLISH-NEW | minor | parcial | (a) padding horizontal nas abas de Atividades; (b) "Salvar sensação" secundário; (c) rótulo repetido do bloco removido e título do resumo guiado com o nome da sessão; (d) "Semana encerrada" unificado; (h) Início mostra o nome da sessão. (e), (f), (g) opcionais, não feitos. |
+
+### Play central
+
+O código já liga o botão central da barra ao mesmo `startWorkout` do Início (`components/navigation/PlayTabBar.tsx`). Não reproduzido nesta rodada; confirmar no aparelho.
+
+### Pendências fora do código
+
+- Aplicar `20261104100000_replace_plan_history_guards.sql` no remoto (dono do banco).
+- Deploy de `generate-plan` com a correção de 413.
+- Login Apple: configuração do Supabase, fora do código.

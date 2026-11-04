@@ -9,6 +9,7 @@ import { PerceivedEffortPicker } from '@/components/workout/PerceivedEffortPicke
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useSaveActivity } from '@/hooks/useSaveActivity';
 import { useSummaryExit } from '@/hooks/useSummaryExit';
+import { settlePlanSession } from '@/lib/planSessionRpc';
 import { usePlanNotice } from '@/hooks/usePlanNotice';
 import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
@@ -41,13 +42,12 @@ function WorkoutSummaryContent(): ReactElement {
     activityId: summary?.draft.id ?? null,
     unsavedEffort: unsavedEffortRef,
   });
-  useQueuedSync(status === 'queued' ? (summary?.draft.id ?? null) : null, (summary?.draft.user_plan_workout_id ?? null) !== null, (outcome) => {
-    setStatus(queuedOutcomeStatus[outcome]);
-  });
+  const awaitingSync = status === 'queued' || status === 'quota';
+  useQueuedSync(awaitingSync ? (summary?.draft.id ?? null) : null, (summary?.draft.user_plan_workout_id ?? null) !== null, (outcome) => { setStatus(queuedOutcomeStatus[outcome]); });
   const planNotice = usePlanNotice(summary, status);
   if (!summary) return <Redirect href="/" />;
   const failed = status === 'failed';
-  const StatusIcon = failed ? AlertTriangle : status === 'queued' ? CloudOff : Check;
+  const StatusIcon = failed ? AlertTriangle : awaitingSync ? CloudOff : Check;
   const statusColor = failed ? colors.danger : colors.primary;
   const totalElapsedMs = new Date(summary.draft.ended_at).getTime() - new Date(summary.draft.started_at).getTime();
   const stats: Stat[] = [
@@ -62,16 +62,16 @@ function WorkoutSummaryContent(): ReactElement {
   const retry = async (): Promise<void> => {
     const result = await save(summary.draft, summary.heartRate?.samples ?? []);
     if (result === 'failed') return;
+    await settlePlanSession(summary.draft.user_plan_workout_id, result === 'saved' || result === 'saved_unlinked');
     await summary.discardSession();
-    setWorkoutSummary({ ...summary, status: result });
-    setStatus(result);
+    setWorkoutSummary({ ...summary, status: result }); setStatus(result);
   };
   return (
     <Screen dark scroll edges={['top', 'bottom', 'left', 'right']}>
       <FocusedSystemBars scheme="dark" />
       <View style={styles.heading}>
         <Text variant="title1" color={colors.ink}>
-          {activityLabels[summary.type]}
+          {summary.title ?? activityLabels[summary.type]}
         </Text>
         <Text variant="caption" color={colors.textSecondary}>
           {formatWorkoutDateTime(summary.startedAt)}

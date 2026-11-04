@@ -14,7 +14,7 @@ import type { HeartRateSample } from '@/types/heartRate';
 
 const SAMPLES_TIMEOUT_MS = 10000;
 
-export type SaveResult = 'saved' | 'saved_unlinked' | 'queued' | 'failed';
+export type SaveResult = 'saved' | 'saved_unlinked' | 'queued' | 'quota' | 'failed';
 
 export type NewActivity = Omit<ActivityDraft, 'user_id'>;
 
@@ -56,7 +56,7 @@ export function useSaveActivity(): UseSaveActivity {
       }
       if (!(await enqueueActivity(draft))) return 'failed';
       if (samples.length > 0) await enqueueSamples(draft.id, userId, samples);
-      return 'queued';
+      return outcome === 'quota' ? 'quota' : 'queued';
     } finally {
       setSaving(false);
     }

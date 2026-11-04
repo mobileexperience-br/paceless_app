@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
+import { ConnectionError } from '@/components/ConnectionError';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
 import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
@@ -55,17 +54,7 @@ export function WeekProgressCard({ activities, status, loading, startsOn, failed
       </Card>
     );
   }
-  if (failed) {
-    return (
-      <Card>
-        <Text variant="captionStrong">Progresso da semana</Text>
-        <Text variant="caption" color={colors.textSecondary} style={styles.label}>
-          {OFFLINE_MESSAGE}
-        </Text>
-        <Button label="Tentar novamente" variant="text" onPress={onRetry} />
-      </Card>
-    );
-  }
+  if (failed) return <ConnectionError title="Progresso da semana" onRetry={onRetry} />;
   return (
     <Card>
       <Text variant="captionStrong">Progresso da semana</Text>

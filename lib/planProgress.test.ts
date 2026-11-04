@@ -102,9 +102,17 @@ describe('proxima sessao', () => {
     assert.equal(hasMissedRunSessions(plan, today), true);
   });
 
-  it('corrida interrompida da semana atual vira a proxima sessao', () => {
-    const plan = planWith([session('2026-11-01', 'interrupted', 'int')]);
+  it('corrida interrompida hoje vira a proxima sessao', () => {
+    const plan = planWith([session(today, 'interrupted', 'int')]);
     assert.equal(nextSession(plan, today)?.id, 'int');
+  });
+
+  it('corrida interrompida de ontem nao vira a proxima; a de amanha vence', () => {
+    const plan = planWith([
+      session('2026-11-01', 'interrupted', 'yesterday'),
+      session('2026-11-03', 'scheduled', 'tomorrow'),
+    ]);
+    assert.equal(nextSession(plan, today)?.id, 'tomorrow');
   });
 
   it('pula concluidas e musculacao perdida', () => {

@@ -6,8 +6,6 @@ import { useStartWorkout } from '@/hooks/useStartWorkout';
 interface ActivitiesEmptyProps {
   filter: string;
   allFilter: string;
-  failed: boolean;
-  onRetry: () => void;
 }
 
 const filteredTitles: Record<string, string> = {
@@ -16,23 +14,8 @@ const filteredTitles: Record<string, string> = {
   Musculação: 'Nenhum treino de musculação registrado',
 };
 
-export function ActivitiesEmpty({
-  filter,
-  allFilter,
-  failed,
-  onRetry,
-}: ActivitiesEmptyProps): ReactElement {
+export function ActivitiesEmpty({ filter, allFilter }: ActivitiesEmptyProps): ReactElement {
   const { starting, startWorkout } = useStartWorkout();
-
-  if (failed) {
-    return (
-      <EmptyState
-        title="Não foi possível carregar seus treinos."
-        description="Verifique sua conexão e tente novamente."
-        action={<Button label="Tentar novamente" variant="secondary" onPress={onRetry} />}
-      />
-    );
-  }
 
   if (filter !== allFilter) {
     return (

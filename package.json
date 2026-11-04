@@ -1,7 +1,7 @@
 {
   "name": "paceless",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "start": "expo start --tunnel",
     "android": "expo start --android",

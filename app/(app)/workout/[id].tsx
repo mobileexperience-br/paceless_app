@@ -83,6 +83,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
     type,
     startedAtRef,
     userPlanWorkoutId,
+    sessionTitle,
     elapsedSeconds,
     tracker,
     distanceUnit,

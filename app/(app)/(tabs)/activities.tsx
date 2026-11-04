@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Screen, ScreenTitle, SegmentedTabs, type Stat } from '@/components';
+import { Screen, ScreenTitle, SegmentedTabs, Text, type Stat } from '@/components';
 import { ActivitiesEmpty } from '@/components/activities/ActivitiesEmpty';
 import { ActivityRow } from '@/components/activities/ActivityRow';
 import { HistoryHeader } from '@/components/activities/HistoryHeader';
+import { ConnectionError } from '@/components/ConnectionError';
 import { useActivities } from '@/hooks/useActivities';
 import { useProgressSummary } from '@/hooks/useProgressSummary';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -20,11 +21,13 @@ import { distanceLabel } from '@/lib/units';
 import { layout, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
+const QUOTA_NOTICE = 'Limite diário de atividades atingido. Os treinos guardados serão enviados quando o limite liberar.';
+
 export default function ActivitiesScreen(): ReactElement {
   const { colors } = useTheme();
   const { distanceUnit } = usePreferences();
   const [filter, setFilter] = useState<string>(activityFilters[0]);
-  const { activities, loading, refreshing, error, load, refresh } = useActivities();
+  const { activities, loading, refreshing, error, quotaBlocked, load, refresh } = useActivities();
   const { summary } = useProgressSummary();
 
   useFocusEffect(
@@ -51,19 +54,29 @@ export default function ActivitiesScreen(): ReactElement {
   }, [visible, distanceUnit]);
 
   const header = (
-    <HistoryHeader
-      loading={loading && error === null}
-      weekStats={error === null && !loading ? stats : null}
-      total={error === null && !loading && filter === activityFilters[0] ? (summary?.total ?? null) : null}
-      showError={error !== null && activities.length > 0}
-    />
+    <>
+      {error !== null ? (
+        <ConnectionError title="Suas atividades" onRetry={() => { void load(); }} />
+      ) : (
+        <HistoryHeader
+          loading={loading}
+          weekStats={!loading ? stats : null}
+          total={!loading && filter === activityFilters[0] ? (summary?.total ?? null) : null}
+        />
+      )}
+      {quotaBlocked ? (
+        <Text variant="caption" color={colors.textSecondary} style={styles.quotaNotice}>
+          {QUOTA_NOTICE}
+        </Text>
+      ) : null}
+    </>
   );
 
   return (
     <Screen flush>
       <ScreenTitle title="Atividades" />
 
-      <SegmentedTabs items={activityFilters} value={filter} onChange={setFilter} />
+      <SegmentedTabs items={activityFilters} value={filter} onChange={setFilter} style={styles.tabs} />
 
       <FlatList
         data={visible}
@@ -77,14 +90,9 @@ export default function ActivitiesScreen(): ReactElement {
               style={styles.loader}
               accessibilityLabel="Carregando atividades"
             />
-          ) : (
-            <ActivitiesEmpty
-              filter={filter}
-              allFilter={activityFilters[0]}
-              failed={error !== null && activities.length === 0}
-              onRetry={() => { void load(); }}
-            />
-          )
+          ) : error === null ? (
+            <ActivitiesEmpty filter={filter} allFilter={activityFilters[0]} />
+          ) : undefined
         }
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.body}
@@ -107,6 +115,12 @@ function Separator(): ReactElement {
 }
 
 const styles = StyleSheet.create({
+  tabs: {
+    paddingHorizontal: layout.screenPadding,
+  },
+  quotaNotice: {
+    marginBottom: layout.cardGap,
+  },
   body: {
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.lg,

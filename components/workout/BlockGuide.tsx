@@ -90,10 +90,7 @@ export function BlockGuide({ blocks, activeSeconds, paused }: BlockGuideProps): 
       ) : null}
       <View style={styles.row}>
         <Icon size={workout.statusIconSize} color={iconColor} strokeWidth={sizes.iconStroke} />
-        <Text variant="captionStrong" color={colors.ink}>
-          {blockKindLabels[current.kind].toUpperCase()}
-        </Text>
-        <Text variant="caption" color={colors.textSecondary} style={styles.blockLabel}>
+        <Text variant="captionStrong" color={colors.ink} style={styles.blockLabel}>
           {current.label}
         </Text>
         {paused ? (
@@ -145,7 +142,6 @@ const makeStyles = createStyles((colors) =>
     },
     remaining: {
       fontSize: workout.blockTimeSize,
-      lineHeight: workout.blockTimeSize,
     },
   }),
 );

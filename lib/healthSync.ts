@@ -10,7 +10,7 @@ const AUTO_SYNC_THROTTLE_MS = 15 * 60 * 1000;
 let lastFailedAttemptMs: number | null = null;
 
 export type SyncOutcome =
-  | { status: 'ok'; imported: number }
+  | { status: 'ok'; imported: number; partial: boolean }
   | { status: 'revoked' }
   | { status: 'failed' };
 
@@ -23,9 +23,9 @@ export async function syncHub(provider: HealthProvider): Promise<SyncOutcome> {
       return { status: 'revoked' };
     }
     const workouts = await readRecentWorkouts(importWindowStart(new Date()));
-    const imported = await importWorkouts(provider, userId, workouts);
+    const { imported, partial } = await importWorkouts(provider, userId, workouts);
     await markSynced(provider);
-    return { status: 'ok', imported };
+    return { status: 'ok', imported, partial };
   } catch {
     return { status: 'failed' };
   }

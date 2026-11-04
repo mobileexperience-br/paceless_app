@@ -99,6 +99,7 @@ export function PerceivedEffortPicker({ activityId, unsavedRef, synced = false }
       </View>
       <Button
         label={busy ? 'Salvando...' : 'Salvar sensação'}
+        variant="secondary"
         disabled={choice === null || busy}
         onPress={() => {
           if (choice !== null) void submit(choice);

@@ -8,6 +8,12 @@ export function declaredBodyTooLarge(request: Request): boolean {
   return Number.isFinite(declared) && declared > MAX_BODY_BYTES;
 }
 
+export function cancelOversizedBody(request: Request): boolean {
+  if (!declaredBodyTooLarge(request)) return false;
+  void request.body?.cancel();
+  return true;
+}
+
 export async function readBody(request: Request): Promise<unknown> {
   const text = await request.text();
   if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return TOO_LARGE_BODY;

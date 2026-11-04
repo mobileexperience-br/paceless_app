@@ -1,5 +1,8 @@
 import { AppState } from 'react-native';
 import type { ActivityDraft, PerceivedEffort } from '@/lib/activities';
+import { outcomeOf, type InsertOutcome } from '@/lib/activityOutcome';
+import { activityQuotaBlocked, markActivityQuotaExceeded } from '@/lib/activityQuota';
+import { enqueueTransition } from '@/lib/planTransitionQueue';
 import { activityStoredOnServer } from '@/lib/activityStored';
 import { flushPendingSamples, forgetPendingSamples } from '@/lib/activitySamples';
 import { flushPendingEfforts, forgetPendingEfforts, storePendingEffort, updateEffort } from '@/lib/perceivedEffort';
@@ -15,13 +18,6 @@ const INSERT_TIMEOUT_MS = 10000;
 const ROW_SECURITY_VIOLATION = '42501';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
-const PERMANENT_ERROR_PATTERN = /^(22|23)/;
-
-export type InsertOutcome = 'sent' | 'sent_unlinked' | 'transient' | 'rejected';
-
-function outcomeOf(code: string | undefined): InsertOutcome {
-  return code !== undefined && PERMANENT_ERROR_PATTERN.test(code) ? 'rejected' : 'transient';
-}
 
 type ActivityListener = () => void;
 
@@ -92,18 +88,19 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
         error.code === ROW_SECURITY_VIOLATION ||
         error.code === FOREIGN_KEY_VIOLATION ||
         error.code === CHECK_VIOLATION;
-      if (!linkRejected || draft.user_plan_workout_id === null) return outcomeOf(error.code);
+      if (!linkRejected || draft.user_plan_workout_id === null) return outcomeOf(error);
       const retry = await supabase
         .from('activities')
         .upsert({ ...draft, user_plan_workout_id: null }, { onConflict: 'id', ignoreDuplicates: true });
       if (retry.error === null) return 'sent_unlinked';
-      return outcomeOf(retry.error.code);
+      return outcomeOf(retry.error);
     } catch {
       return 'transient';
     }
   })();
   const outcome = await Promise.race([request, timeout]);
   clearTimeout(timer);
+  if (outcome === 'quota') markActivityQuotaExceeded();
   return outcome;
 }
 
@@ -139,7 +136,7 @@ export interface FlushResult {
 const NOTHING_FLUSHED: FlushResult = { sent: [], dropped: [], unlinkedIds: [] };
 
 export async function flushPendingActivities(): Promise<FlushResult> {
-  if (flushing || !supabase) return NOTHING_FLUSHED;
+  if (flushing || !supabase || activityQuotaBlocked()) return NOTHING_FLUSHED;
   flushing = true;
   try {
     const userId = await currentUserId();
@@ -156,12 +153,14 @@ export async function flushPendingActivities(): Promise<FlushResult> {
         sentIds.add(draft.id);
         void exportToHealthHub(draft);
         if (outcome === 'sent_unlinked') unlinkedIds.push(draft.id);
+        if (draft.user_plan_workout_id !== null) await enqueueTransition(draft.user_plan_workout_id, 'interrupted', 'too_short');
         if (draft.perceived_effort !== null) {
           const effortSaved = await updateEffort(draft.id, draft.perceived_effort);
           if (!effortSaved) await storePendingEffort(draft.id, userId, draft.perceived_effort);
         }
       }
       if (outcome === 'rejected') rejectedIds.push(draft.id);
+      if (outcome === 'quota') break;
     }
     const pendingIds = new Set(queue.filter((draft) => !sentIds.has(draft.id)).map((draft) => draft.id));
     void flushPendingSamples(userId, pendingIds);

@@ -24,7 +24,7 @@ export function usePlanNotice(summary: WorkoutSummary | null, status: SummarySta
   }, [activityId, status, workoutId]);
 
   if (workoutId === null || status === 'failed' || status === 'saved_unlinked') return null;
-  if (status === 'queued') return QUEUED_NOTICE;
+  if (status === 'queued' || status === 'quota') return QUEUED_NOTICE;
   if (completed === null) return null;
   return completed ? COMPLETED_NOTICE : NOT_COMPLETED_NOTICE;
 }

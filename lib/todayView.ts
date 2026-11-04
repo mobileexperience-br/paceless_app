@@ -42,7 +42,7 @@ const lockedView: TodayView = {
 };
 
 const delayedWeekView: TodayView = {
-  title: 'Semana atrasada',
+  title: 'Semana encerrada',
   detail: 'Repita a semana ou avance para a próxima.',
   route: '/plan',
   icon: 'calendar',
@@ -74,7 +74,7 @@ export interface TodayView {
 export function hasMissedRunSessions(plan: ActivePlan, today: string): boolean {
   return plan.weeks
     .flatMap((week) => week.sessions)
-    .some((session) => isRunSession(session) && isSessionCurrent(plan, session) && stateOn(session, today) === 'missed');
+    .some((session) => isRunSession(session) && isSessionCurrent(plan, session) && (stateOn(session, today) === 'missed' || (stateOn(session, today) === 'interrupted' && session.date < today)));
 }
 
 function sessionDetail(session: PlanSession): string {
@@ -108,8 +108,8 @@ export function todayViewOf(
   const pending = todayRuns.find((session) => stateOn(session, today) !== 'completed');
   if (pending) {
     return {
-      title: 'Treino de hoje',
-      detail: sessionDetail(pending),
+      title: pending.workout.title,
+      detail: sessionTargetLabel(pending.workout) ?? 'Toque para iniciar',
       route: `/plan/session/${pending.id}`,
       icon: sessionIcon(pending),
     };

@@ -4,7 +4,7 @@ import { GENERATOR_VERSION } from '../_shared/plan/hash.ts';
 import { dayMs, isValidDate, parseDate, todayInSaoPaulo } from '../_shared/plan/schedule.ts';
 import { fieldsOf, parseActivePlan, parseProfile, type ActivePlan, type ProfileSettings } from '../_shared/plan/rows.ts';
 import { eligibleLevels, type EligibleLevel, type GeneratedPlan, type Tier } from '../_shared/plan/types.ts';
-import { declaredBodyTooLarge, INVALID_BODY, isValidBody, readBody, TOO_LARGE_BODY } from '../_shared/plan/body.ts';
+import { cancelOversizedBody, INVALID_BODY, isValidBody, readBody, TOO_LARGE_BODY } from '../_shared/plan/body.ts';
 import { isTierOnlyDowngrade } from '../_shared/plan/downgrade.ts';
 
 const corsHeaders: Record<string, string> = {
@@ -100,7 +100,7 @@ async function handle(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
     return respond(405, { error: 'Method not allowed' });
   }
-  if (declaredBodyTooLarge(request)) return respond(413, { error: 'payload_too_large' });
+  if (cancelOversizedBody(request)) return respond(413, { error: 'payload_too_large' });
 
   const url = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');

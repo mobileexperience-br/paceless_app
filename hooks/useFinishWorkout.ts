@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import type { RunTracker } from '@/hooks/useRunTracker';
 import { track } from '@/lib/analytics';
 import { analyticsSessionId } from '@/lib/analyticsRules';
-import { reportPlanSession } from '@/lib/planSessionRpc';
+import { reportPlanSession, settlePlanSession } from '@/lib/planSessionRpc';
 import { useSaveActivity, type NewActivity, type SaveResult } from '@/hooks/useSaveActivity';
 import { averagePaceFor, storablePace } from '@/lib/trackProcessor';
 import type { WorkoutType } from '@/lib/activities';
@@ -20,6 +20,7 @@ interface FinishWorkoutOptions {
   type: WorkoutType;
   startedAtRef: RefObject<Date>;
   userPlanWorkoutId: string | null;
+  sessionTitle: string | null;
   elapsedSeconds: number;
   tracker: RunTracker;
   distanceUnit: DistanceUnit;
@@ -41,6 +42,7 @@ export function useFinishWorkout({
   type,
   startedAtRef,
   userPlanWorkoutId,
+  sessionTitle,
   elapsedSeconds,
   tracker,
   distanceUnit,
@@ -76,7 +78,7 @@ export function useFinishWorkout({
       const hr = heartRate.peek();
       if (seconds < MIN_SAVE_SECONDS) {
         track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
-        if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
+        if (userPlanWorkoutId !== null) await reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
         heartRate.finish();
         await clearSession();
         return 'tooShort';
@@ -99,6 +101,7 @@ export function useFinishWorkout({
         perceived_effort: null,
       };
       const status = await save(draft, hr?.samples ?? []);
+      await settlePlanSession(userPlanWorkoutId, status === 'saved' || status === 'saved_unlinked');
       if (status !== 'failed') {
         heartRate.finish();
         track('workout_completed', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), duration: seconds, distance: distanceMeters, source: 'paceless' });
@@ -106,6 +109,7 @@ export function useFinishWorkout({
       }
       setWorkoutSummary({
         type,
+        title: sessionTitle,
         startedAt: draft.started_at,
         durationSeconds: seconds,
         distanceMeters,
