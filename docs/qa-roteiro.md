@@ -2303,3 +2303,53 @@ Ler os logs do Supabase das últimas horas (`function_edge_logs` com status >= 4
 
 | id | tela | lente | severidade | antes (print) | depois (print) | status |
 |---|---|---|---|---|---|---|
+
+## QA modo estabilização, rodada 1: Frente A (aparelho RX8T10EZ26E, 04/11 19:28 a 20:03)
+
+Evidências em `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f3-a085-4654-ac8e-0c91c98149f7/scratchpad/qa-personal/r1/device/` (NNN-*.png, logcat.txt). Contas qa2 e qa3 (`PacelessQA#2026`).
+
+| id | lente | severidade | descrição | evidência |
+|---|---|---|---|---|
+| R1A-GUIDED-TIMER-CLIP | E | major | Sessão guiada (A12, fonte 1.0): contagem regressiva do bloco ("4:56") com dígitos cortados em cima e embaixo; "Frequência cardíaca indisponível" cortada atrás dos botões. K-04a segue aberto | 110, 111, 113 |
+| R1A-ACT-RETRY-MISSING-TOTAL | B | minor | Atividades: após "Tentar novamente" (rede volta) o bloco "Desde o início" não aparece até sair e voltar à aba | 095, 096, 097 |
+| R1A-NOTIF-DENIED-NO-WARNING | U | minor | Notificações com permissão negada no SO: tela abre com lembrete LIGADO e sem aviso (aviso só aparece ao desligar e religar) | 087, 088 |
+| R1A-STRENGTH-RESET-ON-KILL | B | minor | Onboarding interrompido por force-stop e retomado grava `strength='no'` sem a pergunta existir; sem kill grava 'yes' (default) | SQL qa3 |
+| R1A-FONT-CHANGE-NAV | B | minor | Mudar font_scale com app aberto volta à aba Início (e derruba treino em andamento: NR4, precisa build nativo) | 098, 103 |
+| R1A-DURATION-ROUNDING | E | minor | Duração arredonda diferente: lista "2 min" (171 s), totais "3 min" | 070, 097 |
+| R1A-FIRST-WORKOUT-HINT | U | minor | Corrida curta (<3 min ou <200 m) conclui sem conquista e sem explicar o mínimo | 071, SQL |
+| R1A-BACK-BURST | B | minor | Voltar 3x rápido no treino deixa sem diálogo; Voltar logo após iniciar não faz nada | 083, 084 |
+| R1A-HOME-ERR-TRIPLE | U | minor | Início offline repete a mesma falha em 3 blocos com 3 ações "Tentar novamente" | 090 |
+| K-03 | infra | major | Cadastro: 429 `over_email_send_rate_limit`, mensagem clara no app ("Muitas tentativas agora..."). Erro "Informe um e-mail válido." do envio anterior segue na tela mesmo após editar o e-mail | 001, 002, auth_logs 22:29:16 |
+
+Passou: A02/A04 (qa3 total_beginner + complete_5k, qa3 fitness/beginner), A03 (kill no passo 4/4 volta ao 4/4), A05 (qa2 race/intermediate: mensagem clara, `onboarding_completed_at` preenchido, sem plano, "Gerar plano" depois funciona), A06 (paywall fecha por X e por Voltar), A07, A08, A09 (4 combinações salvas, duplo toque gera 1 plano ativo), A10 (play em Plano, Início, pausa/retoma, bloqueio por segurar, Voltar com confirmação, finalizar uma vez com duplo toque, descartar guiado = `interrupted/discarded` + nova `scheduled`), A11, A12 (negar mostra aviso, conceder + foreground retoma), A13 (offline: guardado, 1 atividade, esforço `hard` sincronizado), A14 (`very_easy` e `hard` salvam; Concluir persiste a seleção), A15 (totais batem), A18, A19 (km/claro persistem após kill), A21 (qa3 -> qa2 sem dados cruzados), A25 (Início, Plano, Atividades com erro e retry), K-06/K-05 (com treino interrompido salvo e onboarding resetado: sem "Retomar" sobre o onboarding), K-01 (play inicia em Início, Plano, Atividades; barra correta). Logs Supabase da sessão: só 429 do cadastro e 400 da senha errada vindos do aparelho.
+
+Não coberto: A16, A17 ponta a ponta (sem 200 m/3 min reais), A20 horários, A22 Google (seletor só tem contas reais, não usadas), A23, avatar, dados pessoais/CPF (tela Minha conta desta branch não tem os campos), rotação (app trava em retrato), TalkBack.
+
+## QA modo estabilização, rodada 1: consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend) e C (código) deduplicadas entre si e contra o histórico. Achados de código conferidos na leitura (`lib/activeSession.ts:130-134`, `lib/activityQueue.ts:63-71`, `hooks/useStartWorkout.ts:82-91`, `hooks/useDeleteAccount.ts:55-62`).
+
+| id | frente | severidade | status |
+|---|---|---|---|
+| K-01 | A/C | blocker | corrigido (play central inicia corrida em Início, Plano e Atividades; Nutrição fora da barra) |
+| K-02 | infra | alta (infra) | aberto (Apple provider, config Supabase; só iOS) |
+| K-03 | infra | alta (infra) | aberto (429 no cadastro, SMTP próprio) |
+| R1A-GUIDED-TIMER-CLIP | A | major | aberto (regressão de NR4-GUIDED-BLOCK-TIMER-CLIPPED / NR4-GUIDED-HR-ROW-CLIPPED) |
+| C-RESUME-DEFER-LOSS | C | major | aberto (plausível, confirmado no código) |
+| R1A-ACT-RETRY-MISSING-TOTAL | A | minor | aberto |
+| R1A-NOTIF-DENIED-NO-WARNING | A | minor | aberto |
+| R1A-STRENGTH-RESET-ON-KILL | A | minor | aberto |
+| R1A-DURATION-ROUNDING | A | minor | aberto (confirma R10A-WEEK-TIME-ROUNDING) |
+| R1A-BACK-BURST | A | minor | aberto |
+| R1A-HOME-ERR-TRIPLE | A | minor | aberto |
+| R1-SIGNUP-STALE-ERROR | A | minor | aberto (erro "Informe um e-mail válido." não some ao editar o e-mail) |
+| C-PROFILE-RETRY-SILENT | C | minor | aberto |
+| C-DELETE-CLEANUP-THROW | C | minor | aberto |
+| C-TZ-NO-ROW | C | minor | aberto |
+| C-NOISE-REDUNDANT-RPC | C | minor | aberto |
+| B15-AVATAR-PATH-UNBOUNDED | B | minor | aberto |
+| B15-UPDATED-AT-CLIENT-WRITABLE | B | minor | aberto |
+| B15-SPLITS-NON-ARRAY-WRONG-ERROR | B | minor | aberto |
+| B15-ORPHAN-PLANS-ACCUMULATE | B | minor | aberto |
+
+Descartados / já registrados: R1A-FONT-CHANGE-NAV (= NR4-CONFIG-CHANGE-DROPS-WORKOUT, depende de build nativo); R1A-FIRST-WORKOUT-HINT (mínimo de 180 s e 200 m é decisão NR3, sem pedido de texto explicativo); B15-NAME-BLANK-MIGRATION-NOT-APPLIED (= B15-BLANK-NAME-ACCEPTED, migração aguarda aprovação); B15-USER-LOCAL-TODAY-ARBITRARY-UUID-REMOTE (= REVIEW-USER-LOCAL-TODAY-ARBITRARY-UUID, reaplicar no remoto); B15-REAPPEARING-KNOWN (push/revenuecat sem secrets, NOT VALID e advisors já conhecidos; hang de 2,5 MB fica como observação de infra).
