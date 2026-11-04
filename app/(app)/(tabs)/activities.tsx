@@ -7,6 +7,7 @@ import { ActivityRow } from '@/components/activities/ActivityRow';
 import { HistoryHeader } from '@/components/activities/HistoryHeader';
 import { ConnectionError } from '@/components/ConnectionError';
 import { useActivities } from '@/hooks/useActivities';
+import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
 import { useProgressSummary } from '@/hooks/useProgressSummary';
 import { usePreferences } from '@/hooks/usePreferences';
 import type { Activity } from '@/lib/activities';
@@ -17,6 +18,7 @@ import {
   formatWeekDistance,
   summarizeWeek,
 } from '@/lib/activityStats';
+import { planWeekWindow } from '@/lib/planWeekWindow';
 import { distanceLabel } from '@/lib/units';
 import { layout, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -29,6 +31,7 @@ export default function ActivitiesScreen(): ReactElement {
   const [filter, setFilter] = useState<string>(activityFilters[0]);
   const { activities, loading, refreshing, error, quotaBlocked, load, refresh } = useActivities();
   const { summary } = useProgressSummary();
+  const { status: weekStatus } = usePlanWeekStatus();
 
   useFocusEffect(
     useCallback((): void => {
@@ -42,7 +45,7 @@ export default function ActivitiesScreen(): ReactElement {
     [activities, filter],
   );
   const stats = useMemo<Stat[]>(() => {
-    const week = summarizeWeek(visible, new Date());
+    const week = summarizeWeek(visible, new Date(), planWeekWindow(weekStatus));
     return [
       { value: String(week.workouts), label: 'Treinos' },
       {
@@ -51,7 +54,7 @@ export default function ActivitiesScreen(): ReactElement {
       },
       { value: formatDuration(week.durationSeconds), label: 'Tempo' },
     ];
-  }, [visible, distanceUnit]);
+  }, [visible, distanceUnit, weekStatus]);
 
   const header = (
     <>

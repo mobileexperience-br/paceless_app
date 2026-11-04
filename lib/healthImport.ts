@@ -136,26 +136,26 @@ interface SingleOutcome {
   transient: boolean;
 }
 
-async function upsertSingle(client: SupabaseClient, row: ImportedActivityRow): Promise<SingleOutcome> {
+async function upsertSingle(client: SupabaseClient, row: ImportedActivityRow, userId: string): Promise<SingleOutcome> {
   try {
     const single = await withTimeout(client.from('activities').upsert([row], UPSERT_OPTIONS).select('id'));
     if (single.error === null) return { imported: rowCount(single.data), failed: false, transient: false };
     const rejected = single.error.code === CHECK_VIOLATION;
-    if (rejected) await rememberRejected(row.source, row.external_id);
+    if (rejected) await rememberRejected(userId, row.source, row.external_id);
     return { imported: 0, failed: true, transient: !rejected };
   } catch {
     return { imported: 0, failed: true, transient: true };
   }
 }
 
-async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[]): Promise<ImportResult> {
+async function upsertRows(client: SupabaseClient, rows: ImportedActivityRow[], userId: string): Promise<ImportResult> {
   const batch = await withTimeout(client.from('activities').upsert(rows, UPSERT_OPTIONS).select('id'));
   if (batch.error === null) return { imported: rowCount(batch.data), partial: false };
   if (isQuotaError(batch.error)) return { imported: 0, partial: true };
   let imported = 0;
   let failed = 0;
   for (const row of rows) {
-    const outcome = await upsertSingle(client, row);
+    const outcome = await upsertSingle(client, row, userId);
     imported += outcome.imported;
     if (outcome.failed) failed += 1;
     if (outcome.transient) {
@@ -182,7 +182,7 @@ export async function importWorkouts(
       .gte('started_at', windowStart),
   );
   if (own.error) throw new Error(own.error.message);
-  const rejected = await loadRejectedKeys();
+  const rejected = await loadRejectedKeys(userId);
   const candidates = filterNewWorkouts(workouts, parseOwnSpans(own.data))
     .filter(isStorableWorkout)
     .filter((workout) => !isRejected(rejected, provider, workout.externalId))
@@ -194,7 +194,7 @@ export async function importWorkouts(
     return { imported: 0, partial: false };
   }
   const rows = fresh.map((workout) => toActivityRow(workout, provider, userId));
-  const result = await upsertRows(supabase, rows);
+  const result = await upsertRows(supabase, rows, userId);
   notifyActivitiesChanged();
   return { imported: result.imported, partial: result.partial || truncated };
 }

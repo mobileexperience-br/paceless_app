@@ -119,14 +119,16 @@ export async function registerPushToken(userId: string): Promise<void> {
   if (!supabase || !userId) return;
   try {
     await flushPendingPushTokenRemoval();
-    const token = await getExpoPushToken();
+    const token = await withTimeout(getExpoPushToken(), PUSH_TOKEN_TIMEOUT_MS);
     const platform = pushPlatform();
     if (token === null || platform === null) return;
-    const result = await supabase.rpc('register_push_token', {
-      p_token: token,
-      p_platform: platform,
-      p_device_id: null,
-    });
+    const result = await withTimeout(
+      supabase.rpc('register_push_token', {
+        p_token: token,
+        p_platform: platform,
+        p_device_id: null,
+      }),
+    );
     if (result.error) return;
     registeredToken = token;
   } catch {

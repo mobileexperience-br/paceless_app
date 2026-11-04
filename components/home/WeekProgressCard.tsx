@@ -4,8 +4,9 @@ import { Card } from '@/components/Card';
 import { ConnectionError } from '@/components/ConnectionError';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
-import { formatDuration, formatWeekDistance, summarizeWeek, type WeekWindow } from '@/lib/activityStats';
-import { addDays, formatLongDate } from '@/lib/planCalendar';
+import { formatDuration, formatWeekDistance, summarizeWeek } from '@/lib/activityStats';
+import { formatLongDate } from '@/lib/planCalendar';
+import { planWeekWindow } from '@/lib/planWeekWindow';
 import { distanceLabel } from '@/lib/units';
 import { spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -20,14 +21,6 @@ interface WeekProgressCardProps {
   startsOn: string | null;
   failed: boolean;
   onRetry: () => void;
-}
-
-function planWeekWindow(status: PlanWeekStatus | null): WeekWindow | undefined {
-  if (status === null || status.closed) return undefined;
-  return {
-    start: new Date(`${status.weekStartedOn}T00:00:00`),
-    endExclusive: new Date(`${addDays(status.weekEndsOn, 1)}T00:00:00`),
-  };
 }
 
 function workoutsLabel(count: number): string {

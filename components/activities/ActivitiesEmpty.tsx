@@ -14,6 +14,8 @@ const filteredTitles: Record<string, string> = {
   Musculação: 'Nenhum treino de musculação registrado',
 };
 
+const strengthFilter = 'Musculação';
+
 export function ActivitiesEmpty({ filter, allFilter }: ActivitiesEmptyProps): ReactElement {
   const { starting, startWorkout } = useStartWorkout();
 
@@ -23,13 +25,15 @@ export function ActivitiesEmpty({ filter, allFilter }: ActivitiesEmptyProps): Re
         title={filteredTitles[filter] ?? 'Nenhuma atividade registrada'}
         description="Inicie um treino para vê-lo aqui."
         action={
-          <Button
-            label="Iniciar treino"
-            disabled={starting}
-            onPress={() => {
-              void startWorkout();
-            }}
-          />
+          filter === strengthFilter ? undefined : (
+            <Button
+              label="Iniciar treino"
+              disabled={starting}
+              onPress={() => {
+                void startWorkout();
+              }}
+            />
+          )
         }
       />
     );

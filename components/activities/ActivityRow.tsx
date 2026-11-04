@@ -40,14 +40,15 @@ export function ActivityRow({ activity, now }: ActivityRowProps): ReactElement {
   const subtitle = activity.pending ? `${base} • Aguardando conexão` : base;
   const distance = hasDistance ? distanceValueOf(activity.distanceMeters, distanceUnit) : undefined;
   const origin = sourceLabel(activity.source, activity.sourceName);
+  const title = activity.sessionTitle ?? activityLabels[activity.type];
 
   return (
     <Card flush>
       <ListRow
-        title={activityLabels[activity.type]}
+        title={title}
         subtitle={subtitle}
         {...(distance ? { value: distance } : {})}
-        {...(origin ? { meta: origin, accessibilityLabel: `${activityLabels[activity.type]}, importado de ${origin}` } : {})}
+        {...(origin ? { meta: origin, accessibilityLabel: `${title}, importado de ${origin}` } : {})}
         leading={
           <IconBadge size={sizes.badgeLg}>
             <Icon size={sizes.iconLg} color={colors.ink} strokeWidth={sizes.iconStroke} />

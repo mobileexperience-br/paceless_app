@@ -2115,3 +2115,40 @@ Frentes A (aparelho), B (backend) e C (código). O aparelho rodou a mesma OTA da
 - B15-BLANK-NAME-ACCEPTED, NB2-GENERATE-PLAN-LARGE-BODY-HANG, B16-DRIFT-MIGRATIONS-QA-BRANCH: já registrados e ainda abertos (migrações do repo não aplicadas no remoto).
 - REOPEN-RECONFIRMED-STILL-OPEN: itens já registrados, não validáveis sem a OTA nova.
 - NB2-MIGRATION-20261104100000-NOT-APPLIED: passa a corrigido (aplicada no remoto com outro timestamp).
+
+## Rodada 11 — correções (implementador, fix/device-qa)
+
+### Processo
+
+- OTA base publicada antes das correções: canal `preview`, mensagem "QA rodada 11 base", commit `356b310`, update Android `01a1a85e-6b16-74cf-983e-122ab844e5b6`, runtime `22b74aa1...`.
+- Verificação estática: `npx tsc --noEmit` OK; `npx eslint . --max-warnings 0` OK; `npm test` 101/101 OK. Nada testado no aparelho ainda.
+
+### Feito
+
+| Achado | Estado | Onde |
+|---|---|---|
+| B16-ACTIVITIES-CREATED-AT-WRITABLE-QUOTA-BYPASS | corrigido no remoto | migração `20261104190000_activities_insert_column_grant.sql`. Aplicada no remoto. `has_column_privilege(authenticated, created_at, INSERT)` = false; insert normal segue passando (teste em transação revertida). `perceived_effort` UPDATE mantido |
+| R11A-FAZER-DE-NOVO-STARTS-FREE-RUN | corrigido | rótulo "Fazer uma corrida livre" em `plan/session/[id].tsx`; DP-125 |
+| R11A-STRENGTH-FILTER-CTA-STARTS-RUN | corrigido | `components/activities/ActivitiesEmpty.tsx` esconde o CTA no filtro Musculação; DP-129 |
+| R11A-NAME-OFFLINE-GENERIC-COPY | corrigido | `hooks/useUpdateName.ts` usa `OFFLINE_MESSAGE` para rede e timeout |
+| R11A-ACTIVITY-TITLE-LOSES-SESSION-NAME | corrigido | `lib/activities.ts` (embed `user_plan_workouts!user_plan_workout_id` → `plan_workouts.title`, validado na API) e `ActivityRow`; DP-128 |
+| R10C-ACTIVITIES-WEEK-WINDOW-MISMATCH | corrigido | `lib/planWeekWindow.ts` (extraído de `WeekProgressCard`), usado também em Atividades; DP-127 |
+| R10C-HEALTH-DISCONNECT-PARTIAL-NO-RETRY | corrigido | `useHealthHub.disconnect` apaga importados antes de marcar `disconnected`; `connectedDevices` com `withTimeout` |
+| R10C-HEALTH-REJECTED-GLOBAL-UNBOUNDED | corrigido | `lib/healthRejected.ts`: chave por usuário (`paceless:healthRejectedExternalIds:<userId>`), 500 IDs mais recentes, limpeza em `clearSignedOutData` |
+| R10C-WEBHOOK-FETCH-NO-TIMEOUT | corrigido e publicado | `revenuecat-webhook`: timeout de 8 s no fetch e 503 quando a consulta falha. Deploy: versão 7, `verify_jwt` false |
+| R10C-PUSH-REGISTER-NO-TIMEOUT | corrigido | `lib/pushTokens.ts`: `getExpoPushToken` e RPC com `withTimeout` |
+| K-01 botão central de play | já estava implementado (DP-113, DP-126), sem mudança | `components/navigation/PlayTabBar.tsx` chama `startWorkout()` (mesmo fluxo do Início). Barra: Início, Plano, play, Atividades, Perfil. Não reexecutado no aparelho nesta rodada |
+
+### Não aplicado
+
+- **B16-USER-LOCAL-TODAY-CROSS-USER (não aplicado).** O `revoke execute ... from authenticated` quebra a policy `activities_insert_own`, que chama `user_local_today(auth.uid())` como `authenticated`. Teste em transação revertida: `permission denied for function user_local_today`, tanto no caminho da policy quanto no RPC. Como anon e public já não têm EXECUTE no remoto, nada foi revogado. Para fechar o achado é preciso trocar a policy por uma função própria do usuário (`user_local_today_self()`, sem argumento, usa `auth.uid()`) e só depois revogar a versão com `p_user`. Mudança de policy de insert: pede aprovação.
+
+### Drift de banco (novo)
+
+- O remoto não bate com o repo. O remoto tem `user_local_today(p_user uuid)` (SECURITY DEFINER), usada pela policy de insert. O arquivo `20261104130000_activity_insert_user_timezone.sql` define `user_local_today()` sem argumento. Os nomes e timestamps das migrações remotas também diferem dos arquivos (ex.: remoto `20261104172756_activity_insert_user_timezone`).
+- Antes de qualquer `db push`, reconciliar o histórico. Não foi feito nesta rodada.
+
+### Pendências fora do código
+
+- K-02 (Apple "provider not enabled") e K-03 (429): sem tentativa de cadastro nesta rodada.
+- O POST sem `Authorization` no `revenuecat-webhook` retornou 500 na sonda. A causa não foi confirmada; pode ser secret ausente (B-02, sob responsabilidade do usuário).
