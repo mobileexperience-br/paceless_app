@@ -1757,3 +1757,13 @@ O aparelho ainda roda o código de antes da R4: nenhuma OTA foi publicada depois
 | NR5-SIGNUP-EMAIL-DOMAIN-INVALID, NR5-RC-OFFERINGS-ERROR-EVERY-LAUNCH, B-03, B-INFRA-ADVISORS | - | infraestrutura (domínio/SMTP, produtos RC, secrets, proteção de senha vazada) |
 | NB2-MIGRATION-20261104100000-NOT-APPLIED (inclui 20261104100500, NB4-LINK-TRIGGER-TZ-HARDCODED no remoto), NB2-GENERATE-PLAN-LARGE-BODY-HANG | major | ainda aberto (já registrado) |
 | Duplicados de itens já abertos: ONB-ERROR-CUTS-CARD, ATIVIDADES-FILTER-WRAP-FONT13 (R8-TAB-LABEL-WRAP-FONT13), GPS-ON-DURING-RESUME-DIALOG, NOTIF-DENIED (R2-NOTIF-DENIED-TOGGLE-ON), POLISH (b)/(e) (R12-HOME-STATS, NR3-ACH-FIRST-WORKOUT-TRIVIAL) | - | já registrados |
+
+## Rodada 5 review: correções do revisor
+
+- Migração `20261104110000_activity_speed_limit.sql`: idempotente (`drop constraint if exists`) e com `not valid`, igual às migrações irmãs. Não valida linhas antigas, então não aborta em ambientes com atividades acima de 12 m/s. Não aplicada no remoto nesta rodada.
+- `hooks/useProfile.ts` `applyLocal`: atualização funcional sobre o estado atual do listener, sem depender do `profile` da closure. Assim a marca de onboarding concluído não se perde quando o refresh falha. Se ainda não há linha de perfil carregada, a chamada segue sem efeito, porque o portão de onboarding (DP-08) não redireciona sem perfil lido.
+- K-01 (botão central de play): já implementado no commit 097bb6e. `components/navigation/PlayTabBar.tsx` chama `useStartWorkout().startWorkout()` em qualquer aba. A barra tem Início, Plano, play central, Atividades (ícone `Activity`) e Perfil. Nutrição fica fora das abas (tela em `app/(app)/nutrition.tsx`, DP-47). Nenhuma mudança nesta rodada.
+- Verificações: `npx tsc --noEmit` sem erros; `npx eslint . --max-warnings 0` sem avisos; `npm test` com 101 testes passando.
+- Login Apple: "provider not enabled" continua como configuração do Supabase, fora do código.
+- Cadastro por e-mail: nenhuma tentativa nesta rodada, para não consumir o rate limit (429 de infraestrutura, SMTP próprio pendente).
+- OTA preview "QA rodada 5 review": publicada a partir deste commit (ver commit para o id).

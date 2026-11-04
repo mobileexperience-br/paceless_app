@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useSession } from '@/hooks/useSession';
 import { avatarPublicUrl } from '@/lib/avatar';
 import { parseProfileRow } from '@/lib/profileRow';
@@ -28,7 +28,7 @@ interface Loaded extends LoadedRow {
   userId: string;
 }
 
-type Listener = (loaded: Loaded) => void;
+type Listener = Dispatch<SetStateAction<Loaded | null>>;
 
 const listeners = new Set<Listener>();
 
@@ -109,12 +109,15 @@ export function useProfile(): Profile {
   const profile = current?.row ?? null;
 
   const applyLocal = useCallback((changes: Partial<ProfileRow>): void => {
-    if (!userId || profile === null) return;
-    const next: Loaded = { userId, row: { ...profile, ...changes }, failed: false, fromCache: false };
+    if (!userId) return;
+    const merge = (previous: Loaded | null): Loaded | null => {
+      if (previous?.userId !== userId || previous.row === null) return previous;
+      return { ...previous, row: { ...previous.row, ...changes }, failed: false, fromCache: false };
+    };
     listeners.forEach((listener) => {
-      listener(next);
+      listener(merge);
     });
-  }, [profile, userId]);
+  }, [userId]);
 
   return {
     applyLocal,
