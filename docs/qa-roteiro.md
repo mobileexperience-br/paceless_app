@@ -2198,3 +2198,39 @@ Descartados ou não novos:
 - K-03 (429 no cadastro por e-mail): infraestrutura, SMTP próprio pendente. Sem conta criada nesta rodada. As contas qa1 a qa4 não foram usadas.
 - OTA `preview` publicada no fim desta rodada com as correções acima. Sem mudança nativa (`app.json`, plugins e libs não mudaram).
 - Verificação estática: `npx tsc --noEmit` OK; `npx eslint . --max-warnings 0` OK; `npm test` OK.
+
+## Fechamento do QA (orquestrador, 04/11)
+
+### Veredito
+
+**Pronto para testadores internos, com ressalvas.** Corrida (play central e "Iniciar treino"), gravação (GPS, pausa, retomada, offline com fila), plano (sessão guiada, marcação, repetir/avançar) e salvamento (atividade, sensação, totais batendo com o banco) foram validados no aparelho até a rodada 9 e no backend até a rodada 12. As correções das rodadas 10 a 12 estão no código e no remoto, mas só chegaram ao aparelho pela OTA `preview` publicada no fim da rodada 12 e não foram revalidadas lá. Antes de abrir para testadores externos, falta: uma passada curta de aparelho com a OTA r12, um build nativo (NR4-CONFIG-CHANGE-DROPS-WORKOUT), SMTP próprio (K-03) e o provider Apple (K-02).
+
+### Status final dos achados conhecidos
+
+| id | severidade | status final |
+|---|---|---|
+| K-01 play central só abria Atividades | blocker | corrigido e confirmado no aparelho (rodada 9: Início, Atividades e Perfil; sessão guiada e corrida livre; GPS negado; offline; toque duplo cria um treino só). Barra: Início, Plano, play, Atividades, Perfil. Nutrição fora da barra (DP-46, DP-47, DP-73, DP-113) |
+| K-02 login Apple "provider not enabled" | major (infra) | pendente: configuração do Supabase, fora do código |
+| K-03 cadastro por e-mail 429 / domínio .test recusado | major (infra) | pendente: SMTP próprio |
+| NR4-CONFIG-CHANGE-DROPS-WORKOUT | major | corrigido no código (plugin `withFontScaleConfigChanges`), depende de build nativo; na `main` o plugin está adiado (commit 5122802) |
+| B16-USER-LOCAL-TODAY-CROSS-USER | minor | pendente: precisa trocar a policy `activities_insert_own` por função sem argumento antes de revogar a versão `(uuid)` (pede aprovação) |
+| B15-BLANK-NAME-ACCEPTED | minor | migração no repo, não aplicada no remoto |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | minor | pendente: decisão do Pedro (DP-119) e merge com a `main` |
+| B15-MIGRATION-PROFILES-PERSONAL-DATA-NOT-IN-QA-BRANCH / drift de migrações | minor | pendente: reconciliar histórico remoto x repo antes de qualquer `db push` e no merge com a `main` |
+| NR4-DB-FANOUT | minor | pendente (precisa de cache com invalidação) |
+| NR3-FONT13-GUIDED-METRICS-HIDDEN, NR4-QUEUED-LABEL, NR5-UI-POLISH | minor | parciais; revalidar com fonte 1.3 na OTA r12 |
+| B15-LEAKED-PASSWORD-PROTECTION-OFF, segredos Edge (B-02) | infra | pendente antes do release |
+| Demais achados das rodadas 1 a 12 | blocker/major/minor | corrigidos conforme as tabelas de correção de cada rodada; os das rodadas 10 a 12 sem validação no aparelho |
+
+### Cobertura
+
+- **Aparelho (RX8T10EZ26E):** onboarding, login e-mail, play central em todas as abas, sessão guiada, corrida livre, pausa/retomada, GPS negado, offline com fila, descarte, resumo e sensação, Atividades e totais, Plano (avançar semana), Perfil, dados pessoais, notificações, fonte 1.0 e 1.3.
+- **Backend (remoto twfqvvfpnspbdaytrerm):** RLS e grants de `activities`/`profiles`, limites de payload (rota, duração, velocidade, `external_id`), cota diária, fuso do usuário, RPCs do plano, conquistas, Edge Functions `generate-plan`, `push`, `delete-account`, `revenuecat-webhook`.
+- **Código:** `tsc`, `eslint --max-warnings 0` e `npm test` limpos em todas as rodadas.
+- **Não coberto:** login Google completo e Apple (iOS), cadastro e recuperação de senha (rate limit/SMTP), exclusão de conta real no aparelho, upload de avatar no aparelho, conclusão real de sessão longa ao ar livre, repetir semana e conquistas ponta a ponta, Health Connect real, paywall/RevenueCat (produtos não cadastrados), TalkBack, tela bloqueada por longo prazo, rotação (app em retrato) e validação no aparelho das correções das rodadas 10 a 12.
+
+### Publicado
+
+- Migrations no remoto: `20261104100000`, `20261104100400`, `20261104100500`, `20261104120000`, `20261104130000` (versão `(uuid)`), `20261104130100`, `20261104130200`, `20261104140000`, `20261104140100`, `20261104140200`, `20261104190000`, `20261104220000`, `20261104220100`, `20261104220200` (versões remotas registradas pelo horário de aplicação). Não aplicada: `20261104150000_profiles_name_not_blank`.
+- Edge Functions: `revenuecat-webhook` (v7, `verify_jwt` false), `push`, `delete-account`, `generate-plan` (conforme as rodadas de correção).
+- OTAs `preview`: "QA rodada 8 review", "QA rodada 11 base" (`01a1a85e-6b16-74cf-983e-122ab844e5b6`) e a OTA do fim da rodada 12.
