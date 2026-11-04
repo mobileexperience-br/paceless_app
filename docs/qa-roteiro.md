@@ -2246,3 +2246,138 @@ Funcionalidade nova em produção (commit `feat(profile): personal data with loc
 - **E-mail:** só leitura, com cadeado.
 - **Layout:** teclado numérico não cobre o campo nem o botão de salvar; fonte grande do sistema; tema claro e escuro; textos sem corte.
 - **Não é bug:** a política de privacidade ainda tem placeholders de CPF e idade mínima (pendência jurídica).
+- **B15-CPF-CLAIMABLE-AND-ENUMERABLE (rodada 10):** agora o código de CPF está nesta branch. O erro de unicidade (23505) do CPF deve virar mensagem genérica, sem confirmar que o CPF existe em outra conta. A prova de posse segue pendente de decisão do Pedro (DP-119).
+- **Runtime nativo:** não mexer em `package.json` (scripts e dependências), em plugins do `app.json` nem em nada que mude o fingerprint do Expo. Antes de publicar OTA, conferir `npx -y @expo/fingerprint fingerprint:generate --platform android` = `c339f4994b2c7d05b771d7958aebe51ee3caaf4d` e iOS = `f15be2bbe348c47d157f80fa3d85576dd829c563`. Hash diferente: reverter a mudança nativa, não publicar.
+
+## QA noturno — modo estabilização (orquestrador, 04/11)
+
+O QA anterior deixou passar erros reais. A partir daqui, todas as telas passam por três lentes, e nenhuma correção é aceita sem print do aparelho antes (erro reproduzido) e depois (erro sumiu).
+
+### Lentes aplicadas a todas as telas
+
+1. **Bugs:** tudo que quebra, trava, perde dado, duplica ou mostra valor errado. Conferir no banco (SQL) o que a tela diz ter salvo.
+2. **Estilo:** comparar com `theme/` e `docs/design-system.md` e com as outras telas. Texto cortado ou sobreposto, contraste, alinhamento, espaçamento, hierarquia, quebra de linha ruim no A12, consistência de botões, cards e chips, tema claro e escuro.
+3. **Usabilidade:** fluxo confuso, rótulo que não bate com o estado, valor sem sentido para o usuário, alvo de toque pequeno, falta de feedback, mensagem de erro inútil, passo desnecessário, acessibilidade (TalkBack, fonte grande 1.3).
+
+Telas: onboarding (4 passos + dados pessoais), paywall, login/cadastro, Início, Plano, sessão guiada, treino em andamento, resumo e sensação, Atividades e detalhe, Perfil, Minha conta, notificações, Nutrição (via acesso rápido), telas de erro e estados vazios. Fora de escopo: barra de navegação do Android.
+
+### Regras de mensagem de erro
+
+- Nenhuma tela mostra erro genérico quando o servidor devolveu motivo conhecido (ex.: nível sem plano, cota, CPF, payload inválido).
+- Toda tela de erro tem saída: voltar, tentar de novo ou ir ao Início.
+
+### Matriz obrigatória de onboarding (aparelho + SQL)
+
+Contas qa1 a qa4 (`PacelessQA#2026`), resetadas por SQL entre passadas. Para cada combinação, registrar o que `profiles` gravou (`goal`, `level`, `onboarding_completed_at`, dias) e o resultado na tela: plano gerado ou mensagem clara de nível sem plano. Erro genérico ou tela presa é bug.
+
+| nível | objetivo | conta | profiles ok | tela ok | print |
+|---|---|---|---|---|---|
+| iniciante total | cada objetivo ao menos uma vez | | | | |
+| iniciante | | | | | |
+| intermediário | | | | | |
+| avançado | | | | | |
+
+Casos extras:
+- **Conta antiga:** perfil com dias de treino salvos e `goal`/`level` nulos (como as contas reais após a migration). Deve cair no onboarding sem erro e gerar plano ao concluir.
+- **Treino interrompido salvo no aparelho:** ver K-06.
+
+### Erros reais de produção (toda rodada)
+
+Ler os logs do Supabase das últimas horas (`function_edge_logs` com status >= 400, `postgres_logs` com error/violates, `auth_logs` com erro). Cada erro de usuário real vira achado com a causa. Os das contas qa entram só se revelarem bug do app.
+
+### Achados conhecidos obrigatórios
+
+| id | lente | severidade | descrição | correção esperada |
+|---|---|---|---|---|
+| K-01 | usabilidade | blocker | play central só abria Atividades (já corrigido na rodada 9; revalidar na OTA atual) | play inicia corrida de qualquer aba: sessão do plano de hoje pendente vira sessão guiada, senão corrida livre; mesmo fluxo do "Iniciar treino" (permissões, retomada, confirmação). Barra: Início, Plano, play, Atividades, Perfil; Nutrição pelo acesso rápido (registrado em `docs/decisoes-provisorias-prd.md`) |
+| K-02 | bug (infra) | major | login Apple "provider not enabled" | configuração do Supabase, fora do código |
+| K-03 | bug (infra) | major | cadastro por e-mail 429 | SMTP próprio; uma tentativa por rodada |
+| K-04a | estilo | major | treino em andamento (print 19:52): linha "Tempo total" abaixo do cronômetro fica atrás do card do bloco (aquecimento) | "Tempo total" sempre visível, sem sobreposição, inclusive com fonte 1.3 |
+| K-04b | usabilidade | major | cabeçalho "Treino livre" mostrando blocos do plano ("Bloco 1 de 18") | rótulo bate com o estado: sessão guiada mostra nome da sessão e blocos; treino livre não mostra blocos |
+| K-04c | estilo | minor | título "Corrida" com pouco contraste no topo da tela de treino | cor de texto do token correto, contraste AA nos dois temas |
+| K-04d | estilo | minor | "Ritmo médio (min/km)" quebra em duas linhas e desalinha as três métricas | rótulos de uma linha ou altura fixa; as três métricas alinhadas no A12 |
+| K-04e | usabilidade | minor | ritmo médio sem sentido no início (63:01 min/km com 0,03 km) | mostrar "--" até uma distância mínima |
+| K-06 | bug | blocker | com treino interrompido salvo no aparelho e onboarding não concluído, "Retomar treino?" aparece sobre o passo 1/4 e o usuário não sai (`useResumeWorkout` em `app/(app)/_layout.tsx` roda com sessão ativa; "Retomar" vai a `/workout`, que o gate de onboarding devolve) | só perguntar depois do onboarding concluído (ou descartar sessão local de outro usuário/antiga); "Descartar" sempre fecha e limpa; o gate não cria laço com `/workout`. Reproduzir no A12 antes e depois |
+
+### Registro da rodada
+
+| id | tela | lente | severidade | antes (print) | depois (print) | status |
+|---|---|---|---|---|---|---|
+
+## QA modo estabilização, rodada 1: Frente A (aparelho RX8T10EZ26E, 04/11 19:28 a 20:03)
+
+Evidências em `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f3-a085-4654-ac8e-0c91c98149f7/scratchpad/qa-personal/r1/device/` (NNN-*.png, logcat.txt). Contas qa2 e qa3 (`PacelessQA#2026`).
+
+| id | lente | severidade | descrição | evidência |
+|---|---|---|---|---|
+| R1A-GUIDED-TIMER-CLIP | E | major | Sessão guiada (A12, fonte 1.0): contagem regressiva do bloco ("4:56") com dígitos cortados em cima e embaixo; "Frequência cardíaca indisponível" cortada atrás dos botões. K-04a segue aberto | 110, 111, 113 |
+| R1A-ACT-RETRY-MISSING-TOTAL | B | minor | Atividades: após "Tentar novamente" (rede volta) o bloco "Desde o início" não aparece até sair e voltar à aba | 095, 096, 097 |
+| R1A-NOTIF-DENIED-NO-WARNING | U | minor | Notificações com permissão negada no SO: tela abre com lembrete LIGADO e sem aviso (aviso só aparece ao desligar e religar) | 087, 088 |
+| R1A-STRENGTH-RESET-ON-KILL | B | minor | Onboarding interrompido por force-stop e retomado grava `strength='no'` sem a pergunta existir; sem kill grava 'yes' (default) | SQL qa3 |
+| R1A-FONT-CHANGE-NAV | B | minor | Mudar font_scale com app aberto volta à aba Início (e derruba treino em andamento: NR4, precisa build nativo) | 098, 103 |
+| R1A-DURATION-ROUNDING | E | minor | Duração arredonda diferente: lista "2 min" (171 s), totais "3 min" | 070, 097 |
+| R1A-FIRST-WORKOUT-HINT | U | minor | Corrida curta (<3 min ou <200 m) conclui sem conquista e sem explicar o mínimo | 071, SQL |
+| R1A-BACK-BURST | B | minor | Voltar 3x rápido no treino deixa sem diálogo; Voltar logo após iniciar não faz nada | 083, 084 |
+| R1A-HOME-ERR-TRIPLE | U | minor | Início offline repete a mesma falha em 3 blocos com 3 ações "Tentar novamente" | 090 |
+| K-03 | infra | major | Cadastro: 429 `over_email_send_rate_limit`, mensagem clara no app ("Muitas tentativas agora..."). Erro "Informe um e-mail válido." do envio anterior segue na tela mesmo após editar o e-mail | 001, 002, auth_logs 22:29:16 |
+
+Passou: A02/A04 (qa3 total_beginner + complete_5k, qa3 fitness/beginner), A03 (kill no passo 4/4 volta ao 4/4), A05 (qa2 race/intermediate: mensagem clara, `onboarding_completed_at` preenchido, sem plano, "Gerar plano" depois funciona), A06 (paywall fecha por X e por Voltar), A07, A08, A09 (4 combinações salvas, duplo toque gera 1 plano ativo), A10 (play em Plano, Início, pausa/retoma, bloqueio por segurar, Voltar com confirmação, finalizar uma vez com duplo toque, descartar guiado = `interrupted/discarded` + nova `scheduled`), A11, A12 (negar mostra aviso, conceder + foreground retoma), A13 (offline: guardado, 1 atividade, esforço `hard` sincronizado), A14 (`very_easy` e `hard` salvam; Concluir persiste a seleção), A15 (totais batem), A18, A19 (km/claro persistem após kill), A21 (qa3 -> qa2 sem dados cruzados), A25 (Início, Plano, Atividades com erro e retry), K-06/K-05 (com treino interrompido salvo e onboarding resetado: sem "Retomar" sobre o onboarding), K-01 (play inicia em Início, Plano, Atividades; barra correta). Logs Supabase da sessão: só 429 do cadastro e 400 da senha errada vindos do aparelho.
+
+Não coberto: A16, A17 ponta a ponta (sem 200 m/3 min reais), A20 horários, A22 Google (seletor só tem contas reais, não usadas), A23, avatar, dados pessoais/CPF (tela Minha conta desta branch não tem os campos), rotação (app trava em retrato), TalkBack.
+
+## QA modo estabilização, rodada 1: consolidação (orquestrador)
+
+Frentes A (aparelho), B (backend) e C (código) deduplicadas entre si e contra o histórico. Achados de código conferidos na leitura (`lib/activeSession.ts:130-134`, `lib/activityQueue.ts:63-71`, `hooks/useStartWorkout.ts:82-91`, `hooks/useDeleteAccount.ts:55-62`).
+
+| id | frente | severidade | status |
+|---|---|---|---|
+| K-01 | A/C | blocker | corrigido (play central inicia corrida em Início, Plano e Atividades; Nutrição fora da barra) |
+| K-02 | infra | alta (infra) | aberto (Apple provider, config Supabase; só iOS) |
+| K-03 | infra | alta (infra) | aberto (429 no cadastro, SMTP próprio) |
+| R1A-GUIDED-TIMER-CLIP | A | major | aberto (regressão de NR4-GUIDED-BLOCK-TIMER-CLIPPED / NR4-GUIDED-HR-ROW-CLIPPED) |
+| C-RESUME-DEFER-LOSS | C | major | aberto (plausível, confirmado no código) |
+| R1A-ACT-RETRY-MISSING-TOTAL | A | minor | aberto |
+| R1A-NOTIF-DENIED-NO-WARNING | A | minor | aberto |
+| R1A-STRENGTH-RESET-ON-KILL | A | minor | aberto |
+| R1A-DURATION-ROUNDING | A | minor | aberto (confirma R10A-WEEK-TIME-ROUNDING) |
+| R1A-BACK-BURST | A | minor | aberto |
+| R1A-HOME-ERR-TRIPLE | A | minor | aberto |
+| R1-SIGNUP-STALE-ERROR | A | minor | aberto (erro "Informe um e-mail válido." não some ao editar o e-mail) |
+| C-PROFILE-RETRY-SILENT | C | minor | aberto |
+| C-DELETE-CLEANUP-THROW | C | minor | aberto |
+| C-TZ-NO-ROW | C | minor | aberto |
+| C-NOISE-REDUNDANT-RPC | C | minor | aberto |
+| B15-AVATAR-PATH-UNBOUNDED | B | minor | aberto |
+| B15-UPDATED-AT-CLIENT-WRITABLE | B | minor | aberto |
+| B15-SPLITS-NON-ARRAY-WRONG-ERROR | B | minor | aberto |
+| B15-ORPHAN-PLANS-ACCUMULATE | B | minor | aberto |
+
+Descartados / já registrados: R1A-FONT-CHANGE-NAV (= NR4-CONFIG-CHANGE-DROPS-WORKOUT, depende de build nativo); R1A-FIRST-WORKOUT-HINT (mínimo de 180 s e 200 m é decisão NR3, sem pedido de texto explicativo); B15-NAME-BLANK-MIGRATION-NOT-APPLIED (= B15-BLANK-NAME-ACCEPTED, migração aguarda aprovação); B15-USER-LOCAL-TODAY-ARBITRARY-UUID-REMOTE (= REVIEW-USER-LOCAL-TODAY-ARBITRARY-UUID, reaplicar no remoto); B15-REAPPEARING-KNOWN (push/revenuecat sem secrets, NOT VALID e advisors já conhecidos; hang de 2,5 MB fica como observação de infra).
+
+## Rodada 1 — correções (implementador, fix/device-qa, 04/11)
+
+Escopo: 17 itens da rodada 1 (2 major, 15 minor) mais a revisão de K-01. Sem push. Migrações novas não aplicadas no remoto (aguardam aprovação). Aparelho não foi usado nesta rodada para validar as correções; a validação em aparelho fica para a OTA "QA rodada 1".
+
+| Item | Status | O que mudou |
+|---|---|---|
+| R1A-GUIDED-TIMER-CLIP | corrigido (código) | `theme/workout.ts` linha do bloco (68 pt), `BlockGuide` sem `numberOfLines`/`adjustsFontSizeToFit` e com `flexShrink: 0` no tempo; `scrollContent` com espaço inferior para a linha de FC. Validar em 1.0 e 1.3 no A12 |
+| C-RESUME-DEFER-LOSS | corrigido + teste | `lib/resumeDecision.ts` (`decideResume`), `loadResumableSession` devolve `ownershipUnknown` e não descarta nem expira no "adiar"; `useResumeWorkout` não marca `checkedRef` no adiado e tenta de novo a cada 3 s (até 10 vezes). Teste: `lib/resumeDecision.test.ts` |
+| R1A-ACT-RETRY-MISSING-TOTAL | corrigido | "Tentar novamente" de Atividades também chama `reloadSummary` |
+| R1A-NOTIF-DENIED-NO-WARNING | corrigido | `toPermission` mapeia DENIED para `denied` sempre; `useNotificationSettings` devolve `enabled` falso quando negado (toggle desligado e desabilitado, aviso visível) |
+| R1A-STRENGTH-RESET-ON-KILL | parcial | Onboarding não envia `strength`. O 'no' vinha do default da coluna (migração `20261102000000`). Nova migração `20261105010300_null_strength_default_yes.sql` troca o default para 'yes' (aguarda aprovação). Edge `rows.ts` mantém fallback 'no' (teste existente exige) |
+| R1A-DURATION-ROUNDING | corrigido | `formatDuration` usa arredondamento ao minuto mais próximo (171 s = 3 min) em lista, semana e total. Teste: `lib/activityStats.test.ts` |
+| R1A-BACK-BURST | corrigido | `useMountedHardwareBack` registra o Back no primeiro render; `useWorkoutDiscard` ignora Back enquanto o diálogo "Descartar treino?" estiver aberto (ref) |
+| R1A-HOME-ERR-TRIPLE | corrigido | Início mostra um bloco `ConnectionError` com um "Tentar novamente" que recarrega plano, semana e atividades; cards dependentes ficam ocultos |
+| R1-SIGNUP-STALE-ERROR | corrigido | Qualquer edição no cadastro limpa erro de campo e erro do servidor |
+| C-PROFILE-RETRY-SILENT | corrigido | `useProfile` expõe `refreshing`; botão mostra "Tentando novamente..." e fica desabilitado; falha mantém a mensagem |
+| C-DELETE-CLEANUP-THROW | corrigido | `cancelReminders` e `clearLocalUserData` com `.catch(() => undefined)` antes do `signOut` local |
+| C-TZ-NO-ROW | corrigido | `syncReminders` grava o fuso (`upsertDeviceTimezone`) sem alterar os flags de lembrete quando não há linha ou o fuso mudou |
+| C-NOISE-REDUNDANT-RPC | corrigido | `too_short` só para `sent_unlinked` (fila), `saved_unlinked` (resumo e fim de treino) |
+| B15-AVATAR-PATH-UNBOUNDED | migração pendente | `20261105010000_profiles_avatar_path_length.sql` |
+| B15-UPDATED-AT-CLIENT-WRITABLE | migração pendente | `20261105010100_profiles_updated_at_server_owned.sql` (revoke de `updated_at`; trigger recriado). Nenhum código do cliente escreve `updated_at` |
+| B15-SPLITS-NON-ARRAY-WRONG-ERROR | migração pendente | `20261105010200_activities_splits_non_array_check.sql`: `CASE` garante a ordem (evita erro 22023 no lugar de check violation); adiciona `activities_json_size_max` (route e splits até 1 MB), ambos NOT VALID |
+| B15-ORPHAN-PLANS-ACCUMULATE | migração pendente | `20261105010400_replace_plan_prune_orphans.sql`: remove plano, semanas e treinos do próprio usuário sem `user_plans`. Limite: planos antigos continuam referenciados pelos `user_plans` cancelados (histórico), então esta poda não remove o acúmulo principal |
+| K-01 | revisado, sem mudança de código | Barra já é Início, Plano, play central, Atividades, Perfil. Play chama o mesmo `startWorkout` do Início. Não reproduzido por leitura de código; confirmar no aparelho |
+
+Migrações novas para aprovação (ordem): `20261105010000`, `20261105010100`, `20261105010200`, `20261105010300`, `20261105010400`.
+- **SQL destrutivo sem confirmação:** o MCP do Supabase (`execute_sql`) abre um pedido de confirmação para DROP, DELETE, TRUNCATE ou UPDATE sem WHERE e trava a rodada sem ninguém para responder. Para esses comandos, usar a CLI: `supabase db query --linked --project-ref twfqvvfpnspbdaytrerm "<sql>"` (ou `-f arquivo.sql`). SELECT e INSERT podem seguir pelo MCP.

@@ -37,13 +37,6 @@ function weekStartsOnView(week: number, date: string): TodayView {
   };
 }
 
-export const failedView: TodayView = {
-  title: 'Plano indisponível',
-  detail: 'Verifique sua conexão e toque para tentar de novo.',
-  route: '/plan',
-  icon: 'cloudOff',
-};
-
 const lockedView: TodayView = {
   title: 'Continue no Premium',
   detail: 'Assine para liberar as próximas semanas do plano.',
@@ -74,7 +67,7 @@ const advanceView: TodayView = {
   icon: 'calendar',
 };
 
-export type TodayIcon = 'calendar' | 'moon' | 'cloudOff' | 'footprints' | 'dumbbell';
+export type TodayIcon = 'calendar' | 'moon' | 'footprints' | 'dumbbell';
 
 export interface TodayView {
   title: string;

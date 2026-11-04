@@ -97,7 +97,7 @@ export function BlockGuide({ blocks, activeSeconds, paused }: BlockGuideProps): 
           <Text variant="captionStrong" color={colors.textSecondary}>Pausado</Text>
         ) : null}
       </View>
-      <Text variant="metric" color={colors.ink} style={styles.remaining} numberOfLines={1} adjustsFontSizeToFit>
+      <Text variant="metric" color={colors.ink} style={styles.remaining}>
         {formatBlockTime(remainingSec)}
       </Text>
       <Text variant="caption" color={colors.textSecondary}>Restante do bloco</Text>
@@ -141,6 +141,7 @@ const makeStyles = createStyles((colors) =>
       flexShrink: 1,
     },
     remaining: {
+      flexShrink: 0,
       fontSize: workout.blockTimeSize,
       lineHeight: workout.blockTimeLineHeight,
     },

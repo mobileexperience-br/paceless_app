@@ -15,7 +15,7 @@ import { spacing } from '@/theme';
 export default function AppLayout(): ReactElement | null {
   const { colors } = useTheme();
   const { session, loading, recovering, signOut } = useSession();
-  const { profile, loading: profileLoading, failed: profileFailed, refresh: refreshProfile } = useProfile();
+  const { profile, loading: profileLoading, failed: profileFailed, refreshing: profileRefreshing, refresh: refreshProfile } = useProfile();
   const segments = useSegments();
   const [signOutError, setSignOutError] = useState<string | null>(null);
   useReminderSync();
@@ -53,8 +53,9 @@ export default function AppLayout(): ReactElement | null {
           action={
             <View style={styles.actions}>
               <Button
-                label="Tentar novamente"
+                label={profileRefreshing ? 'Tentando novamente...' : 'Tentar novamente'}
                 variant="secondary"
+                disabled={profileRefreshing}
                 onPress={() => {
                   void refreshProfile();
                 }}

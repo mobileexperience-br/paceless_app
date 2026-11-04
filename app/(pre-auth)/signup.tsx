@@ -9,7 +9,7 @@ import { LegalNotice } from '@/components/LegalNotice';
 import { useSession } from '@/hooks/useSession';
 import { appVersion, track } from '@/lib/analytics';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
-import { validateSignUp, type SignUpField, type SignUpFieldError } from '@/hooks/validateAuth';
+import { validateSignUp, type SignUpFieldError } from '@/hooks/validateAuth';
 import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 export default function SignUpScreen(): ReactElement {
@@ -29,8 +29,8 @@ export default function SignUpScreen(): ReactElement {
   const submittingRef = useRef(false);
   const social = useSocialSignIn();
 
-  const clearFieldError = (field: SignUpField): void => {
-    setFieldError((current) => (current?.field === field ? null : current));
+  const clearFieldError = (): void => {
+    setFieldError(null);
     setServerError(null);
   };
 
@@ -87,7 +87,7 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="next"
             submitBehavior="submit"
             value={name}
-            onChangeText={(value: string) => { setName(value); clearFieldError('name'); }}
+            onChangeText={(value: string) => { setName(value); clearFieldError(); }}
             onSubmitEditing={() => { emailRef.current?.focus(); }}
           />
           <Input
@@ -101,7 +101,7 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="next"
             submitBehavior="submit"
             value={email}
-            onChangeText={(value: string) => { setEmail(value); clearFieldError('email'); }}
+            onChangeText={(value: string) => { setEmail(value); clearFieldError(); }}
             onSubmitEditing={() => { passwordRef.current?.focus(); }}
           />
           <Input
@@ -115,7 +115,7 @@ export default function SignUpScreen(): ReactElement {
             returnKeyType="go"
             secure
             value={password}
-            onChangeText={(value: string) => { setPassword(value); clearFieldError('password'); }}
+            onChangeText={(value: string) => { setPassword(value); clearFieldError(); }}
             onSubmitEditing={() => { void submit(); }}
           />
         </View>

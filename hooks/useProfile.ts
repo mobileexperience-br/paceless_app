@@ -14,6 +14,7 @@ interface Profile {
   profile: ProfileRow | null;
   loading: boolean;
   failed: boolean;
+  refreshing: boolean;
   refresh: () => Promise<void>;
   applyLocal: (changes: Partial<ProfileRow>) => void;
 }
@@ -72,6 +73,7 @@ export function useProfile(): Profile {
   const userId = user?.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const currentUserId = useRef<string | null>(userId);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
   useEffect(() => {
     currentUserId.current = userId;
   }, [userId]);
@@ -96,13 +98,18 @@ export function useProfile(): Profile {
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!userId) return;
-    const loadedRow = await fetchProfile(userId);
-    if (loadedRow.failed || loadedRow.fromCache) return;
-    const next: Loaded = { userId, ...loadedRow };
-    if (currentUserId.current !== userId) return;
-    listeners.forEach((listener) => {
-      listener(next);
-    });
+    setRefreshing(true);
+    try {
+      const loadedRow = await fetchProfile(userId);
+      if (loadedRow.failed || loadedRow.fromCache) return;
+      const next: Loaded = { userId, ...loadedRow };
+      if (currentUserId.current !== userId) return;
+      listeners.forEach((listener) => {
+        listener(next);
+      });
+    } finally {
+      setRefreshing(false);
+    }
   }, [userId]);
 
   const current = loaded?.userId === userId ? loaded : null;
@@ -127,6 +134,7 @@ export function useProfile(): Profile {
     profile,
     loading: userId !== null && current === null,
     failed: current?.failed ?? false,
+    refreshing,
     refresh,
   };
 }

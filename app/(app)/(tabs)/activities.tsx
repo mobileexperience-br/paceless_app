@@ -30,7 +30,7 @@ export default function ActivitiesScreen(): ReactElement {
   const { distanceUnit } = usePreferences();
   const [filter, setFilter] = useState<string>(activityFilters[0]);
   const { activities, loading, refreshing, error, quotaBlocked, load, refresh } = useActivities();
-  const { summary } = useProgressSummary();
+  const { summary, reload: reloadSummary } = useProgressSummary();
   const { status: weekStatus } = usePlanWeekStatus();
 
   useFocusEffect(
@@ -60,7 +60,13 @@ export default function ActivitiesScreen(): ReactElement {
     <>
       {error !== null ? (
         <View style={styles.errorSlot}>
-          <ConnectionError title="Suas atividades" onRetry={() => { void load(); }} />
+          <ConnectionError
+            title="Suas atividades"
+            onRetry={() => {
+              void load();
+              void reloadSummary();
+            }}
+          />
         </View>
       ) : (
         <HistoryHeader

@@ -62,7 +62,7 @@ function WorkoutSummaryContent(): ReactElement {
     const result = await save(summary.draft, summary.heartRate?.samples ?? []);
     if (result === 'failed') return;
     trackWorkoutCompleted(summary.draft);
-    await settlePlanSession(summary.draft.user_plan_workout_id, result === 'saved' || result === 'saved_unlinked');
+    await settlePlanSession(summary.draft.user_plan_workout_id, result === 'saved_unlinked');
     await summary.discardSession();
     setWorkoutSummary({ ...summary, status: result }); setStatus(result);
   };

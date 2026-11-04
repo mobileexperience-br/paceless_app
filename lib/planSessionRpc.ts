@@ -14,7 +14,7 @@ export async function reportPlanSession(
   if (sent && to === 'interrupted') notifyActivitiesChanged();
 }
 
-export async function settlePlanSession(sessionId: string | null, saved: boolean): Promise<void> {
-  if (sessionId === null || !saved) return;
+export async function settlePlanSession(sessionId: string | null, unlinked: boolean): Promise<void> {
+  if (sessionId === null || !unlinked) return;
   await reportPlanSession(sessionId, 'interrupted', SHORT_SESSION_REASON);
 }

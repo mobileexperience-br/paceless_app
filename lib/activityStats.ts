@@ -64,8 +64,8 @@ export function summarizeWeek(activities: readonly Activity[], now: Date, window
 }
 
 export function formatDuration(totalSeconds: number): string {
-  if (totalSeconds > 0 && totalSeconds < SECONDS_PER_MINUTE) return '<1 min';
-  const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  if (totalSeconds > 0 && totalSeconds < SECONDS_PER_MINUTE / 2) return '<1 min';
+  const totalMinutes = Math.round(totalSeconds / SECONDS_PER_MINUTE);
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
   const minutes = totalMinutes % MINUTES_PER_HOUR;
   return hours > 0 ? `${String(hours)}h ${String(minutes)}m` : `${String(minutes)} min`;

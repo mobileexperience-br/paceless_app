@@ -82,6 +82,17 @@ export async function upsertNotificationSettings(
   }
 }
 
+export async function upsertDeviceTimezone(userId: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    await supabase
+      .from('notification_settings')
+      .upsert({ user_id: userId, timezone: deviceTimezone() }, { onConflict: 'user_id' });
+  } catch {
+    return;
+  }
+}
+
 export async function offerReminderPermission(
   userId: string,
   profileDays: readonly number[],
@@ -117,13 +128,7 @@ export async function syncReminders(userId: string, profileDays: readonly number
   const row = lookup.row;
   if (!row?.training_reminders) {
     await cancelReminders();
-    if (row !== null && timezoneIsStale(row)) {
-      await upsertNotificationSettings(userId, {
-        training_reminders: false,
-        reminder_time: row.reminder_time,
-        training_days: row.training_days,
-      });
-    }
+    if (row === null || timezoneIsStale(row)) await upsertDeviceTimezone(userId);
     return;
   }
   const time = parseReminderTime(row.reminder_time);

@@ -14,6 +14,10 @@ export const workoutScreenStyles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
   },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xl,
+  },
   controls: {
     flexShrink: 0,
     marginBottom: spacing.huge,
