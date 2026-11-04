@@ -1868,3 +1868,42 @@ K-01 (play central) já estava implementado e verificado no código e no aparelh
 Verificações: `npx tsc --noEmit` sem erros; `npx eslint . --max-warnings 0` sem avisos; `npm test` com 101 testes passando.
 
 Pendências: a migration `20261104100000` e as demais listadas na rodada 7 continuam não aplicadas no remoto (fora desta rodada). Sem mudança nativa: OTA `preview` publicada a partir deste commit.
+
+## Rodada 13 — Frente B (backend, remoto, 04/11)
+
+Tudo em transação com rollback (DO block com exceção final), exceto chamadas HTTP à Edge Function. Contas: qa1, qa4, qa5.
+
+Confirmados ok: RLS de `activities` (insert com `user_plan_workout_id` de outro usuário ou de plano inativo: 42501); `transition_plan_session` (futuro `session_not_current`, `interrupted` só com `discarded`/`too_short`, repetição idempotente); trigger de link não conclui sessão com atividade de 0 s; cota 200/dia por statement e por linha (`activity_quota_exceeded`); RPCs com `infinity`/`-infinity`/0001 recusam `invalid_today`; `register_push_token` (vazio, nulo, plataforma inválida); `generate-plan` (401 sem token e com anon key, 400 body/data/force inválidos, 200 `unchanged` 2x, OPTIONS 204). Logs api/postgres/edge desde 09:00Z sem 5xx nem ERROR. Advisors: sem novidade (leaked password off, 6 RPCs definer intencionais, `device_credentials` sem política, 5 índices sem uso).
+
+Reconfirmados abertos: NB2-MIGRATION-20261104100000-NOT-APPLIED, NB4-LINK-TRIGGER-TZ-HARDCODED (`link_activity_user_timezone` ausente no remoto), NB5-REPEAT-PLAN-WEEK-NULL-GUARD-DEAD (`repeat_plan_week(null)` devolve `cannot_repeat:not_closed`; migração `20261104120000` não aplicada), NB2-GENERATE-PLAN-LARGE-BODY-HANG (corpo de 2 MB: sem resposta em 30 s), NB1-UNBOUNDED-ROUTE-SPLITS (90 MB de `splits` aceitos: o check limita só a contagem de itens e é NOT VALID).
+
+### Novos
+
+| id | severidade | descrição | reprodução |
+|---|---|---|---|
+| B14-ACTIVITY-INSERT-RLS-TZ-HARDCODED | major | A policy `activities_insert_own` compara `w.scheduled_date <= (now() at time zone 'America/Sao_Paulo')::date`, mas `transition_plan_session` usa o fuso do usuário. Com fuso à frente de Brasília, o RPC deixa iniciar a sessão do dia local e o insert da atividade vinculada falha com 42501, perdendo a atividade | qa5: `notification_settings.timezone='Pacific/Auckland'`; `transition_plan_session(<sessão de 05/11>,'in_progress')` retorna ok; insert de atividade com `user_plan_workout_id` dessa sessão: `42501 new row violates row-level security policy for table "activities"` |
+| B14-ZERO-DURATION-BYPASSES-SPEED-LIMIT | minor | `activities_speed_limit` tem `duration_seconds = 0 OR ...`: atividade com 0 s e 900 km é aceita (infla totais de distância) | insert run, `started_at=ended_at`, `duration_seconds=0`, `distance_meters=900000` aceito |
+| B14-EXTERNAL-ID-UNBOUNDED | minor | `external_id` sem limite de tamanho (100 mil caracteres aceitos) e `source_name` aceita string vazia | insert `source='healthkit'`, `external_id=repeat('e',100000)` aceito |
+
+## Rodada 8 — consolidação (orquestrador)
+
+| id | severidade | status |
+|---|---|---|
+| B14-ACTIVITY-INSERT-RLS-TZ-HARDCODED | major | novo, confirmado (SQL com rollback) |
+| R8D-DISCARD-AFTER-SAVED-ATTEMPT-INTERRUPTS-SESSION | minor | novo, confirmado (SQL) |
+| C-SUMMARY-DISCARD-LEAVES-PLAN-PAUSED | minor | novo, confirmado (código) |
+| R8D-OFFLINE-SUMMARY-PROMISES-PLAN-MARK | minor | novo, confirmado (screenshots 42/19) |
+| R8D-SIGNUP-ERROR-STALE | minor | novo, confirmado (screenshots 109/110/113) |
+| R8D-PROFILE-TAB-KEEPS-SUBSCREEN | minor | novo, confirmado (screenshot 134) |
+| B14-ZERO-DURATION-BYPASSES-SPEED-LIMIT | minor | novo, confirmado |
+| B14-EXTERNAL-ID-UNBOUNDED | minor | novo, confirmado |
+| C-AUTH-CALLBACK-NO-TIMEOUT-NO-CATCH | minor | novo, confirmado (código) |
+| C-PAYWALL-CLOSE-DURING-UPGRADE | minor | novo, confirmado (código) |
+| C-PAYWALL-NUTRITION-BENEFIT | minor | novo, confirmado (código) |
+| R8D-OTA-NOT-DELIVERED | major | infraestrutura: publicar OTA no canal preview (fora do código) |
+| R8D-HOME-WEEK1-BEFORE-START | minor | duplicado de R7A-HOME-WEEK-PROGRESS-BEFORE-PLAN-START + DP-93 (Pedro) |
+| R8D-SETTINGS-NOPLAN-STRENGTH-UNCONFIRMED | minor | descartado (não reproduzido) |
+| R8D-REVENUECAT-ERROR-LOG | minor | limitação conhecida (produtos não cadastrados) |
+| C-ACTIVITIES-LIMIT-200-SILENT | minor | fora de escopo do MVP |
+| C-TRACKBUFFER-DROPS-OLDEST | minor | descartado (cenário extremo, >80 min sem consumo) |
+| REOPEN-NB-MIGRATIONS-NOT-APPLIED / NB2 large body / NB1 splits | — | reabertos, já registrados |
