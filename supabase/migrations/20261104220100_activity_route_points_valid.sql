@@ -1,4 +1,4 @@
-create function public.route_points_valid(p_route jsonb)
+create or replace function public.route_points_valid(p_route jsonb)
 returns boolean
 language plpgsql
 immutable
@@ -30,6 +30,14 @@ begin
   end loop;
   return true;
 end;
+$$;
+
+do $$
+begin
+  if exists (select 1 from public.activities where not public.route_points_valid(route)) then
+    raise exception 'existing activities have invalid route points';
+  end if;
+end
 $$;
 
 alter table public.activities drop constraint if exists activities_route_max_length;
