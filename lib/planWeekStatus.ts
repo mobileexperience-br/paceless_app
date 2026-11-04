@@ -1,10 +1,11 @@
 import { supabase } from '@/lib/supabase';
 import { parsePlanWeekStatus } from '@/lib/planWeekStatusParser';
+import { withTimeout } from '@/lib/timeout';
 import type { PlanWeekStatus } from '@/types/planWeek';
 
 async function callWeekRpc(name: string, today: string): Promise<PlanWeekStatus | null> {
   if (!supabase) throw new Error('Supabase não configurado.');
-  const response = await supabase.rpc(name, { p_today: today });
+  const response = await withTimeout(supabase.rpc(name, { p_today: today }));
   if (response.error) throw new Error(response.error.message);
   const payload: unknown = response.data;
   return parsePlanWeekStatus(payload);

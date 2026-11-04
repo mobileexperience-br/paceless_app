@@ -78,15 +78,25 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       if (event === 'SIGNED_OUT') setRecovering(false);
     };
+    let authQueue: Promise<void> = Promise.resolve();
+    const enqueueAuthEvent = (job: () => void | Promise<void>): void => {
+      authQueue = authQueue.then(job).catch((): void => undefined);
+    };
     const { data } = supabase.auth.onAuthStateChange((event, next): void => {
       if (event !== 'SIGNED_OUT') {
-        applyAuthState(event, next);
+        enqueueAuthEvent((): void => {
+          applyAuthState(event, next);
+        });
         return;
       }
       const explicit = explicitSignOutRef.current;
       explicitSignOutRef.current = false;
-      void clearSignedOutData(explicit).finally(() => {
-        applyAuthState(event, next);
+      enqueueAuthEvent(async (): Promise<void> => {
+        try {
+          await clearSignedOutData(explicit);
+        } finally {
+          applyAuthState(event, next);
+        }
       });
     });
     return (): void => {

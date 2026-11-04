@@ -6,6 +6,17 @@ const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+const USER_NOT_FOUND = 'user_not_found';
+
+interface AuthFailure {
+  status?: number;
+  code?: string;
+}
+
+function isMissingUser(failure: AuthFailure): boolean {
+  return failure.code === USER_NOT_FOUND || failure.status === 404;
+}
+
 interface ResponseBody {
   error?: string;
   success?: boolean;
@@ -60,6 +71,9 @@ async function handle(request: Request): Promise<Response> {
     auth: { persistSession: false },
   });
   const { data, error: userError } = await userClient.auth.getUser();
+  if (userError && isMissingUser(userError)) {
+    return respond(410, { error: USER_NOT_FOUND });
+  }
   if (userError || !data.user) {
     return respond(401, { error: 'Unauthorized' });
   }
@@ -98,6 +112,7 @@ async function handle(request: Request): Promise<Response> {
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(data.user.id);
   if (deleteError) {
+    if (isMissingUser(deleteError)) return respond(410, { error: USER_NOT_FOUND });
     return respond(500, { error: 'Could not delete account' });
   }
 

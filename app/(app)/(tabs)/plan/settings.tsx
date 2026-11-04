@@ -91,7 +91,7 @@ export default function PlanSettingsScreen(): ReactElement {
 
   return (
     <Screen scroll flush edges={['top', 'left', 'right']} style={{ paddingBottom: tabBarHeight }}>
-      <ScreenHeader showBack title="Configurações do plano" />
+      <ScreenHeader showBack fallbackHref="/plan" title="Configurações do plano" />
       <View style={styles.body}>
         {loading ? (
           <ActivityIndicator

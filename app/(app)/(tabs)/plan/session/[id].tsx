@@ -51,7 +51,7 @@ export default function PlanSessionScreen(): ReactElement {
 function Centered({ children }: { children: ReactElement }): ReactElement {
   return (
     <Screen flush>
-      <ScreenHeader showBack title="Treino" />
+      <ScreenHeader showBack fallbackHref="/plan" title="Treino" />
       {children}
     </Screen>
   );
@@ -108,7 +108,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
 
   return (
     <Screen flush edges={['top', 'left', 'right']}>
-      <ScreenHeader showBack title={workout.title} />
+      <ScreenHeader showBack fallbackHref="/plan" title={workout.title} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Text variant="caption" color={colors.textSecondary}>
           {meta.join(' • ')}

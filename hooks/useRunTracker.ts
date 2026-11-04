@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import type { RoutePoint } from '@/lib/geo';
 import type { Split } from '@/lib/splits';
 import { drainFixes, subscribeFixes } from '@/lib/trackBuffer';
@@ -15,6 +15,8 @@ import {
   type LocationState,
   type TrackingMode,
 } from '@/lib/trackingSession';
+
+const PERMISSION_POLL_MS = 3000;
 
 export type { LocationState, TrackingMode } from '@/lib/trackingSession';
 export type { GpsSignal } from '@/lib/trackProcessor';
@@ -74,12 +76,7 @@ export function useRunTracker({
   const mountedRef = useRef<boolean>(true);
   const sessionRef = useRef<number>(0);
   const resumeRef = useRef<boolean>(restored !== null);
-  const permissionRef = useRef<LocationState>(permission);
   const retryRef = useRef<() => void>(() => undefined);
-
-  useEffect(() => {
-    permissionRef.current = permission;
-  }, [permission]);
 
   useEffect(() => {
     if (permission !== 'granted') return undefined;
@@ -149,19 +146,24 @@ export function useRunTracker({
       void begin();
     };
     void begin();
-    const appStateSubscription = AppState.addEventListener('change', (next): void => {
-      if (next !== 'active' || permissionRef.current !== 'denied') return;
-      void isForegroundPermissionGranted().then((granted) => {
-        if (granted && mountedRef.current) void begin();
-      });
-    });
     return (): void => {
       mountedRef.current = false;
       unsubscribe();
-      appStateSubscription.remove();
       void stopTracking(session);
     };
   }, [consume]);
+
+  useEffect(() => {
+    if (permission !== 'denied' || Platform.OS === 'web') return undefined;
+    const timer = setInterval(() => {
+      void isForegroundPermissionGranted().then((granted) => {
+        if (granted && mountedRef.current) retryRef.current();
+      });
+    }, PERMISSION_POLL_MS);
+    return (): void => {
+      clearInterval(timer);
+    };
+  }, [permission]);
 
   const stop = useCallback(async (): Promise<TrackSnapshot> => {
     await stopTracking(sessionRef.current);

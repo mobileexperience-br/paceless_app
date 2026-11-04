@@ -5,20 +5,21 @@ import { PlayTabBar } from '@/components/navigation/PlayTabBar';
 import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSession } from '@/hooks/useSession';
-
-const POP_TO_TOP_ACTION = { type: 'POP_TO_TOP' } as const;
+import { takePlanRootReset } from '@/lib/planTabReset';
 
 interface TabNavigation {
   isFocused: () => boolean;
-  dispatch: (action: typeof POP_TO_TOP_ACTION) => void;
+  dispatch: (action: { type: 'POP_TO_TOP'; target: string | undefined }) => void;
 }
 
-function popToRootOnTabPress({ navigation }: { navigation: TabNavigation }): { tabPress: () => void } {
-  return {
-    tabPress: (): void => {
-      if (navigation.isFocused()) navigation.dispatch(POP_TO_TOP_ACTION);
-    },
-  };
+function stackKeyOf(route: object): string | undefined {
+  const state: unknown = Reflect.get(route, 'state');
+  if (typeof state !== 'object' || state === null || !('key' in state)) return undefined;
+  return typeof state.key === 'string' ? state.key : undefined;
+}
+
+function popStackToRoot(navigation: TabNavigation, stackKey: string | undefined): void {
+  navigation.dispatch({ type: 'POP_TO_TOP', target: stackKey });
 }
 
 export default function TabsLayout(): ReactElement {
@@ -29,7 +30,14 @@ export default function TabsLayout(): ReactElement {
     <Tabs
       key={user?.id ?? 'signed-out'}
       tabBar={(props) => <PlayTabBar {...props} />}
-      screenListeners={popToRootOnTabPress}
+      screenListeners={({ navigation, route }: { navigation: TabNavigation; route: { name: string } & object }) => ({
+        tabPress: (): void => {
+          if (navigation.isFocused()) popStackToRoot(navigation, stackKeyOf(route));
+        },
+        focus: (): void => {
+          if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, stackKeyOf(route));
+        },
+      })}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },

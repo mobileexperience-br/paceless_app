@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { clearLocalUserData } from '@/lib/pendingActivityData';
 import { cancelReminders } from '@/lib/platform/reminders';
+import { classifyDeleteError, type DeleteResponseOutcome } from '@/lib/deleteAccountOutcome';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { useSession } from '@/hooks/useSession';
 import { supabase } from '@/lib/supabase';
@@ -16,37 +17,31 @@ interface UseDeleteAccount {
 }
 
 const deleteError = 'Não foi possível excluir a conta. Tente novamente.';
-const FETCH_ERROR_NAME = 'FunctionsFetchError';
-const HTTP_ERROR_NAME = 'FunctionsHttpError';
+const serviceError = 'Serviço de conta indisponível. Tente novamente em instantes.';
 const DELETE_TIMEOUT_MS = 30000;
-const GONE_STATUSES: readonly number[] = [401, 404];
-
-function isFetchError(error: unknown): boolean {
-  return error instanceof Error && error.name === FETCH_ERROR_NAME;
-}
-
-function isGoneUser(error: unknown): boolean {
-  if (!(error instanceof Error) || error.name !== HTTP_ERROR_NAME) return false;
-  const context: unknown = Reflect.get(error, 'context');
-  return context instanceof Response && GONE_STATUSES.includes(context.status);
-}
-
-type DeletionOutcome = 'deleted' | 'network' | 'failed';
 
 export function useDeleteAccount(): UseDeleteAccount {
   const [deleting, setDeleting] = useState(false);
   const { user } = useSession();
   const userId = user?.id ?? null;
 
-  const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<DeletionOutcome> => {
+  const requestDeletion = useCallback(async (client: NonNullable<typeof supabase>): Promise<DeleteResponseOutcome> => {
     try {
       const response = await withTimeout(client.functions.invoke('delete-account'), DELETE_TIMEOUT_MS);
-      if (response.error === null || isGoneUser(response.error)) return 'deleted';
-      return isFetchError(response.error) ? 'network' : 'failed';
+      return response.error === null ? 'deleted' : classifyDeleteError(response.error);
     } catch {
       return 'network';
     }
   }, []);
+
+  const deletionWithSession = useCallback(async (client: NonNullable<typeof supabase>): Promise<DeleteResponseOutcome> => {
+    const first = await requestDeletion(client);
+    if (first !== 'unauthorized') return first;
+    const { error } = await client.auth.refreshSession();
+    if (error) return 'failed';
+    const retry = await requestDeletion(client);
+    return retry === 'unauthorized' ? 'failed' : retry;
+  }, [requestDeletion]);
 
   const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
     if (!supabase) {
@@ -57,9 +52,10 @@ export function useDeleteAccount(): UseDeleteAccount {
     }
     setDeleting(true);
     try {
-      const outcome = await requestDeletion(supabase);
+      const outcome = await deletionWithSession(supabase);
       if (outcome === 'network') return { error: OFFLINE_MESSAGE };
-      if (outcome === 'failed') return { error: deleteError };
+      if (outcome === 'service') return { error: serviceError };
+      if (outcome !== 'deleted') return { error: deleteError };
       await cancelReminders();
       await clearLocalUserData(userId);
       await supabase.auth.signOut({ scope: 'local' });
@@ -67,7 +63,7 @@ export function useDeleteAccount(): UseDeleteAccount {
     } finally {
       setDeleting(false);
     }
-  }, [requestDeletion, userId]);
+  }, [deletionWithSession, userId]);
 
   return { deleting, deleteAccount };
 }

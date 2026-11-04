@@ -38,7 +38,7 @@ async function readFreshProfile(userId: string): Promise<ProfileRow | null> {
 export function useCompleteOnboarding(): UseCompleteOnboarding {
   const { user } = useSession();
   const userId = user?.id ?? null;
-  const { profile, refresh } = useProfile();
+  const { profile, refresh, applyLocal } = useProfile();
   const { reload } = useActivePlan();
   const { generate } = useGeneratePlan();
   const [status, setStatus] = useState<CompletionStatus>('idle');
@@ -46,20 +46,17 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
   const [summary, setSummary] = useState<PlanSummary | null>(null);
   const missingStep = pendingStep(answersFromProfile(profile)) ?? onboardingStepKeys[0] ?? 'goal';
 
-  const markCompleted = useCallback(async (): Promise<boolean> => {
-    if (!supabase || userId === null) return false;
+  const markCompleted = useCallback(async (): Promise<string | null> => {
+    if (!supabase || userId === null) return null;
+    const completedAt = new Date().toISOString();
     try {
       const result = await withTimeout(
-        supabase
-          .from('profiles')
-          .update({ onboarding_completed_at: new Date().toISOString() })
-          .eq('id', userId)
-          .select('id'),
+        supabase.from('profiles').update({ onboarding_completed_at: completedAt }).eq('id', userId).select('id'),
       );
       const rows: unknown = result.data;
-      return !result.error && Array.isArray(rows) && rows.length > 0;
+      return !result.error && Array.isArray(rows) && rows.length > 0 ? completedAt : null;
     } catch {
-      return false;
+      return null;
     }
   }, [userId]);
 
@@ -89,11 +86,13 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
       setError(result.error);
       return;
     }
-    if (!(await markCompleted())) {
+    const completedAt = await markCompleted();
+    if (completedAt === null) {
       setStatus('failed');
       setError(completionError);
       return;
     }
+    applyLocal({ onboarding_completed_at: completedAt });
     await refresh();
     const current = (userId === null ? null : await readFreshProfile(userId)) ?? profile;
     if (current?.goal && current.level && current.days_per_week) {
@@ -104,7 +103,7 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
       await remindIfReady(current?.training_days ?? []);
     }
     setStatus(target);
-  }, [generate, markCompleted, profile, refresh, reload, remindIfReady, userId]);
+  }, [applyLocal, generate, markCompleted, profile, refresh, reload, remindIfReady, userId]);
 
   return { status, error, summary, missingStep, run };
 }

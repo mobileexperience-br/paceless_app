@@ -16,6 +16,7 @@ import { NoPlanState, PlanError, PlanLoading } from '@/components/plan/PlanState
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { localToday } from '@/lib/planDates';
 import { findWeek, weekDays, weekStartDate } from '@/lib/planProgress';
+import { paywallEnabled } from '@/lib/featureFlags';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import type { ActivePlan, PlanWeek } from '@/types/training';
@@ -34,7 +35,7 @@ export default function WeekScreen(): ReactElement {
   if (plan === null) {
     return (
       <Screen flush>
-        <ScreenHeader showBack title="Semana" />
+        <ScreenHeader showBack fallbackHref="/plan" title="Semana" />
         {loading ? <PlanLoading /> : null}
         {!loading && error ? <PlanError message={error} onRetry={() => { void reload(); }} /> : null}
         {!loading && !error ? <NoPlanState /> : null}
@@ -66,7 +67,7 @@ function WeekContent({ plan, week }: WeekContentProps): ReactElement {
 
   return (
     <Screen flush>
-      <ScreenHeader showBack title={`Semana ${String(week.weekNumber)}`} />
+      <ScreenHeader showBack fallbackHref="/plan" title={`Semana ${String(week.weekNumber)}`} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Text variant="caption" color={colors.textSecondary}>
           {`${String(week.done)} de ${String(week.total)} treinos`}
@@ -116,12 +117,12 @@ function LockedOrMissing({ plan, weekNumber }: LockedOrMissingProps): ReactEleme
 
   return (
     <Screen flush>
-      <ScreenHeader showBack title={weekNumber === null ? 'Semana' : `Semana ${String(weekNumber)}`} />
+      <ScreenHeader showBack fallbackHref="/plan" title={weekNumber === null ? 'Semana' : `Semana ${String(weekNumber)}`} />
       {isLocked ? (
         <EmptyState
           icon={<Lock size={sizes.iconHero} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
           title="Semana bloqueada"
-          description="Disponível no Premium."
+          {...(paywallEnabled ? { description: 'Disponível no Premium.' } : {})}
           action={
             <Button
               label="Ver planos"

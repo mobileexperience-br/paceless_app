@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { CalendarDays, CircleCheck, Lock } from 'lucide-react-native';
 import { Card, ListRow } from '@/components';
 import { PremiumLockCard } from '@/components/plan/PremiumLockCard';
+import { paywallEnabled } from '@/lib/featureFlags';
 import { addDays, formatDayCaption } from '@/lib/planCalendar';
 import { weekStartDate } from '@/lib/planProgress';
 import { createStyles, sizes, spacing } from '@/theme';
@@ -33,7 +34,7 @@ export function WeekList({ plan }: WeekListProps): ReactElement {
 
   return (
     <View style={styles.wrapper}>
-      {isFree ? (
+      {isFree && paywallEnabled ? (
         <PremiumLockCard
           freeWeeks={plan.weeks.length}
           fullWeeks={plan.fullWeeks}
@@ -69,8 +70,8 @@ export function WeekList({ plan }: WeekListProps): ReactElement {
           <ListRow
             key={weekNumber}
             title={`Semana ${String(weekNumber)}`}
-            subtitle={lockedSubtitle}
-            accessibilityLabel={`Semana ${String(weekNumber)}, bloqueada. ${lockedSubtitle}`}
+            {...(paywallEnabled ? { subtitle: lockedSubtitle } : {})}
+            accessibilityLabel={`Semana ${String(weekNumber)}, bloqueada.${paywallEnabled ? ` ${lockedSubtitle}` : ''}`}
             accessibilityHint="Abre a assinatura"
             accessibilityState={{ disabled: true }}
             leading={<Lock size={sizes.iconTab} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}

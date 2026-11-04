@@ -15,6 +15,7 @@ interface TodayCardProps {
   startsOn: string | null;
   failed: boolean;
   levelUnavailable: boolean;
+  canAdvance: boolean;
   onRetry: () => void;
 }
 
@@ -26,13 +27,13 @@ const iconByKey: Record<TodayIcon, LucideIcon> = {
   dumbbell: Dumbbell,
 };
 
-export function TodayCard({ plan, loading, today, startsOn, failed, levelUnavailable, onRetry }: TodayCardProps): ReactElement {
+export function TodayCard({ plan, loading, today, startsOn, failed, levelUnavailable, canAdvance, onRetry }: TodayCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const showFailed = failed && plan === null;
   const showLoading = loading && plan === null && !showFailed;
-  const view = showFailed ? failedView : showLoading ? loadingView : todayViewOf(plan, today, startsOn, levelUnavailable);
+  const view = showFailed ? failedView : showLoading ? loadingView : todayViewOf(plan, today, startsOn, levelUnavailable, canAdvance);
   const Icon = iconByKey[view.icon];
 
   return (

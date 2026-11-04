@@ -1,5 +1,6 @@
 import { createKeyedQueue } from '@/lib/keyedQueue';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
 
 export type SessionTransition = 'in_progress' | 'paused' | 'interrupted';
 export type InterruptReason = 'discarded' | 'too_short';
@@ -23,11 +24,13 @@ async function sendTransition(
 ): Promise<TransitionOutcome> {
   if (!supabase) return 'permanent';
   try {
-    const { error } = await supabase.rpc('transition_plan_session', {
-      p_session: sessionId,
-      p_to: to,
-      p_reason: reason ?? null,
-    });
+    const { error } = await withTimeout(
+      supabase.rpc('transition_plan_session', {
+        p_session: sessionId,
+        p_to: to,
+        p_reason: reason ?? null,
+      }),
+    );
     if (!error) return 'sent';
     return PERMANENT_ERROR_CODES.has(error.code) ? 'permanent' : 'transient';
   } catch {

@@ -1,7 +1,7 @@
 import { type ReactNode, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Text } from './Text';
 import { layout, palettes, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -12,6 +12,7 @@ interface ScreenHeaderProps {
   centerLabel?: string;
   showBack?: boolean;
   onBack?: () => void;
+  fallbackHref?: Href;
   trailing?: ReactNode;
   dark?: boolean;
   style?: ViewStyle;
@@ -22,6 +23,7 @@ export function ScreenHeader({
   centerLabel,
   showBack,
   onBack,
+  fallbackHref = '/',
   trailing,
   dark,
   style,
@@ -49,7 +51,7 @@ export function ScreenHeader({
             style={styles.backButton}
             onPress={onBack ?? ((): void => {
               if (router.canGoBack()) router.back();
-              else router.replace('/');
+              else router.replace(fallbackHref);
             })}
           >
             <ArrowLeft size={sizes.iconLg} color={tint} strokeWidth={sizes.iconStroke} />

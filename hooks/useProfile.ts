@@ -15,6 +15,7 @@ interface Profile {
   loading: boolean;
   failed: boolean;
   refresh: () => Promise<void>;
+  applyLocal: (changes: Partial<ProfileRow>) => void;
 }
 
 interface LoadedRow {
@@ -107,7 +108,16 @@ export function useProfile(): Profile {
   const current = loaded?.userId === userId ? loaded : null;
   const profile = current?.row ?? null;
 
+  const applyLocal = useCallback((changes: Partial<ProfileRow>): void => {
+    if (!userId || profile === null) return;
+    const next: Loaded = { userId, row: { ...profile, ...changes }, failed: false, fromCache: false };
+    listeners.forEach((listener) => {
+      listener(next);
+    });
+  }, [profile, userId]);
+
   return {
+    applyLocal,
     name: nonEmpty(profile?.name) ?? nonEmpty(user?.user_metadata['name']),
     email: nonEmpty(user?.email),
     avatarUrl: avatarPublicUrl(profile?.avatar_path ?? null),

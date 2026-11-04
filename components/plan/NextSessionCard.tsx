@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
-import { formatLongDate } from '@/lib/planCalendar';
+import { weekdayName } from '@/lib/planCalendar';
 import { localToday } from '@/lib/planDates';
 import { sessionTargetLabel } from '@/lib/planProgress';
 import { createStyles, sizes, spacing } from '@/theme';
@@ -15,6 +15,7 @@ interface NextSessionCardProps {
   isToday: boolean;
   locked: boolean;
   advance: boolean;
+  canAdvance: boolean;
   delayed: boolean;
 }
 
@@ -24,9 +25,13 @@ interface EmptyCopy {
   paywall: boolean;
 }
 
-function emptyCopyOf(delayed: boolean, advance: boolean, locked: boolean): EmptyCopy {
+function delayedDetailOf(canAdvance: boolean): string {
+  return canAdvance ? 'Repita a semana ou avance para a próxima.' : 'Repita a semana para continuar.';
+}
+
+function emptyCopyOf(delayed: boolean, canAdvance: boolean, advance: boolean, locked: boolean): EmptyCopy {
   if (delayed) {
-    return { title: 'Semana encerrada', detail: 'Repita a semana ou avance para a próxima.', paywall: false };
+    return { title: 'Semana encerrada', detail: delayedDetailOf(canAdvance), paywall: false };
   }
   if (advance) {
     return { title: 'Semana concluída, avance', detail: 'Avance para a próxima semana do plano.', paywall: false };
@@ -37,15 +42,16 @@ function emptyCopyOf(delayed: boolean, advance: boolean, locked: boolean): Empty
   return { title: 'Plano concluído', detail: 'Gere um novo plano nas configurações.', paywall: false };
 }
 
-export function NextSessionCard({ session, isToday, locked, advance, delayed }: NextSessionCardProps): ReactElement {
+export function NextSessionCard({ session, isToday, locked, advance, canAdvance, delayed }: NextSessionCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const heading = isToday ? 'Treino de hoje' : 'Próximo treino';
-  const dateText = session !== null && session.date >= localToday() ? formatLongDate(session.date) : null;
+  const today = localToday();
+  const dateText = session === null || session.date < today ? null : session.date === today ? 'Hoje' : weekdayName(session.date);
 
   if (!session) {
-    const copy = emptyCopyOf(delayed, advance, locked);
+    const copy = emptyCopyOf(delayed, canAdvance, advance, locked);
     return (
       <Pressable
         accessibilityRole={copy.paywall ? 'button' : undefined}

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useDialog } from '@/hooks/useDialog';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import type { PerceivedEffort } from '@/lib/activities';
+import { requestPlanRootReset } from '@/lib/planTabReset';
 import { savePerceivedEffort } from '@/lib/saveEffort';
 
 interface SummaryExitOptions {
@@ -37,6 +38,7 @@ export function useSummaryExit({
     }
     const pendingEffort = unsavedEffort.current;
     if (activityId !== null && pendingEffort !== null) await savePerceivedEffort(activityId, pendingEffort);
+    requestPlanRootReset();
     router.dismissAll();
     router.replace('/');
     return true;

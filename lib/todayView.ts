@@ -41,12 +41,14 @@ const lockedView: TodayView = {
   icon: 'calendar',
 };
 
-const delayedWeekView: TodayView = {
-  title: 'Semana encerrada',
-  detail: 'Repita a semana ou avance para a próxima.',
-  route: '/plan',
-  icon: 'calendar',
-};
+function delayedWeekViewOf(canAdvance: boolean): TodayView {
+  return {
+    title: 'Semana encerrada',
+    detail: canAdvance ? 'Repita a semana ou avance para a próxima.' : 'Repita a semana para continuar.',
+    route: '/plan',
+    icon: 'calendar',
+  };
+}
 
 const unavailableView: TodayView = {
   title: 'Nenhum treino agendado',
@@ -91,6 +93,7 @@ export function todayViewOf(
   today: string,
   startsOn: string | null,
   levelUnavailable: boolean,
+  canAdvance: boolean,
 ): TodayView {
   if (plan === null) {
     if (levelUnavailable) return unavailableView;
@@ -136,7 +139,7 @@ export function todayViewOf(
       icon: 'moon',
     };
   }
-  if (hasMissedRunSessions(plan, today)) return delayedWeekView;
+  if (hasMissedRunSessions(plan, today)) return delayedWeekViewOf(canAdvance);
   if (hasNextWeek(plan)) return advanceView;
   if (isPlanLocked(plan)) return lockedView;
   return {

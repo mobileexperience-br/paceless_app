@@ -111,6 +111,7 @@ export default function PlanScreen(): ReactElement {
           isToday={isToday}
           locked={isPlanLocked(plan) && !hasNextWeek(plan)}
           advance={hasNextWeek(plan)}
+          canAdvance={week.status?.canAdvance === true}
           delayed={delayed}
         />
 

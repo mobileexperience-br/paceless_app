@@ -79,7 +79,7 @@ export function useFinishWorkout({
       const hr = heartRate.peek();
       if (seconds < MIN_SAVE_SECONDS) {
         track('workout_interrupted', { session_id: analyticsSessionId(userPlanWorkoutId, activityId), reason_optional: 'too_short' });
-        if (userPlanWorkoutId !== null) await reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
+        if (userPlanWorkoutId !== null) void reportPlanSession(userPlanWorkoutId, 'interrupted', 'too_short');
         heartRate.finish();
         await clearSession();
         return 'tooShort';
@@ -102,7 +102,7 @@ export function useFinishWorkout({
         perceived_effort: null,
       };
       const status = await save(draft, hr?.samples ?? []);
-      await settlePlanSession(userPlanWorkoutId, status === 'saved' || status === 'saved_unlinked');
+      void settlePlanSession(userPlanWorkoutId, status === 'saved' || status === 'saved_unlinked');
       if (status !== 'failed') {
         heartRate.finish();
         trackWorkoutCompleted(draft);

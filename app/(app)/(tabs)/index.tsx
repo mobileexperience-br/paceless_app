@@ -121,6 +121,7 @@ export default function HomeScreen(): ReactElement {
           startsOn={startsOn}
           failed={planError !== null}
           levelUnavailable={levelUnavailable}
+          canAdvance={status?.canAdvance === true}
           onRetry={retryHome}
         />
 
