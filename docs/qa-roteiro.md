@@ -2246,3 +2246,5 @@ Funcionalidade nova em produção (commit `feat(profile): personal data with loc
 - **E-mail:** só leitura, com cadeado.
 - **Layout:** teclado numérico não cobre o campo nem o botão de salvar; fonte grande do sistema; tema claro e escuro; textos sem corte.
 - **Não é bug:** a política de privacidade ainda tem placeholders de CPF e idade mínima (pendência jurídica).
+- **B15-CPF-CLAIMABLE-AND-ENUMERABLE (rodada 10):** agora o código de CPF está nesta branch. O erro de unicidade (23505) do CPF deve virar mensagem genérica, sem confirmar que o CPF existe em outra conta. A prova de posse segue pendente de decisão do Pedro (DP-119).
+- **Runtime nativo:** não mexer em `package.json` (scripts e dependências), em plugins do `app.json` nem em nada que mude o fingerprint do Expo. Antes de publicar OTA, conferir `npx -y @expo/fingerprint fingerprint:generate --platform android` = `c339f4994b2c7d05b771d7958aebe51ee3caaf4d` e iOS = `f15be2bbe348c47d157f80fa3d85576dd829c563`. Hash diferente: reverter a mudança nativa, não publicar.
