@@ -2173,3 +2173,28 @@ Descartados ou não novos:
 - R12A-SIGNUP-TEST-DOMAIN-REJECTED: infraestrutura/roteiro (Supabase recusa o TLD .test). Nas próximas rodadas, o teste de cadastro usa só validação local, ou fica pendente do SMTP próprio.
 - R12A-REOPEN-GUIDED-LAYOUT e R12A-REOPEN-OTHERS: IDs já registrados, sem validação por falta de OTA.
 - R12A-NOTE-PLAN-STARTS-NEXT-MONDAY: decisão de produto (DP-26/27), pendente com o Pedro.
+
+## Rodada 12 — correções (implementador, fix/device-qa)
+
+### Feito
+
+| Achado | Estado | Onde |
+|---|---|---|
+| B17-AVATAR-PATH-TRAVERSAL-ACCEPTED | corrigido no remoto | migração `20261104220000_avatar_path_owner_format.sql`. `profiles_insert_own` e `profiles_update_own` aceitam `avatar_path` nulo ou `^<auth.uid()>/[A-Za-z0-9_-][A-Za-z0-9_.-]*$`. Teste do padrão no remoto (regex): `<uid>/a.jpg` passa, `<uid>/../<outro>/x.jpg` é recusado. Nenhum avatar atual no remoto foge do padrão `<uid>/<timestamp>.jpg`. Usada `WITH CHECK` (não constraint), porque a constraint não enxerga `auth.uid()` |
+| B17-ROUTE-CONTENT-UNVALIDATED | corrigido no remoto | migração `20261104220100_activity_route_points_valid.sql`: função imutável `route_points_valid(jsonb)` usada em `activities_route_max_length`. Rejeita não-array, mais de 20000 pontos, ponto que não seja objeto, `latitude`/`longitude` ausentes ou não numéricos, lat fora de -90..90 e lng fora de -180..180. Formato do app: `RoutePoint` (`lib/geo.ts`) com `latitude`, `longitude`, `timestamp`. Testado: `{"a":1}`, lat 999, lng ausente, elemento escalar e lat string recusados; array válido e `null` aceitos |
+| B17-ACTIVITY-48H-AND-ONBOARDING-FUTURE | corrigido no remoto | migração `20261104220200_activity_duration_and_onboarding_bounds.sql`: `activities_duration_limit_check` passa a `duration_seconds <= 86400`. Trigger `profiles_onboarding_not_future` (BEFORE INSERT/UPDATE OF `onboarding_completed_at`) recusa valor acima de `now() + 5 minutos` com SQLSTATE 22023. SELECT antes de aplicar: 0 atividades com duração acima de 86400, 0 com `ended_at - started_at` acima de 86400, 0 perfis com onboarding no futuro. Não foi adicionada constraint de janela `ended_at - started_at`, porque tempo pausado pode fazê-la passar de 86400 com duração válida |
+| R12A-HOME-VS-PLAN-REPEAT-COPY | corrigido | novo helper `lib/planStartCopy.ts` (`planStartsCopy`, com teste em `lib/planStartCopy.test.ts`). Usado por `PlanHero`, `WeekProgressCard` e `todayViewOf` (`lib/todayView.ts`). Início passa `attempt` (status da semana) e `weekNumber` (`currentWeekNumber(plan)`) |
+| Cliente alinhado ao banco | corrigido | `lib/healthImport.ts`: `MAX_DURATION_SECONDS` 172800 → 86400, para o filtro local bater com o banco |
+| K-01 botão central de play | já estava implementado (DP-46, DP-73, DP-113), sem mudança | `components/navigation/PlayTabBar.tsx` chama `useStartWorkout().startWorkout()`. Barra: Início, Plano, play, Atividades (`Activity`), Perfil. Nutrição fora da barra (DP-47) |
+
+### Drift de banco (confirmado nesta rodada)
+
+- O remoto tinha `activities_route_max_length` como `CHECK ((jsonb_array_length(route) <= 20000)) NOT VALID`, sem o `jsonb_typeof`. O arquivo `20261103240100_activities_payload_limits.sql` tem o guard, mas o remoto não tem essa definição. Por isso `route='{"a":1}'` dava 22023 bruto. Corrigido pela migração nova, que faz drop e recria a constraint.
+- As migrações novas foram aplicadas com `apply_migration`, e o remoto registra a versão pelo horário da aplicação. Os nomes batem com os arquivos.
+
+### Não feito / pendências fora do código
+
+- K-02 (Apple "provider not enabled"): configuração do Supabase, fora do código. Sem tentativa nesta rodada.
+- K-03 (429 no cadastro por e-mail): infraestrutura, SMTP próprio pendente. Sem conta criada nesta rodada. As contas qa1 a qa4 não foram usadas.
+- OTA `preview` publicada no fim desta rodada com as correções acima. Sem mudança nativa (`app.json`, plugins e libs não mudaram).
+- Verificação estática: `npx tsc --noEmit` OK; `npx eslint . --max-warnings 0` OK; `npm test` OK.
