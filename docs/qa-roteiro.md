@@ -1617,3 +1617,9 @@ O código já liga o botão central da barra ao mesmo `startWorkout` do Início 
 - Aplicar `20261104100000_replace_plan_history_guards.sql` no remoto (dono do banco).
 - Deploy de `generate-plan` com a correção de 413.
 - Login Apple: configuração do Supabase, fora do código.
+
+## Visto pelo usuário em 04/11 09:21 (corrigir nesta leva)
+
+- Treino guiado pausado: "Frequência cardíaca indisponível" fica cortado pela metade atrás dos botões de controle (destravar / play / parar). Print: scratchpad/print-agora.png.
+- Mesma tela: "Tempo ativo" colado no subtítulo "Caminhada e corrida", sem espaço.
+- Resumo: "Salvar sensação" cortado no rodapé e "Concluir" fora da tela sem rolar.
