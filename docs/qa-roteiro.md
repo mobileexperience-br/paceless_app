@@ -2152,3 +2152,24 @@ Frentes A (aparelho), B (backend) e C (código). O aparelho rodou a mesma OTA da
 
 - K-02 (Apple "provider not enabled") e K-03 (429): sem tentativa de cadastro nesta rodada.
 - O POST sem `Authorization` no `revenuecat-webhook` retornou 500 na sonda. A causa não foi confirmada; pode ser secret ausente (B-02, sob responsabilidade do usuário).
+
+## Rodada 12 — Consolidação (orquestrador)
+
+Frentes: A (aparelho RX8T10EZ26E), B (backend remoto), C (código: tsc, eslint e 101/101 testes limpos, sem achado).
+O aparelho seguiu sem OTA novo ("No update available"), então as correções das rodadas 10 a 12 não foram validadas no aparelho. É o mesmo item de processo de R11A-OTA-NOT-REPUBLISHED (publicar `eas update --channel preview --environment preview`), não é bug do app.
+
+| id | severidade | status |
+|---|---|---|
+| R12A-HOME-VS-PLAN-REPEAT-COPY | minor | aberto (confirmado no código: `components/home/WeekProgressCard.tsx` e `lib/todayView.ts` ignoram a tentativa; `components/plan/PlanHero.tsx` usa "Repetição da semana N") |
+| B17-AVATAR-PATH-TRAVERSAL-ACCEPTED | minor | aberto |
+| B17-ROUTE-CONTENT-UNVALIDATED | minor | aberto |
+| B17-ACTIVITY-48H-AND-ONBOARDING-FUTURE | minor | aberto |
+
+Descartados ou não novos:
+
+- R12A-OTA-NOT-REPUBLISHED: processo, duplicado de R11A-OTA-NOT-REPUBLISHED.
+- R12A-SIGNUP-STALE-ERROR-AFTER-GOOGLE-CANCEL: duplicado de R8D-SIGNUP-ERROR-STALE (aparelho roda bundle antigo).
+- R12A-GERAR-PLANO-NO-PROGRESS: não confirmado. O código já desabilita o botão e mostra "Salvando..."/"Atualizando plano..." durante `save`/`regenerate`; o print a 1 s não prova a falta de estado. Revalidar com o OTA novo.
+- R12A-SIGNUP-TEST-DOMAIN-REJECTED: infraestrutura/roteiro (Supabase recusa o TLD .test). Nas próximas rodadas, o teste de cadastro usa só validação local, ou fica pendente do SMTP próprio.
+- R12A-REOPEN-GUIDED-LAYOUT e R12A-REOPEN-OTHERS: IDs já registrados, sem validação por falta de OTA.
+- R12A-NOTE-PLAN-STARTS-NEXT-MONDAY: decisão de produto (DP-26/27), pendente com o Pedro.
