@@ -12,7 +12,7 @@ Rode também `npx tsc --noEmit` e `npx eslint .` antes de terminar qualquer tare
 
 ## Testes SQL
 
-`npm run test:sql` roda `supabase/tests/rules.sql` com `psql` contra o banco indicado em `SUPABASE_DB_URL`. O script abre uma transação, faz as asserções e termina com `rollback`, então não deixa dado de teste. Cobre `route_points_valid` (pontos, faixas de lat/lng, limite de 20000 pontos), o limite de 24 h da duração, a fixação de `onboarding_completed_at` no horário do servidor e a regra de `avatar_path` por pasta do usuário (RLS como `authenticated`). Precisa de pelo menos um perfil no banco.
+`psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rules.sql` roda o arquivo contra o banco indicado em `SUPABASE_DB_URL`. O script abre uma transação, faz as asserções e termina com `rollback`, então não deixa dado de teste. Cobre `route_points_valid` (pontos, faixas de lat/lng, limite de 20000 pontos), o limite de 24 h da duração, a fixação de `onboarding_completed_at` no horário do servidor e a regra de `avatar_path` por pasta do usuário (RLS como `authenticated`). Precisa de pelo menos um perfil no banco. Fica fora dos scripts do `package.json` de propósito: os scripts entram no fingerprint do Expo, e mudar um deles troca o runtime e impede a OTA de chegar ao build da loja.
 
 ## O que cada arquivo cobre
 
