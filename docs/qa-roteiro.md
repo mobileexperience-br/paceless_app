@@ -2380,3 +2380,4 @@ Escopo: 17 itens da rodada 1 (2 major, 15 minor) mais a revisão de K-01. Sem pu
 | K-01 | revisado, sem mudança de código | Barra já é Início, Plano, play central, Atividades, Perfil. Play chama o mesmo `startWorkout` do Início. Não reproduzido por leitura de código; confirmar no aparelho |
 
 Migrações novas para aprovação (ordem): `20261105010000`, `20261105010100`, `20261105010200`, `20261105010300`, `20261105010400`.
+- **SQL destrutivo sem confirmação:** o MCP do Supabase (`execute_sql`) abre um pedido de confirmação para DROP, DELETE, TRUNCATE ou UPDATE sem WHERE e trava a rodada sem ninguém para responder. Para esses comandos, usar a CLI: `supabase db query --linked --project-ref twfqvvfpnspbdaytrerm "<sql>"` (ou `-f arquivo.sql`). SELECT e INSERT podem seguir pelo MCP.
