@@ -27,3 +27,9 @@ export type LabeledField = Exclude<OnboardingField, 'trainingDays'>;
 export type OnboardingLabels = {
   [K in LabeledField]: Record<OnboardingAnswers[K], string>;
 };
+
+export const personalStepKey = 'personal';
+
+export type OnboardingFlowKey = OnboardingStepKey | typeof personalStepKey;
+
+export const onboardingFlowKeys: readonly OnboardingFlowKey[] = [...onboardingStepKeys, personalStepKey];

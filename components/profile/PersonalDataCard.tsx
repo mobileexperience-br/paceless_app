@@ -1,0 +1,134 @@
+import { useState, type ReactElement } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Pencil } from 'lucide-react-native';
+import { Button } from '@/components/Button';
+import { InlineError } from '@/components/InlineError';
+import { ListRow } from '@/components/ListRow';
+import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
+import { useProfile } from '@/hooks/useProfile';
+import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
+import { ageFromBirthDate, formatBirthDate, formatWeightKg } from '@/lib/personalData';
+import {
+  buildPatch,
+  draftFromProfile,
+  hasErrors,
+  type DraftErrors,
+  type PersonalDraft,
+} from '@/lib/personalDraft';
+import { createStyles, layout, sizes, spacing } from '@/theme';
+import { sexLabels } from '@/types/personalData';
+
+const minTouchTarget = 44;
+const notInformed = 'Não informado';
+
+export function PersonalDataCard(): ReactElement | null {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const { profile } = useProfile();
+  const { saving, error, save, setError } = useUpdatePersonalData();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<PersonalDraft>(draftFromProfile(null));
+  const [errors, setErrors] = useState<DraftErrors>({});
+
+  if (!profile) return null;
+
+  const start = (): void => {
+    setError(null);
+    setErrors({});
+    setDraft(draftFromProfile(profile));
+    setEditing(true);
+  };
+
+  const submit = (): void => {
+    const { patch, errors: found } = buildPatch(draft);
+    setErrors(found);
+    if (hasErrors(found)) return;
+    void save(patch).then((saved) => {
+      if (saved) setEditing(false);
+    });
+  };
+
+  if (editing) {
+    return (
+      <View style={styles.container}>
+        <PersonalDataForm draft={draft} errors={errors} disabled={saving} onChange={setDraft} />
+        <InlineError message={error} />
+        <View style={styles.actions}>
+          <Button
+            variant="text"
+            label="Cancelar"
+            disabled={saving}
+            onPress={() => {
+              setEditing(false);
+            }}
+            style={styles.touch}
+          />
+          <Button
+            label={saving ? 'Salvando...' : 'Salvar'}
+            disabled={saving}
+            onPress={submit}
+            style={styles.save}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  const age = profile.birth_date === null ? null : ageFromBirthDate(profile.birth_date);
+  const birthSubtitle =
+    profile.birth_date === null
+      ? notInformed
+      : `${age === null ? '' : `${String(age)} anos · `}${formatBirthDate(profile.birth_date)}`;
+  const pencil = <Pencil size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />;
+
+  return (
+    <>
+      <ListRow title="Data de nascimento" subtitle={birthSubtitle} divider onPress={start} trailing={pencil} />
+      <ListRow
+        title="Sexo"
+        subtitle={profile.sex === null ? notInformed : sexLabels[profile.sex]}
+        divider
+        onPress={start}
+        trailing={pencil}
+      />
+      <ListRow
+        title="Altura"
+        subtitle={profile.height_cm === null ? notInformed : `${String(profile.height_cm)} cm`}
+        divider
+        onPress={start}
+        trailing={pencil}
+      />
+      <ListRow
+        title="Peso"
+        subtitle={profile.weight_kg === null ? notInformed : `${formatWeightKg(profile.weight_kg)} kg`}
+        divider
+        onPress={start}
+        trailing={pencil}
+      />
+    </>
+  );
+}
+
+const makeStyles = createStyles((colors) =>
+  StyleSheet.create({
+    container: {
+      padding: layout.cardPadding,
+      gap: spacing.md,
+      borderBottomWidth: sizes.hairline,
+      borderBottomColor: colors.border,
+    },
+    actions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    touch: {
+      minHeight: minTouchTarget,
+    },
+    save: {
+      paddingHorizontal: spacing.xxl,
+    },
+  }),
+);

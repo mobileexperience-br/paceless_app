@@ -1,0 +1,90 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ageFromBirthDate,
+  formatBirthDate,
+  isValidCpf,
+  maskBirthDate,
+  maskCpf,
+  parseBirthDate,
+  parseHeightCm,
+  parseWeightKg,
+} from './personalData.ts';
+
+const today = new Date(2026, 10, 4);
+
+describe('isValidCpf', () => {
+  it('aceita CPF com digitos verificadores corretos', () => {
+    assert.equal(isValidCpf('52998224725'), true);
+    assert.equal(isValidCpf('11144477735'), true);
+  });
+
+  it('rejeita digito verificador errado, tamanho errado e sequencia repetida', () => {
+    assert.equal(isValidCpf('52998224726'), false);
+    assert.equal(isValidCpf('5299822472'), false);
+    assert.equal(isValidCpf('11111111111'), false);
+    assert.equal(isValidCpf('529.982.247-25'), false);
+    assert.equal(isValidCpf(''), false);
+  });
+});
+
+describe('maskCpf', () => {
+  it('aplica a mascara progressivamente', () => {
+    assert.equal(maskCpf('529'), '529');
+    assert.equal(maskCpf('5299'), '529.9');
+    assert.equal(maskCpf('529982'), '529.982');
+    assert.equal(maskCpf('5299822'), '529.982.2');
+    assert.equal(maskCpf('52998224725'), '529.982.247-25');
+    assert.equal(maskCpf('529982247259999'), '529.982.247-25');
+  });
+});
+
+describe('ageFromBirthDate', () => {
+  it('conta o aniversario so a partir do dia', () => {
+    assert.equal(ageFromBirthDate('2000-11-04', today), 26);
+    assert.equal(ageFromBirthDate('2000-11-05', today), 25);
+    assert.equal(ageFromBirthDate('2000-12-31', today), 25);
+    assert.equal(ageFromBirthDate('2000-01-01', today), 26);
+  });
+
+  it('devolve nulo para data invalida ou futura', () => {
+    assert.equal(ageFromBirthDate('abc', today), null);
+    assert.equal(ageFromBirthDate('2030-01-01', today), null);
+  });
+});
+
+describe('birth date text', () => {
+  it('mascara e formata', () => {
+    assert.equal(maskBirthDate('0405'), '04/05');
+    assert.equal(maskBirthDate('04051990'), '04/05/1990');
+    assert.equal(formatBirthDate('1990-05-04'), '04/05/1990');
+  });
+
+  it('converte para ISO dentro de 13 a 100 anos', () => {
+    assert.equal(parseBirthDate('04/05/1990', today), '1990-05-04');
+    assert.equal(parseBirthDate('04/11/2013', today), '2013-11-04');
+    assert.equal(parseBirthDate('05/11/2013', today), null);
+    assert.equal(parseBirthDate('04/11/1926', today), '1926-11-04');
+    assert.equal(parseBirthDate('03/11/1926', today), '1926-11-03');
+    assert.equal(parseBirthDate('03/11/1925', today), null);
+  });
+
+  it('rejeita datas que nao existem', () => {
+    assert.equal(parseBirthDate('31/02/1990', today), null);
+    assert.equal(parseBirthDate('00/01/1990', today), null);
+    assert.equal(parseBirthDate('04/05/90', today), null);
+  });
+});
+
+describe('altura e peso', () => {
+  it('valida os limites', () => {
+    assert.equal(parseHeightCm('175'), 175);
+    assert.equal(parseHeightCm('99'), null);
+    assert.equal(parseHeightCm('251'), null);
+    assert.equal(parseWeightKg('72,5'), 72.5);
+    assert.equal(parseWeightKg('72.5'), 72.5);
+    assert.equal(parseWeightKg('301'), null);
+    assert.equal(parseWeightKg('29'), null);
+    assert.equal(parseWeightKg('72,55'), null);
+  });
+});

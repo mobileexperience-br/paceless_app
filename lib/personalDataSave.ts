@@ -1,0 +1,18 @@
+import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/timeout';
+import { classifySaveError, type PersonalSaveResult } from '@/lib/personalSaveError';
+import type { ProfileRow } from '@/types/database';
+
+export type PersonalPatch = Partial<Pick<ProfileRow, 'birth_date' | 'sex' | 'height_cm' | 'weight_kg' | 'cpf'>>;
+
+export async function savePersonalData(userId: string, patch: PersonalPatch): Promise<PersonalSaveResult> {
+  if (!supabase) return 'failed';
+  try {
+    const result = await withTimeout(supabase.from('profiles').update(patch).eq('id', userId).select('id'));
+    if (result.error) return classifySaveError(result.error);
+    const rows: unknown = result.data;
+    return Array.isArray(rows) && rows.length > 0 ? 'saved' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}

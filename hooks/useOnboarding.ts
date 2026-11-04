@@ -3,13 +3,18 @@ import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { answersFromProfile, applyAnswer, pendingStep } from '@/lib/onboardingProgress';
 import { saveOnboardingStep } from '@/lib/onboardingSave';
-import { onboardingStepKeys, type OnboardingStepKey, type PartialOnboardingAnswers } from '@/types/onboarding';
+import {
+  onboardingFlowKeys,
+  onboardingStepKeys,
+  type OnboardingFlowKey,
+  type PartialOnboardingAnswers,
+} from '@/types/onboarding';
 
 interface UseOnboarding {
   loading: boolean;
   stepIndex: number;
   stepCount: number;
-  stepKey: OnboardingStepKey;
+  stepKey: OnboardingFlowKey;
   answers: PartialOnboardingAnswers;
   selected: string | null;
   isFirst: boolean;
@@ -21,7 +26,7 @@ interface UseOnboarding {
   back: () => void;
 }
 
-const lastIndex = onboardingStepKeys.length - 1;
+const lastIndex = onboardingFlowKeys.length - 1;
 const saveError = 'Não foi possível salvar sua resposta. Tente novamente.';
 
 export function useOnboarding(): UseOnboarding {
@@ -42,19 +47,20 @@ export function useOnboarding(): UseOnboarding {
     setStepIndex(onboardingStepKeys.indexOf(pending));
   }
 
-  const stepKey = onboardingStepKeys[stepIndex] ?? 'goal';
-  const selected = answers[stepKey] ?? null;
+  const stepKey = onboardingFlowKeys[stepIndex] ?? 'goal';
+  const selected = stepKey === 'personal' ? null : (answers[stepKey] ?? null);
 
   const answer = useCallback(
     (value: string): void => {
       setError(null);
+      if (stepKey === 'personal') return;
       setAnswers((current) => applyAnswer(current, stepKey, value));
     },
     [stepKey],
   );
 
   const next = useCallback(async (): Promise<boolean> => {
-    if (selected === null || userId === null) return false;
+    if (stepKey === 'personal' || selected === null || userId === null) return false;
     setSaving(true);
     setError(null);
     const saved = await saveOnboardingStep(userId, stepKey, answers);
@@ -76,7 +82,7 @@ export function useOnboarding(): UseOnboarding {
   return {
     loading: profileLoading || !initialized,
     stepIndex,
-    stepCount: onboardingStepKeys.length,
+    stepCount: onboardingFlowKeys.length,
     stepKey,
     answers,
     selected,

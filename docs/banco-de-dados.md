@@ -67,6 +67,7 @@ erDiagram
 - `goal`: `complete_5k`, `race`, `fitness` ou `weight_loss` (check `profiles_goal_check`).
 - `level`: `total_beginner`, `beginner`, `intermediate` ou `advanced` (check `profiles_level_check`). Só `total_beginner` e `beginner` recebem plano (ver [planos.md](./planos.md)).
 - `strength`: `yes`, `maybe_later` ou `no`, default `'no'` e `not null`. Não é perguntado no onboarding; editável em Configurações do plano.
+- Dados pessoais (migration `20261105000000_profiles_personal_data.sql`, **não aplicada no remoto**), todos opcionais: `birth_date date` (idade de 13 a 100 anos, validada por trigger `profiles_validate_birth_date`), `sex` (`male`, `female` ou `prefer_not_to_say`), `height_cm smallint` (100 a 250), `weight_kg numeric(5,1)` (30 a 300) e `cpf text` (11 dígitos sem máscara). O CPF é validado no banco por `public.is_valid_cpf` (check `profiles_cpf_check`), é único (`profiles_cpf_key`, índice parcial) e, depois de gravado, não muda nem volta a nulo: o trigger `profiles_lock_cpf` levanta `cpf_locked` (P0001). O e-mail vive em `auth.users` e só é exibido, bloqueado, no app. RLS: as policies de `profiles` já limitam select, insert e update à própria linha (update com `using` e `with check`); a migration só acrescenta `grant update` nas cinco colunas novas.
 - `onboarding_completed_at`: gravado quando o primeiro acesso termina (plano gerado ou nível não elegível). Nulo significa que o app manda a pessoa para `/onboarding`. Falha de rede não grava.
 - Migration `20261102000000_prd_onboarding_values.sql` troca os valores antigos (zera goal, level e a conclusão do onboarding), recria os checks e marca `plans.goal` e `plans.level` como `not valid` para aceitar linhas antigas. **Não aplicada no remoto**.
 
@@ -273,7 +274,7 @@ Tokens de push ficam para a fase de push remoto (`push_tokens`, não criada agor
 - Migration `20261102080000_grant_hardening.sql` (endurecimento de grants):
   - `rls_auto_enable()` perde o execute de `public`, `anon` e `authenticated`. A função existe só no remoto, sem migration no repositório; por isso o `revoke` fica dentro de um `if to_regprocedure(...) is not null`, e um banco novo ou replay das migrations não quebra.
   - `enroll_in_plan(uuid, date)` perde o execute de `authenticated`, que ainda vale só para o próprio fluxo da RPC.
-  - `profiles`: `revoke update` geral seguido de `grant update (colunas)` com lista fixa. **Atenção**: qualquer coluna nova de `profiles` que o client precise escrever exige um novo `grant update (coluna)` na migration que a cria. Sem isso o update falha com `permission denied`, sem erro no código do app. Hoje a lista cobre as colunas usadas pelo app (`name`, `goal`, `level`, `days_per_week`, `strength`, `onboarding_completed_at`, `updated_at`, `distance_unit`, `theme`, `avatar_path`, `training_days`, `max_heart_rate`).
+  - `profiles`: `revoke update` geral seguido de `grant update (colunas)` com lista fixa. **Atenção**: qualquer coluna nova de `profiles` que o client precise escrever exige um novo `grant update (coluna)` na migration que a cria. Sem isso o update falha com `permission denied`, sem erro no código do app. Hoje a lista cobre as colunas usadas pelo app (`name`, `goal`, `level`, `days_per_week`, `strength`, `onboarding_completed_at`, `updated_at`, `distance_unit`, `theme`, `avatar_path`, `training_days`, `max_heart_rate`, e a partir de `20261105000000`: `birth_date`, `sex`, `height_cm`, `weight_kg`, `cpf`).
 - Migration `20261102100000_activity_limits.sql` (limites de `activities`):
   - CHECKs `activities_duration_limit_check` (`duration_seconds <= 172800`), `activities_distance_limit_check` (`distance_meters <= 1000000`) e `activities_started_not_future_check` (`started_at <= now() + 1 day`). Os três são `not valid`: não varrem linhas antigas e valem para insert e update. Antes de adicionar, a migration faz `drop constraint if exists`, então rodar de novo não falha.
   - O CHECK de `started_at` usa o `now()` do servidor. Um update de linha antiga só falha se a própria linha violar a regra.
@@ -308,6 +309,8 @@ Tokens de push ficam para a fase de push remoto (`push_tokens`, não criada agor
 21. `20261102000000_prd_onboarding_values.sql` (valores de goal e level do PRD, default de `strength`, significado de `onboarding_completed_at`). **Não aplicada no remoto**.
 22. `20261102010000_activity_perceived_effort.sql` (`activities.perceived_effort`, grant de update só nessa coluna, policy `activities_update_own_effort`). **Não aplicada no remoto**. Depende de `activities`.
 23. `20261102020000_plan_session_states.sql` e `20261102030000_plan_week_progression.sql` (estados de sessão, tentativas e RPCs de semana, ver acima). **Não aplicadas no remoto**; aplicar as duas juntas.
+
+24. `20261105000000_profiles_personal_data.sql` (dados pessoais em `profiles`, função `is_valid_cpf`, unicidade e trava do CPF, `grant update` nas colunas novas). **Não aplicada no remoto**.
 
 A ordem acima segue a ordem dos timestamps dos arquivos. a ordem dos timestamps dos arquivos.
 

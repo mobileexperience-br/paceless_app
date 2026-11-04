@@ -21,10 +21,17 @@ dados pessoais é `[RAZÃO SOCIAL]`, CNPJ `[CNPJ]`, com sede em `[ENDEREÇO]`.
 | E-mail e senha (ou identificador do login com Google ou Apple) | Você informa ao criar a conta | Criar e acessar sua conta |
 | Nome | Você informa (opcional) | Personalizar o app |
 | Respostas do onboarding: objetivo, nível de experiência, dias de treino por semana, interesse em musculação | Você informa | Montar e adaptar seu plano |
+| Data de nascimento, sexo, altura e peso | Você informa (opcional), no onboarding ou em Minha conta | Personalizar seu plano e suas métricas |
+| CPF | Você informa (opcional) em Minha conta; depois de salvo, não pode ser alterado | Identificação `[confirmar finalidade com o Pedro e o advogado]` |
 | Localização precisa (GPS) | Do aparelho, **somente com o app aberto e durante o treino**, após sua permissão | Medir distância, ritmo e desenhar a rota |
 | Dados da atividade: data, duração, distância, ritmo médio, rota, tipo (corrida ou musculação) | Gerados ao salvar um treino | Histórico e evolução |
 | Status e validade da assinatura, identificador de usuário na assinatura | Das lojas, via RevenueCat | Liberar recursos premium |
 | Dados técnicos básicos de funcionamento (ex.: identificador de instalação no serviço de assinaturas) | Automático | Operar a assinatura e a segurança |
+
+Data de nascimento, sexo, altura, peso e CPF são opcionais. Você pode
+informá-los, editá-los (exceto o CPF e o e-mail, que ficam bloqueados depois de
+salvos) ou deixá-los em branco. Sexo tem as opções Masculino, Feminino e Prefiro
+não informar.
 
 Não coletamos localização em segundo plano, dados de pagamento (o pagamento é
 feito pela Apple ou pelo Google), contatos, fotos ou dados médicos. Hoje não
@@ -40,6 +47,8 @@ funcionamento do app.
 | Finalidade | Base legal |
 |---|---|
 | Criar conta, registrar treinos, entregar o plano | Execução de contrato (art. 7º, V) |
+| Data de nascimento, sexo, altura e peso (personalizar plano e métricas) | Consentimento (art. 7º, I e art. 11, I), ao informar os dados; edite ou apague quando quiser |
+| CPF (identificação) | `[Advogado: definir a base legal do CPF]` |
 | Localização durante o treino e dados de atividade física | Consentimento (art. 7º, I e art. 11, I), dado ao conceder a permissão do aparelho; você pode revogar a qualquer momento |
 | Assinatura, cobrança e prevenção a fraude | Execução de contrato e legítimo interesse (art. 7º, V e IX) |
 | Cumprir obrigações legais e defender direitos | Obrigação legal e exercício regular de direitos (art. 7º, II e VI) |

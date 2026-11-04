@@ -1,4 +1,5 @@
 import { onboardingOptions } from '@/types/onboarding';
+import { personalLimits, sexOptions } from '@/types/personalData';
 import type { ProfileRow } from '@/types/database';
 import {
   defaultPreferences,
@@ -18,6 +19,11 @@ function textOrNull(value: unknown): string | null {
 function optionOrNull<T extends string>(options: readonly T[], value: unknown): T | null {
   const found = options.find((option) => option === value);
   return found ?? null;
+}
+
+function numberInRange(value: unknown, min: number, max: number): number | null {
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  return typeof parsed === 'number' && Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
 }
 
 function weekdaysOrEmpty(value: unknown): number[] {
@@ -48,6 +54,11 @@ export function parseProfileRow(raw: unknown): ProfileRow | null {
       optionOrNull(distanceUnits, raw['distance_unit']) ?? defaultPreferences.distanceUnit,
     theme: optionOrNull(themePreferences, raw['theme']) ?? defaultPreferences.theme,
     max_heart_rate: isValidMaxHeartRate(raw['max_heart_rate']) ? raw['max_heart_rate'] : null,
+    birth_date: textOrNull(raw['birth_date']),
+    sex: optionOrNull(sexOptions, raw['sex']),
+    height_cm: numberInRange(raw['height_cm'], personalLimits.minHeightCm, personalLimits.maxHeightCm),
+    weight_kg: numberInRange(raw['weight_kg'], personalLimits.minWeightKg, personalLimits.maxWeightKg),
+    cpf: textOrNull(raw['cpf']),
     created_at: createdAt,
     updated_at: updatedAt,
   };

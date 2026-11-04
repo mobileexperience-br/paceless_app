@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Button, InlineError, ProgressBar, Screen, ScreenHeader, Text } from '@/components';
+import { PersonalStep } from '@/components/onboarding/PersonalStep';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
-import { HEALTH_DISCLAIMER } from '@/lib/healthDisclaimer';
 import { onboardingSteps, optionsForStep } from '@/lib/onboardingSteps';
 import { createStyles, layout, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -22,10 +22,10 @@ export default function OnboardingScreen(): ReactElement {
     loading,
     stepIndex,
     stepCount,
+    stepKey,
     answers,
     selected,
     isFirst,
-    isLast,
     saving,
     error,
     answer,
@@ -52,8 +52,7 @@ export default function OnboardingScreen(): ReactElement {
   const current = onboardingSteps[stepIndex] ?? onboardingSteps[0];
 
   const onContinue = async (): Promise<void> => {
-    const saved = await next();
-    if (saved && isLast) router.replace('/onboarding/plan-ready');
+    await next();
   };
 
   const onSignOut = (): void => {
@@ -72,6 +71,14 @@ export default function OnboardingScreen(): ReactElement {
       <ScreenHeader showBack={!isFirst} onBack={back} centerLabel={`${stepIndex + 1} / ${stepCount}`} />
       <ProgressBar progress={(stepIndex + 1) / stepCount} style={styles.progress} />
 
+      {stepKey === 'personal' ? (
+        <PersonalStep
+          onDone={() => {
+            router.replace('/onboarding/plan-ready');
+          }}
+        />
+      ) : (
+        <>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.body}
@@ -106,11 +113,6 @@ export default function OnboardingScreen(): ReactElement {
       </ScrollView>
 
       <View style={styles.footer}>
-        {isLast ? (
-          <Text variant="caption" color={colors.textSecondary} center>
-            {HEALTH_DISCLAIMER}
-          </Text>
-        ) : null}
         <Button
           label={saving ? 'Salvando...' : 'Continuar'}
           disabled={!selected || saving}
@@ -120,6 +122,8 @@ export default function OnboardingScreen(): ReactElement {
         />
         <Button variant="text" label="Sair da conta" disabled={saving} onPress={onSignOut} />
       </View>
+        </>
+      )}
     </Screen>
   );
 }

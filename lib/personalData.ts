@@ -1,0 +1,79 @@
+import { personalLimits } from '@/types/personalData';
+
+const CPF_LENGTH = 11;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function onlyDigits(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+export function isValidCpf(value: string): boolean {
+  if (!/^\d{11}$/.test(value) || /^(\d)\1{10}$/.test(value)) return false;
+  const digits = value.split('').map(Number);
+  const checkDigit = (length: number): number => {
+    const total = digits
+      .slice(0, length)
+      .reduce((sum, digit, index) => sum + digit * (length + 1 - index), 0);
+    const remainder = total % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+  return checkDigit(9) === digits[9] && checkDigit(10) === digits[10];
+}
+
+export function maskCpf(value: string): string {
+  const digits = onlyDigits(value).slice(0, CPF_LENGTH);
+  const parts = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9)].filter(Boolean);
+  const head = parts.join('.');
+  return digits.length > 9 ? `${head}-${digits.slice(9)}` : head;
+}
+
+export function maskBirthDate(value: string): string {
+  const digits = onlyDigits(value).slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+}
+
+export function ageFromBirthDate(isoDate: string, today: Date = new Date()): number | null {
+  const match = ISO_DATE.exec(isoDate);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const hadBirthday =
+    today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
+  const age = today.getFullYear() - year - (hadBirthday ? 0 : 1);
+  return age >= 0 ? age : null;
+}
+
+export function formatBirthDate(isoDate: string): string {
+  const match = ISO_DATE.exec(isoDate);
+  return match ? `${match[3] ?? ''}/${match[2] ?? ''}/${match[1] ?? ''}` : '';
+}
+
+export function parseBirthDate(masked: string, today: Date = new Date()): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(masked);
+  if (!match) return null;
+  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(year, month - 1, day);
+  const real =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  if (!real) return null;
+  const iso = `${match[3] ?? ''}-${match[2] ?? ''}-${match[1] ?? ''}`;
+  const age = ageFromBirthDate(iso, today);
+  const inRange = age !== null && age >= personalLimits.minAge && age <= personalLimits.maxAge;
+  return inRange ? iso : null;
+}
+
+export function parseHeightCm(text: string): number | null {
+  if (!/^\d{3}$/.test(text.trim())) return null;
+  const value = Number(text);
+  return value >= personalLimits.minHeightCm && value <= personalLimits.maxHeightCm ? value : null;
+}
+
+export function parseWeightKg(text: string): number | null {
+  const normalized = text.trim().replace(',', '.');
+  if (!/^\d{2,3}(\.\d)?$/.test(normalized)) return null;
+  const value = Number(normalized);
+  return value >= personalLimits.minWeightKg && value <= personalLimits.maxWeightKg ? value : null;
+}
+
+export function formatWeightKg(value: number): string {
+  return value.toFixed(1).replace('.', ',');
+}

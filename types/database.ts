@@ -1,7 +1,9 @@
 import type { OnboardingAnswers } from '@/types/onboarding';
+import type { PersonalData } from '@/types/personalData';
 import type { DistanceUnit, ThemePreference } from '@/types/preferences';
 
-export interface ProfileRow {
+export interface ProfileRow extends PersonalData {
+  cpf: string | null;
   id: string;
   name: string | null;
   avatar_path: string | null;

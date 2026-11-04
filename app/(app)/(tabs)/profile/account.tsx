@@ -1,10 +1,12 @@
 import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Trash2, UserRound } from 'lucide-react-native';
+import { Lock, Trash2, UserRound } from 'lucide-react-native';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
+import { CpfField } from '@/components/profile/CpfField';
 import { NameField } from '@/components/profile/NameField';
+import { PersonalDataCard } from '@/components/profile/PersonalDataCard';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useDialog } from '@/hooks/useDialog';
 import { useProfile } from '@/hooks/useProfile';
@@ -60,7 +62,15 @@ export default function AccountScreen(): ReactElement {
           <AvatarEditor />
           <Card flush>
             <NameField name={name} />
-            <ListRow title="E-mail" subtitle={email ?? 'Não informado'} />
+            <ListRow
+              title="E-mail"
+              subtitle={email ?? 'Não informado'}
+              divider
+              accessibilityHint="Não pode ser alterado"
+              trailing={<Lock size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
+            />
+            <CpfField />
+            <PersonalDataCard />
           </Card>
           </>
         )}

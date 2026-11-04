@@ -14,6 +14,18 @@ Formato:
 
 ---
 
+## 2026-11-04 — Dados pessoais no perfil: CPF e e-mail travados
+**Decisão:** o Pedro decidiu em 04/11/2026 que CPF e e-mail ficam travados depois de
+informados (o CPF só pode ser gravado uma vez, garantido por trigger no banco), que o
+sexo tem só as opções Masculino, Feminino e Prefiro não informar, e que os demais
+campos (data de nascimento, altura, peso) são editáveis. Escolhas provisórias (DP-119 e
+DP-120 em [decisoes-provisorias-prd.md](./decisoes-provisorias-prd.md)): data de
+nascimento no lugar de idade, altura e peso incluídos, etapa de onboarding opcional e
+CPF só em Minha conta, até o Pedro responder se é obrigatório ou ligado a pagamento.
+**Por quê:** CPF identifica a pessoa e precisa ser estável; os demais dados só
+personalizam o plano e as métricas.
+**Alternativas descartadas:** pedir CPF no onboarding (aumenta atrito sem decisão do Pedro).
+
 ## 2026-11-02 — Estilo das barras do sistema só pelo `SystemBars`
 **Decisão:** a cor dos ícones da status bar e da barra de navegação do Android é definida
 só pelo componente `components/SystemBars.tsx` (`SystemBars` no `ThemedStack` e
