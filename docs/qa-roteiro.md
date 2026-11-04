@@ -1939,3 +1939,15 @@ Aparelho não verificado nesta rodada (sem build novo; OTA pendente).
 | REVIEW-PLAN-NOTICE-PROMISES-MARK-OVER-6MIN | corrigido: aviso offline condicional ao mínimo do treino (o cliente não conhece o alvo offline); piso de 180 s continua espelhando o servidor | `hooks/usePlanNotice.ts` |
 
 Verificação: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` sem erros, `npm test` 101/101.
+
+## Próximo ciclo — dados pessoais e CPF (pedido do Pedro, 04/11)
+
+Funcionalidade nova em produção (commit `feat(profile): personal data with locked CPF and e-mail`). Testar no aparelho, com prints, como prioridade:
+
+- **Onboarding:** última etapa "Conte um pouco sobre você" (data de nascimento DD/MM/AAAA, sexo, altura, peso). Testar "Pular", preencher tudo, preencher parcial, valores inválidos (idade < 13 ou > 100, altura fora de 100–250, peso fora de 30–300, data impossível como 31/02). O plano tem que ser gerado nos três casos.
+- **Sexo:** só "Masculino", "Feminino" e "Prefiro não informar". Qualquer outra opção é bug.
+- **Minha conta:** editar data, sexo, altura e peso; salvar; sair e voltar; reabrir o app. Limpar um campo grava vazio.
+- **CPF:** informar uma vez com máscara; CPF inválido é recusado; CPF já usado por outra conta qa mostra mensagem própria; depois de salvo fica com cadeado e não há como trocar nem apagar (testar também via SQL como `authenticated`: deve dar `cpf_locked`).
+- **E-mail:** só leitura, com cadeado.
+- **Layout:** teclado numérico não cobre o campo nem o botão de salvar; fonte grande do sistema; tema claro e escuro; textos sem corte.
+- **Não é bug:** a política de privacidade ainda tem placeholders de CPF e idade mínima (pendência jurídica).
