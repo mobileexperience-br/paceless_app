@@ -5,11 +5,13 @@ import { useRouter } from 'expo-router';
 import { Button, Screen, Text } from '@/components';
 import { supabase } from '@/lib/supabase';
 import { parseAuthParams } from '@/lib/authRedirect';
+import { withTimeout } from '@/lib/timeout';
 import { useSession } from '@/hooks/useSession';
 import { useTheme } from '@/hooks/useTheme';
 import { layout, spacing } from '@/theme';
 
 const LINK_ERROR = 'Este link expirou ou já foi usado. Entre com seu e-mail e senha.';
+const MISSING_URL_MS = 4000;
 
 async function completeAuth(url: string): Promise<boolean> {
   if (!supabase) return false;
@@ -39,15 +41,31 @@ export default function AuthCallbackScreen(): ReactElement {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!url) return;
-    void completeAuth(url).then((ok) => {
-      if (!ok) {
+    if (!url) {
+      const timer = setTimeout(() => {
         setFailed(true);
-        return;
-      }
-      if (parseAuthParams(url).get('type') === 'recovery') startRecovery();
-      router.replace('/(app)');
-    });
+      }, MISSING_URL_MS);
+      return (): void => {
+        clearTimeout(timer);
+      };
+    }
+    let active = true;
+    void withTimeout(completeAuth(url))
+      .then((ok) => {
+        if (!active) return;
+        if (!ok) {
+          setFailed(true);
+          return;
+        }
+        if (parseAuthParams(url).get('type') === 'recovery') startRecovery();
+        router.replace('/(app)');
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return (): void => {
+      active = false;
+    };
   }, [url, router, startRecovery]);
 
   return (

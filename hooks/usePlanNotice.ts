@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { fetchPlanWorkoutCompleted } from '@/lib/planCompletion';
 import type { SummaryStatus, WorkoutSummary } from '@/lib/workoutSummary';
 
-const QUEUED_NOTICE = 'Será marcado no plano quando a conexão voltar';
+const QUEUED_NOTICE = 'Será marcado no plano se atingir o mínimo quando a conexão voltar';
 const COMPLETED_NOTICE = 'Treino do plano concluído';
 const NOT_COMPLETED_NOTICE = 'Atividade salva. O treino do plano não foi marcado como concluído.';
+const MIN_PLAN_SECONDS = 180;
 
 export function usePlanNotice(summary: WorkoutSummary | null, status: SummaryStatus): string | null {
   const workoutId = summary?.draft.user_plan_workout_id ?? null;
@@ -24,7 +25,9 @@ export function usePlanNotice(summary: WorkoutSummary | null, status: SummarySta
   }, [activityId, status, workoutId]);
 
   if (workoutId === null || status === 'failed' || status === 'saved_unlinked') return null;
-  if (status === 'queued' || status === 'quota') return QUEUED_NOTICE;
+  if (status === 'queued' || status === 'quota') {
+    return (summary?.durationSeconds ?? 0) < MIN_PLAN_SECONDS ? NOT_COMPLETED_NOTICE : QUEUED_NOTICE;
+  }
   if (completed === null) return null;
   return completed ? COMPLETED_NOTICE : NOT_COMPLETED_NOTICE;
 }

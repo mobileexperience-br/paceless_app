@@ -12,7 +12,6 @@ import { useSocialSignIn } from '@/hooks/useSocialSignIn';
 import { validateSignUp, type SignUpField, type SignUpFieldError } from '@/hooks/validateAuth';
 import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
-
 export default function SignUpScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -32,6 +31,7 @@ export default function SignUpScreen(): ReactElement {
 
   const clearFieldError = (field: SignUpField): void => {
     setFieldError((current) => (current?.field === field ? null : current));
+    setServerError(null);
   };
 
   const submit = async (): Promise<void> => {
@@ -146,14 +146,14 @@ export default function SignUpScreen(): ReactElement {
               provider="apple"
               disabled={social.busy}
               pending={social.provider === 'apple'}
-              onPress={() => { void social.signInWithApple(); }}
+              onPress={() => { setServerError(null); void social.signInWithApple(); }}
             />
           ) : null}
           <SocialButton
             provider="google"
             disabled={social.busy}
             pending={social.provider === 'google'}
-            onPress={() => { void social.signInWithGoogle(); }}
+            onPress={() => { setServerError(null); void social.signInWithGoogle(); }}
           />
         </View>
 

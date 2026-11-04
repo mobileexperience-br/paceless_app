@@ -13,7 +13,6 @@ import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 const benefits = [
   'Plano de corrida personalizado',
   'Treinos de força e mobilidade',
-  'Acompanhamento de nutrição',
   'Histórico e métricas completas',
 ];
 

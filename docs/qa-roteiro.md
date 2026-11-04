@@ -1907,3 +1907,25 @@ Reconfirmados abertos: NB2-MIGRATION-20261104100000-NOT-APPLIED, NB4-LINK-TRIGGE
 | C-ACTIVITIES-LIMIT-200-SILENT | minor | fora de escopo do MVP |
 | C-TRACKBUFFER-DROPS-OLDEST | minor | descartado (cenário extremo, >80 min sem consumo) |
 | REOPEN-NB-MIGRATIONS-NOT-APPLIED / NB2 large body / NB1 splits | — | reabertos, já registrados |
+
+## Rodada 8 — correções (implementador, fix/device-qa)
+
+| id | status | onde |
+|---|---|---|
+| B14-ACTIVITY-INSERT-RLS-TZ-HARDCODED | corrigido (migration `20261104130000`, função `user_local_today`); migrations pendentes `20261104100000`, `20261104100500` e `20261104120000` aplicadas no remoto | `supabase/migrations/20261104130000_activity_insert_user_timezone.sql` |
+| C-SUMMARY-DISCARD-LEAVES-PLAN-PAUSED | corrigido: descarte no resumo reporta `interrupted/discarded` | `hooks/useFinishWorkout.ts` |
+| R8D-DISCARD-AFTER-SAVED-ATTEMPT-INTERRUPTS-SESSION | corrigido no RPC: descarte com atividade ligada volta a sessão para `scheduled` (não interrompe) | `supabase/migrations/20261104130100_discard_keeps_linked_session.sql` |
+| R8D-OFFLINE-SUMMARY-PROMISES-PLAN-MARK | corrigido: abaixo de 180 s usa "não foi marcado"; acima, "Será marcado no plano se atingir o mínimo quando a conexão voltar" | `hooks/usePlanNotice.ts` |
+| R8D-SIGNUP-ERROR-STALE | corrigido: erro do servidor limpa ao editar campo e ao iniciar login social | `app/(pre-auth)/signup.tsx` |
+| R8D-PROFILE-TAB-KEEPS-SUBSCREEN | corrigido: foco na aba Perfil (tab ou avatar do Início) abre a raiz | `app/(app)/(tabs)/_layout.tsx` |
+| C-AUTH-CALLBACK-NO-TIMEOUT-NO-CATCH | corrigido: `withTimeout`, `.catch`, e falha após 4 s sem URL | `app/auth/callback.tsx` |
+| C-PAYWALL-CLOSE-DURING-UPGRADE | corrigido: X ignora enquanto compra/upgrade; laço para ao desmontar | `app/(app)/plan-paywall.tsx` |
+| C-PAYWALL-NUTRITION-BENEFIT | corrigido (DP-47) | `components/paywall/PaywallContent.tsx` |
+| B14-ZERO-DURATION-BYPASSES-SPEED-LIMIT | corrigido: duração 0 só aceita até 50 m | `supabase/migrations/20261104130200_activity_input_constraints.sql` |
+| B14-EXTERNAL-ID-UNBOUNDED | corrigido: `external_id` até 255 caracteres, `source_name` não vazio, `activities_source_name_max_length` validada | mesma migration |
+| K-01 play central | verificado no código: `PlayTabBar` chama `useStartWorkout().startWorkout()` (DP-46/DP-73); nada alterado | `components/navigation/PlayTabBar.tsx` |
+| R8D-OTA-NOT-DELIVERED | fora do código: OTA no canal preview depois do commit | — |
+
+Verificação: `npx tsc --noEmit` sem erros, `npx eslint . --max-warnings 0` sem erros, `npm test` 101/101.
+Registrado em DP: Nutrição fora da barra já estava em DP-73 (`docs/decisoes-provisorias-prd.md`), sem novo DP.
+Aparelho não verificado nesta rodada (sem build novo; OTA pendente).

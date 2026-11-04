@@ -1,4 +1,4 @@
-import { useRef, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
@@ -29,27 +29,47 @@ export default function PlanPaywallScreen(): ReactElement {
   const { reload } = useActivePlan();
   const closedRef = useRef<boolean>(false);
   const purchasingRef = useRef<boolean>(false);
+  const mountedRef = useRef<boolean>(true);
 
-  const close = (): void => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return (): void => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const isMounted = (): boolean => mountedRef.current;
+
+  const closeScreen = (): void => {
     if (closedRef.current) return;
     closedRef.current = true;
     if (router.canGoBack()) router.back();
     else router.replace('/(app)');
   };
 
+  const close = (): void => {
+    if (purchasingRef.current) return;
+    closeScreen();
+  };
+
   const completeUpgrade = async (): Promise<void> => {
     let last: GeneratePlanResult | null = null;
     for (let attempt = 0; attempt < PREMIUM_ATTEMPTS; attempt += 1) {
       last = await generate();
+      if (!isMounted()) return;
       if (last.code === 'rate_limited' || last.code === 'level_not_supported' || last.code === 'profile_incomplete') break;
       if (last.code === 'ok' && last.summary?.tier === 'full') {
         await reload();
-        close();
+        closeScreen();
         return;
       }
-      if (attempt < PREMIUM_ATTEMPTS - 1) await wait(PREMIUM_RETRY_MS);
+      if (attempt < PREMIUM_ATTEMPTS - 1) {
+        await wait(PREMIUM_RETRY_MS);
+        if (!isMounted()) return;
+      }
     }
     const plan = await reload();
+    if (!isMounted()) return;
     if (last?.error) {
       const retry = await confirm({
         title: 'Plano não atualizado',
@@ -57,6 +77,7 @@ export default function PlanPaywallScreen(): ReactElement {
         confirmLabel: 'Tentar novamente',
         cancelLabel: 'Fechar',
       });
+      if (!isMounted()) return;
       if (retry) {
         await completeUpgrade();
         return;
@@ -66,8 +87,9 @@ export default function PlanPaywallScreen(): ReactElement {
         title: 'Assinatura confirmada',
         message: 'Seu plano completo será liberado em instantes.',
       });
+      if (!isMounted()) return;
     }
-    close();
+    closeScreen();
   };
 
   return (
@@ -87,7 +109,9 @@ export default function PlanPaywallScreen(): ReactElement {
         onPurchased={() => {
           if (purchasingRef.current) return;
           purchasingRef.current = true;
-          void completeUpgrade();
+          void completeUpgrade().finally(() => {
+            purchasingRef.current = false;
+          });
         }}
       />
     </Screen>

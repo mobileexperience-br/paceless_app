@@ -36,6 +36,7 @@ export default function TabsLayout(): ReactElement {
         },
         focus: (): void => {
           if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'profile') popStackToRoot(navigation, stackKeyOf(route));
         },
       })}
       screenOptions={{

@@ -71,6 +71,11 @@ export function useFinishWorkout({
     };
   }, []);
 
+  const discardSession = async (): Promise<void> => {
+    await clearSession();
+    if (userPlanWorkoutId !== null) await reportPlanSession(userPlanWorkoutId, 'interrupted', 'discarded');
+  };
+
   const runFinish = async (): Promise<FinishOutcome> => {
     const seconds = elapsedRef.current;
     pause();
@@ -120,7 +125,7 @@ export function useFinishWorkout({
         distanceUnit,
         draft,
         heartRate: hr,
-        discardSession: clearSession,
+        discardSession,
       });
       closeSync();
       if (mountedRef.current) {
