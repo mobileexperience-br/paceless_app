@@ -2577,3 +2577,18 @@ Executado por SQL como `authenticated` (blocos DO com subtransação revertida, 
 | id | severidade | descrição |
 |---|---|---|
 | B19-NAME-WHITESPACE-ONLY-ACCEPTED | minor | `profiles_name_not_blank_check` usa `btrim` (só espaço). Como `authenticated`: `update profiles set name = E'\t\n' where id = <qa1>` e `set name = E' '` retornam 1 linha, sem erro. Nome só com tab, quebra de linha ou espaço não separável é aceito e a tela pode mostrar nome vazio. Reprodução: bloco DO com `execute` e rollback (`/tmp/claude-1000/qb/t2.sql`). Correção sugerida: validar com `name !~ '^\s*$'` ou `btrim(name, E' \t\n\r ')`, e `trim` no cliente. Não corrigido aqui (sem DDL). |
+
+## Ciclo dados pessoais e CPF, rodada 6: Frente A (aparelho RX8T10EZ26E, 05/11)
+
+OTA `01a1a9a3` (QA rodada 5). Observação de processo: o ciclo force-stop, 15 s, force-stop não bastou para aplicar a OTA (mascara de peso antiga); com 30 s de espera a nova entrou. Evidências: `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f3-a085-4654-ac8e-0c91c98149f7/scratchpad/qa-personal/r6/device/`. Contas qa4, qa3, qa1 (resetadas por SQL; CPF limpo com trigger `profiles_lock_cpf` desligado e religado).
+
+| id | severidade | descrição | evidência |
+|---|---|---|---|
+| R6-ACCOUNT-KB-INPUT-CLIPPED-TOP | minor | Minha conta, editando CPF com teclado: a rolagem leva o campo ao topo e ele fica meio escondido sob a barra de status (só uma faixa visível); erro e Salvar visíveis | 019, 020 |
+| R6-ACCOUNT-OFFLINE-BLANK-WAIT | minor | Minha conta aberta a frio sem rede mostra só Nome e E-mail, sem carregando nem mensagem, por cerca de 30 s; depois preenche com dados em cache | 028, 030 |
+| R6-HOME-OFFLINE-GREETING-GAP | minor | Início a frio offline: saudação "Olá, QA!" some e deixa vazio acima do subtítulo | 027 |
+| R6-ONB-PERSONAL-DRAFT-LOST-ON-KILL | minor | Force-stop no passo 5 mantém o passo mas perde o que foi digitado (rascunho só em memória) | 041 |
+
+Passou: B18-WEIGHT-ROUNDING e R5-ONB-BACK-LOSES-PERSONAL-DRAFT corrigidos na OTA r5 (peso máx. 3 inteiros e 1 decimal; voltar e avançar mantém o rascunho). Datas 31/02, 2020 e 1900, altura 99 e 251, peso 301: mensagens corretas. Teclado não cobre Continuar no passo 5 nem Salvar em Minha conta (1.0 e 1.3). Pular, parcial (só altura) e completo geram plano; `profiles` confere. Duplo toque em Continuar e em Salvar CPF: um efeito. CPF de outra conta (qa1): mensagem genérica sem confirmar existência. CPF válido salva com cadeado; toque no cadeado, online e offline, mostra "O CPF não pode ser alterado." Limpar peso grava NULL. Salvar offline: "Sem conexão...". Tema claro e fonte 1.3 sem corte. Voltar do Android com edição pendente descarta sem aviso (aceito). K-01: barra e play corretos. Logs Supabase do período: sem erros 4xx/5xx de função nem erro de Postgres. Mudar font_scale volta ao Início (R1A-FONT-CHANGE-NAV, já conhecido).
+
+Não coberto: cadastro (429 já conhecido), Google/Apple, exclusão de conta, TalkBack, rotação.
