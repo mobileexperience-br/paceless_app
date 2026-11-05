@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ComponentRef, type ReactElement } from 'react';
-import { Keyboard, StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,13 +10,12 @@ import { NameField } from '@/components/profile/NameField';
 import { PersonalDataCard } from '@/components/profile/PersonalDataCard';
 import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
+import { useAccountEditor } from '@/hooks/useAccountEditor';
 import { useDialog } from '@/hooks/useDialog';
 import { useEditorReveal } from '@/hooks/useEditorReveal';
 import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
-
-type EditorKind = 'name' | 'personal' | 'cpf';
 
 const offlineRetryMessage = 'Sem conexão. Tente novamente quando estiver online.';
 
@@ -30,20 +29,11 @@ export default function AccountScreen(): ReactElement {
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
-  const [openEditor, setOpenEditor] = useState<EditorKind | null>(null);
+  const { openEditor, openEditorKind, closeEditor, reportDirty } = useAccountEditor();
   const [offlineNotice, setOfflineNotice] = useState<boolean>(false);
   const empty = name === null && email === null;
   const profileFailed = profile === null && failed;
   const { onScroll, revealEditor } = useEditorReveal(scrollRef);
-
-  const openEditorKind = (kind: EditorKind): void => {
-    if (openEditor !== kind) Keyboard.dismiss();
-    setOpenEditor(kind);
-  };
-
-  const closeEditor = useCallback((): void => {
-    setOpenEditor(null);
-  }, []);
 
   const showOfflineNotice = useCallback((): void => {
     setOfflineNotice(true);
@@ -112,6 +102,7 @@ export default function AccountScreen(): ReactElement {
                 openEditorKind('name');
               }}
               onClose={closeEditor}
+              onDirtyChange={reportDirty}
             />
             <ListRow
               title="E-mail"
@@ -141,6 +132,7 @@ export default function AccountScreen(): ReactElement {
               onClose={closeEditor}
               onRevealEditor={revealEditor}
               onOfflineTap={showOfflineNotice}
+              onDirtyChange={reportDirty}
             />
             <PersonalDataCard
               editing={openEditor === 'personal'}
@@ -150,8 +142,9 @@ export default function AccountScreen(): ReactElement {
               onClose={closeEditor}
               onRevealEditor={revealEditor}
               onOfflineTap={showOfflineNotice}
+              onDirtyChange={reportDirty}
             />
-            {offlineNotice && cached ? (
+            {cached && (offline || offlineNotice) ? (
               <ProfileLoadError
                 refreshing={refreshing}
                 offline

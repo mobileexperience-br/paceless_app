@@ -24,6 +24,7 @@ interface CpfFieldProps {
   onClose: () => void;
   onRevealEditor: (field: ViewInstance | null, actions: ViewInstance | null, keyboardHeight: number) => void;
   onOfflineTap: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 export function CpfField({
@@ -32,6 +33,7 @@ export function CpfField({
   onClose,
   onRevealEditor,
   onOfflineTap,
+  onDirtyChange,
 }: CpfFieldProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -48,6 +50,10 @@ export function CpfField({
   useEffect(() => {
     if (editing && keyboardHeight > 0) onRevealEditor(fieldRef.current, actionsRef.current, keyboardHeight);
   }, [editing, keyboardHeight, onRevealEditor]);
+
+  useEffect(() => {
+    onDirtyChange(editing && (draft !== '' || invalid !== null || error !== null));
+  }, [editing, draft, invalid, error, onDirtyChange]);
 
   if (!profile) return null;
 
@@ -125,6 +131,7 @@ export function CpfField({
         label="CPF"
         placeholder="000.000.000-00"
         keyboardType="number-pad"
+        autoFocus
         maxLength={14}
         editable={!busy}
         value={draft}

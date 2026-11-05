@@ -7,7 +7,10 @@ export type PersonalSaveResult =
   | 'offline'
   | 'failed'
   | 'sex_invalid'
+  | 'uncertain'
   | FieldRejection;
+
+export type ResolvedSaveResult = Exclude<PersonalSaveResult, 'uncertain'>;
 
 const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';
@@ -50,6 +53,10 @@ export function classifySaveError(error: DatabaseError): PersonalSaveResult {
   if (error.code === CHECK_VIOLATION) return constraintResult(error.message) ?? 'failed';
   if (!error.code && isNetworkMessage(error.message)) return 'offline';
   return 'failed';
+}
+
+export function isTimeoutError(caught: unknown): boolean {
+  return caught instanceof Error && caught.message === 'timeout';
 }
 
 export function classifyThrown(caught: unknown): PersonalSaveResult {

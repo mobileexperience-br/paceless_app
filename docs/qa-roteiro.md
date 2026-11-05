@@ -2658,3 +2658,21 @@ Frentes A (aparelho, OTA "QA rodada 7"), B (backend remoto) e C (código) dedupl
 | R8-HOME-OFFLINE-GREETING-NO-NAME | — | descartado (consequência aceita de C5-PII-IN-ASYNCSTORAGE-CACHE) |
 | R1A-FONT-CHANGE-NAV | minor | já registrado, reconfirmado |
 | B21-MIGRATION-HISTORY-GAPS | — | descartado (schema correto; drift de histórico no MVP aceito, banco será resetado antes de produção) |
+
+## Rodada 8: correções de CPF, conta e migrations (05/11)
+
+Correções aplicadas no código e no banco. Itens sem print do A12 ainda pendentes de conferência no aparelho.
+
+| id | correção | onde |
+|---|---|---|
+| C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT | `set_own_cpf` retorna sucesso quando o CPF salvo é o mesmo; outro valor continua `cpf_locked`. Timeout vira resultado incerto: o cliente relê o perfil e só mostra "Sem conexão" se os valores não estiverem salvos | migration `20261105050000`, `lib/personalDataSave.ts`, `hooks/useUpdatePersonalData.ts` |
+| B21-USER-LOCAL-TODAY-ANY-USER | `user_local_today(uuid)` recusa `p_user` diferente de `auth.uid()`. Não foi revogado de `authenticated`: a policy de INSERT em `activities` chama a função como esse papel | migration `20261105050100` |
+| B21-IS-VALID-CPF-PUBLIC-ORACLE | `is_valid_cpf` sem EXECUTE para public, anon e authenticated. A CHECK `profiles_cpf_check` virou trigger SECURITY DEFINER (`profiles_validate_cpf`), porque a CHECK rodaria como authenticated em qualquer update de perfil | migration `20261105050200` |
+| B21-NAME-NOT-TRIMMED | trigger `profiles_trim_name` (BEFORE INSERT OR UPDATE OF name) remove espaços das pontas antes do check de nome vazio; backfill dos nomes existentes | migration `20261105050300` |
+| C6-PROFILE-SELECT-STAR-FETCHES-CPF | `PreferencesProvider` e `useCompleteOnboarding` selecionam só as colunas usadas, mais `id`, `created_at` e `updated_at` (exigidos por `parseProfileRow`) | `providers/PreferencesProvider.tsx`, `hooks/useCompleteOnboarding.ts` |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN | revelação do editor prioriza Salvar e Cancelar; o topo do campo fica na área visível. Com fonte 1.3 no A12 o formulário de dados pessoais ainda pode precisar de rodapé fixo acima do teclado | `lib/keyboardReveal.ts` |
+| R8-ACCOUNT-EDITOR-SWITCH-DROPS-DRAFT | trocar de editor com rascunho alterado ou erro visível pede "Descartar alterações?" (`hooks/useAccountEditor.ts`) | `hooks/useAccountEditor.ts` e editores |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | sem NetInfo no projeto (não instalado). Com cache e offline, "Tentar novamente" aparece sempre no card da conta; o refresh também roda ao focar a tela | `app/(app)/(tabs)/profile/account.tsx` |
+| R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT | CPF e data de nascimento abrem com `autoFocus`, como o editor de Nome | `CpfField.tsx`, `PersonalDataForm.tsx`, `PersonalDataCard.tsx` |
+
+Validação: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` (172 testes) limpos. Migrations aplicadas no remoto e testadas como `authenticated` em transação com rollback.

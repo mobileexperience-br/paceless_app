@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifySaveError, classifyThrown, isFieldRejection } from './personalSaveError.ts';
+import { classifySaveError, classifyThrown, isFieldRejection, isTimeoutError } from './personalSaveError.ts';
 
 describe('classifySaveError', () => {
   it('trata CPF repetido como recusa neutra, sem confirmar que existe', () => {
@@ -89,5 +89,14 @@ describe('isFieldRejection', () => {
     assert.equal(isFieldRejection('weight_out_of_range'), true);
     assert.equal(isFieldRejection('sex_invalid'), false);
     assert.equal(isFieldRejection('failed'), false);
+  });
+});
+
+describe('isTimeoutError', () => {
+  it('reconhece só o erro de timeout do withTimeout', () => {
+    assert.equal(isTimeoutError(new Error('timeout')), true);
+    assert.equal(isTimeoutError(new Error('network down')), false);
+    assert.equal(isTimeoutError(new TypeError('Failed to fetch')), false);
+    assert.equal(isTimeoutError('timeout'), false);
   });
 });

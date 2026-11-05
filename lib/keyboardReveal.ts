@@ -34,10 +34,12 @@ export function measureWindow(node: Measurable): Promise<WindowRect> {
 }
 
 export function revealScrollDelta(geometry: RevealGeometry, margins: RevealMargins): number {
-  const topLimit = geometry.viewport.y + margins.top;
-  const fieldOverflow = geometry.field.y - topLimit;
-  if (fieldOverflow < 0) return fieldOverflow;
   const visibleBottom = Math.min(geometry.viewport.y + geometry.viewport.height, geometry.keyboardTop) - margins.bottom;
   const actionsOverflow = geometry.actions.y + geometry.actions.height - visibleBottom;
-  return Math.max(0, Math.min(actionsOverflow, fieldOverflow));
+  if (actionsOverflow <= 0) {
+    const fieldOverflow = geometry.field.y - (geometry.viewport.y + margins.top);
+    return fieldOverflow < 0 ? fieldOverflow : 0;
+  }
+  const fieldRoom = geometry.field.y - geometry.viewport.y;
+  return Math.max(0, Math.min(actionsOverflow, fieldRoom));
 }

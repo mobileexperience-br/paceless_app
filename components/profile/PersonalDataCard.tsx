@@ -34,6 +34,7 @@ interface PersonalDataCardProps {
   onClose: () => void;
   onRevealEditor: (field: ViewInstance | null, actions: ViewInstance | null, keyboardHeight: number) => void;
   onOfflineTap: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 export function PersonalDataCard({
@@ -42,6 +43,7 @@ export function PersonalDataCard({
   onClose,
   onRevealEditor,
   onOfflineTap,
+  onDirtyChange,
 }: PersonalDataCardProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -57,6 +59,15 @@ export function PersonalDataCard({
   useEffect(() => {
     if (editing && keyboardHeight > 0) onRevealEditor(focusedField.current, actionsRef.current, keyboardHeight);
   }, [editing, keyboardHeight, onRevealEditor]);
+
+  useEffect(() => {
+    const changed =
+      draft.birth !== baseline.birth ||
+      draft.sex !== baseline.sex ||
+      draft.height !== baseline.height ||
+      draft.weight !== baseline.weight;
+    onDirtyChange(editing && (changed || hasErrors(errors) || error !== null));
+  }, [editing, draft, baseline, errors, error, onDirtyChange]);
 
   if (!profile) return null;
 
@@ -100,6 +111,7 @@ export function PersonalDataCard({
           onClearError={clearError}
           onFieldFocus={handleFieldFocus}
           onSubmit={submit}
+          autoFocusBirth
         />
         <InlineError message={error} />
         <View ref={actionsRef} style={styles.actions}>

@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pencil } from 'lucide-react-native';
 import { Button } from '@/components/Button';
@@ -16,14 +16,19 @@ interface NameFieldProps {
   editing: boolean;
   onStart: () => void;
   onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function NameField({ name, editing, onStart, onClose }: NameFieldProps): ReactElement {
+export function NameField({ name, editing, onStart, onClose, onDirtyChange }: NameFieldProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { saving, error, save, clearError } = useUpdateName();
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    onDirtyChange(editing && (draft !== (name ?? '') || error !== null));
+  }, [editing, draft, name, error, onDirtyChange]);
 
   const start = (): void => {
     clearError();

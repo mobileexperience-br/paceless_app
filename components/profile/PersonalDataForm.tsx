@@ -21,6 +21,7 @@ interface PersonalDataFormProps {
   onFieldLayout?: (field: ErrorField, y: number) => void;
   onFieldFocus?: (field: ErrorField, anchor: ViewInstance | null) => void;
   onSubmit?: () => void;
+  autoFocusBirth?: boolean;
 }
 
 function ageHelper(birth: string): string | undefined {
@@ -38,6 +39,7 @@ export function PersonalDataForm({
   onFieldLayout,
   onFieldFocus,
   onSubmit,
+  autoFocusBirth,
 }: PersonalDataFormProps): ReactElement {
   const { colors } = useTheme();
   const age = ageHelper(draft.birth);
@@ -65,6 +67,7 @@ export function PersonalDataForm({
           label="Data de nascimento"
           placeholder="DD/MM/AAAA"
           keyboardType="number-pad"
+          autoFocus={autoFocusBirth}
           maxLength={10}
           editable={!disabled}
           value={draft.birth}
