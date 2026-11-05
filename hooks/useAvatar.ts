@@ -9,6 +9,8 @@ import {
   uploadAvatar,
   type AvatarSource,
 } from '@/lib/avatar';
+import { currentProfileRevision } from '@/lib/profileGuard';
+import { fetchProfile } from '@/lib/profileFetch';
 
 interface UseAvatar {
   avatarUrl: string | null;
@@ -22,6 +24,23 @@ function messageFrom(error: unknown): string {
   return error instanceof AvatarError
     ? error.message
     : 'Não foi possível atualizar a foto. Tente novamente.';
+}
+
+async function avatarPathStored(userId: string, path: string): Promise<boolean> {
+  const fresh = await fetchProfile(userId, currentProfileRevision());
+  return fresh.row !== null && !fresh.fromCache && fresh.row.avatar_path === path;
+}
+
+async function saveOrReconcile(userId: string, path: string): Promise<void> {
+  try {
+    await saveAvatarPath(userId, path);
+  } catch (saveError) {
+    const stored =
+      !(saveError instanceof AvatarError) && (await avatarPathStored(userId, path).catch((): boolean => false));
+    if (stored) return;
+    await removeAvatarFile(path).catch((): undefined => undefined);
+    throw saveError;
+  }
 }
 
 export function useAvatar(): UseAvatar {
@@ -41,12 +60,7 @@ export function useAvatar(): UseAvatar {
         if (!uri) return;
         setUploading(true);
         const path = await uploadAvatar(userId, uri);
-        try {
-          await saveAvatarPath(userId, path);
-        } catch (saveError) {
-          if (saveError instanceof AvatarError) await removeAvatarFile(path).catch(() => undefined);
-          throw saveError;
-        }
+        await saveOrReconcile(userId, path);
         applyLocal({ avatar_path: path });
         if (currentPath) await removeAvatarFile(currentPath).catch((): undefined => undefined);
         await refresh();

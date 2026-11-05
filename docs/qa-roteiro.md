@@ -2741,3 +2741,97 @@ Achados novos e reais (7):
 Reconfirmados abertos: B20-NAME-INVISIBLE-CHARS-ACCEPTED (residual: U+E0000-E007F, U+115F/1160, U+FFFC, bidi e ZWSP internos), R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN, B18-MIGRATIONS-NOT-APPLIED-REMOTE (inclui 050100).
 Fechados nesta rodada (backend): B22-NAME-INNER-NEWLINE, B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE, B21-IS-VALID-CPF-PUBLIC-ORACLE, C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT.
 Descartados: oráculo de CPF residual (= P1-CPF-ENUMERATION, depende de DP-119); mapeamento morto de profiles_cpf_check (limpeza, não bug); C9-REVEAL-DELTA-CAN-HIDE-FOCUSED-FIELD (sem print, mesma família de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN; revalidar no aparelho após a OTA).
+
+## Ciclo dados pessoais e CPF, rodada 10: correções de nome e OTA (implementação, 05/11)
+
+| id | status | o que mudou |
+|---|---|---|
+| R10-OTA-STALE-VS-BRANCH | não publicado | OTA bloqueada: fingerprint android atual `e217665f...` (≠ `c339f499...`); o HEAD sem as mudações desta rodada tem o mesmo hash, então a divergência já existia na branch. Publicar só depois de resolver o hash |
+| B23-NAME-TRIM-CLASS-MISMATCH | corrigido | migração `20261105070000_profiles_name_single_rule.sql`: uma função `profile_name_clean` usada por trigger, CHECK e `handle_new_user` |
+| B23-NAME-INNER-U2028 | corrigido | U+2028/U+2029 internos viram espaço (servidor e `normalizeName` no cliente) |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | corrigido | CHECK recusa bidi, ZWSP e tag chars em qualquer posição e exige letra ou número |
+| C9-HANDLE-NEW-USER-NAME-CHECK-ABORTS-SIGNUP | corrigido | nome inválido vira `null` no cadastro, sem abortar o insert |
+| C9-NAME-SAVE-BLOCKS-ON-REFRESH | corrigido | `useUpdateName` libera o salvar após o UPDATE; refresh e `updateUser` em segundo plano |
+| C9-NAME-CLIENT-TRIM-DIFFERS-FROM-SERVER | corrigido | `lib/nameClean.ts` aplicado antes de validar, enviar, aplicar localmente e reconciliar |
+| C9-ACCOUNT-DIRTY-FLAG-SHARED-LAST-WRITER | corrigido | sujo por editor (`lib/accountEditorDirty.ts`); CPF cadastrado fecha o editor de CPF |
+
+Validado como `authenticated` (transação revertida no nome do qa1): `E'\U000E0041'` recusado; `E'ㅤAnaㅤ'` grava `Ana`; `Ana` + U+2028 + `Silva` grava `Ana Silva`; `A` + U+200B + `B` recusado. Cadastro com metadata só de invisíveis cria o perfil com `name` nulo (usuário de teste apagado).
+
+Migrações: no remoto, `user_local_today` já estava com a regra self-only (equivale a `20261105050100`); `20261105060000` nunca foi aplicada e foi substituída pela `20261105070000`. A B18 (drift de histórico) segue aberta.
+
+## Ciclo dados pessoais e CPF — Rodada 11: consolidação do orquestrador (A + B + C)
+
+Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remoto), C (código, HEAD a68d279; tsc, eslint e 182/182 testes limpos). Achados C conferidos no código (`lib/personalData.ts` linhas 88-92, `hooks/useOnboarding.ts` linha 77, `app/(app)/onboarding/index.tsx` BackHandler/ScreenHeader, `components/onboarding/PersonalStep.tsx` linha 92, `hooks/validateAuth.ts` linha 29, `signup.tsx` linha 49).
+
+| id | severidade | status |
+|---|---|---|
+| B24-NAME-RESIDUAL-INVISIBLE-INNER | minor | aberto: recusar U+2060-206F, U+FEFF, U+061C, PUA e U+180E em qualquer posição |
+| B24-NAME-HELPERS-EXPOSED-VIA-RPC | minor | aberto: revoke execute de profile_name_clean/profile_name_valid para public, anon, authenticated |
+| R11-ONB-BACK-DURING-SAVE-STALE-STEP | minor | aberto: voltar não bloqueado durante save; next() usa stepIndex do closure; PersonalStep chama onDone após desmontar |
+| R11-WEIGHT-MASK-DOUBLE-COMMA | minor | aberto: maskWeightKg mantém segunda vírgula ('6,,') e descarta o dígito |
+| R11-NAME-ALNUM-CLASS-MISMATCH-CLIENT-SERVER | minor | aberto: cliente \p{N} x servidor [[:alnum:]]; signup envia name.trim() |
+| R11-OTA-STILL-STALE | — | duplicado de R10-OTA-STALE-VS-BRANCH (segue aberto, fingerprint e217665f ≠ c339f499) |
+| R11-CPF-SUCCESS-STRAY-DISCARD-DIALOG | — | duplicado de R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH (corrigido no HEAD, falta OTA) |
+| R11-ACCOUNT-KB-COVERS-SAVE-REPRO | — | duplicado de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN (OTA antiga) |
+| R11-FONTSCALE-RESETS-NAVIGATION | — | descartado: recriação da activity por mudança de font_scale é comportamento nativo; corrigir exige configChanges (muda fingerprint) |
+| R11-ONB-DRAFT-LOST-ON-KILL | — | descartado: rascunho só em memória por decisão, mesma família de R5-ONB-BACK-LOSES-PERSONAL-DRAFT |
+
+## Ciclo dados pessoais e CPF — Rodada 12: consolidação do orquestrador (A + B + C)
+
+Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remoto, só transações com rollback), C (código, HEAD 9a4f9bf; tsc, eslint e 185/185 testes limpos). Achados C conferidos no código (`app/(app)/onboarding/index.tsx` BackHandler, `hooks/useOnboarding.ts` back(), `hooks/useAvatar.ts` linhas 41-46).
+
+| id | severidade | status |
+|---|---|---|
+| R12-ONB-PERSONAL-SAVE-BACK-NOT-GUARDED | minor | corrigido (código): `PersonalStep` informa o próprio `saving` via `onSavingChange`; a tela bloqueia BackHandler e cabeçalho com `saving \|\| personalSaving`. Sem teste de componente (não há padrão no projeto). |
+| R12-AVATAR-TIMEOUT-ORPHAN-FILE | minor | corrigido (código): erro que não é AvatarError reconcilia com `fetchProfile`; se `avatar_path` é o novo, vira sucesso; senão o arquivo novo é removido e o erro mostrado. |
+| B25-NAME-DIGITS-ONLY-ACCEPTED | minor | corrigido (banco + código): migration `20261105100000_profile_name_requires_letter` troca `[[:alnum:]]` por `[[:alpha:]]` (aplicada no remoto; nenhum perfil tinha nome só com dígitos); cliente exige `\p{L}`. Testes: '12345' recusado, 'Ana 2' aceito. |
+| R12A-WEIGHT-DISPLAY-TRAILING-ZERO | — | descartado: formatWeightKg usa sempre uma casa decimal (70,0 e 65,5), formato consistente por design |
+| R12A-ONB-RADIO-CLIPPED-TAP | — | descartado por ora: reproduzido uma vez, sem confirmação; reabrir se repetir |
+| R10-OTA-STALE-VS-BRANCH | major | segue aberto (OTA "QA rodada 8 review" atrás do HEAD 9a4f9bf) |
+| R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH, R11-WEIGHT-MASK-DOUBLE-COMMA | — | duplicados: corrigidos no HEAD, falta OTA |
+| R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT, R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER, R5-ACCOUNT-KEYBOARD-COVERS-SAVE | — | duplicados (OTA antiga) |
+| B24-NAME-RESIDUAL-INVISIBLE-INNER | — | duplicado: ZWJ/VS16 internos ainda aceitos (decisão de produto pendente) |
+
+## Fechamento do ciclo dados pessoais e CPF (orquestrador, 05/11)
+
+### Veredito
+
+**Pronto para testadores internos no fluxo principal (corrida, gravação, plano, salvamento); não pronto para testadores externos.** O fluxo de corrida foi validado no aparelho até a rodada 9 do QA anterior (play central em todas as abas, sessão guiada, corrida livre, pausa/retomada, GPS negado, offline com fila, resumo e totais batendo com o banco) e nenhuma rodada deste ciclo mexeu nele. Dados pessoais e CPF passaram no aparelho no essencial (validações do onboarding, CPF inválido/duplicado/cadeado, e-mail com cadeado). O que falta:
+
+1. **OTA `preview` do HEAD (659424d).** O aparelho ainda roda "QA rodada 8 review"; as correções das rodadas 9 a 12 só foram validadas no código e no banco. O fingerprint android do HEAD agora bate (`c339f499...`), então a publicação não está mais bloqueada. Depois dela, uma passada curta no aparelho (editores de Minha conta, teclado sobre o Salvar, toque duplo no CPF, máscara de peso, voltar durante o save do onboarding).
+2. **Infra:** SMTP próprio (K-03), provider Apple (K-02), proteção de senha vazada e segredos das Edge Functions.
+3. **Decisões:** prova de posse do CPF (DP-119) e caracteres ZWJ/VS16 no nome (B24 residual).
+4. **Build nativo** para NR4-CONFIG-CHANGE-DROPS-WORKOUT e R11-FONTSCALE-RESETS-NAVIGATION (configChanges muda fingerprint).
+
+### Status final dos achados do ciclo
+
+| id | severidade | status final |
+|---|---|---|
+| K-01 play central | blocker | corrigido e confirmado no aparelho (QA anterior, rodada 9) |
+| R10-OTA-STALE-VS-BRANCH | major (processo) | pendente: fingerprint já bate, falta publicar e revalidar |
+| R9-ACCOUNT-LATE-SAVE-CLOSES-OTHER-EDITOR | major | corrigido no código (600bdf3), sem validação no aparelho |
+| K-02 Apple / K-03 SMTP 429 | major (infra) | pendentes, fora do código |
+| R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH, R9-NAME-TIMEOUT-NOT-RECONCILED, R9-DIRTY-ON-ERROR-ONLY | minor | corrigidos no código, sem validação no aparelho |
+| B20/B22/B23/B25 (regras de nome), C9-* (nome e editores) | minor | corrigidos no código e no banco (função única `profile_name_clean`, exige letra) |
+| B24-NAME-HELPERS-EXPOSED-VIA-RPC | minor | corrigido (`20261105080000`) |
+| B24-NAME-RESIDUAL-INVISIBLE-INNER | minor | parcial: ZWJ/VS16 internos aceitos, decisão de produto pendente |
+| R11-ONB-BACK-DURING-SAVE-STALE-STEP, R12-ONB-PERSONAL-SAVE-BACK-NOT-GUARDED, R11-WEIGHT-MASK-DOUBLE-COMMA, R11-NAME-ALNUM-CLASS-MISMATCH, R12-AVATAR-TIMEOUT-ORPHAN-FILE | minor | corrigidos no código (9a4f9bf, 659424d), sem validação no aparelho |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN / R5-ACCOUNT-KEYBOARD-COVERS-SAVE | minor | corrigido no código, reconfirmado aberto na OTA antiga; revalidar após a OTA |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | minor | aceito (sem NetInfo, decisão da R8) |
+| B18-WEIGHT-ROUNDING | minor | aberto |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | minor | mensagem genérica feita; prova de posse depende de DP-119 |
+| B18-MIGRATIONS-NOT-APPLIED-REMOTE (drift de histórico) | minor | aberto, aceito no MVP; reconciliar antes de `db push` e do merge com a `main` |
+| B16-USER-LOCAL-TODAY-CROSS-USER, NR4-DB-FANOUT | minor | pendentes (do QA anterior) |
+
+### Cobertura
+
+- **Aparelho:** onboarding passo 5/5 (pular, completo, parcial, data impossível, altura fora da faixa), plano gerado nos três casos, Minha conta (e-mail com cadeado, CPF inválido, duplicado, confirmação e cadeado), fonte 1.3 parcial. Tudo na OTA da rodada 8.
+- **Backend:** RLS e triggers de `profiles` como `authenticated` (CPF bloqueado após salvo, regras de nome, `handle_new_user`), grants das funções auxiliares, tudo em transações revertidas.
+- **Código:** tsc, eslint `--max-warnings 0` e testes (185/185 na rodada 12) limpos; fingerprint android do HEAD = `c339f499...`.
+- **Não coberto:** correções das rodadas 9 a 12 no aparelho (OTA), cadastro real (429), Apple/Google completos, tema claro sistemático, matar app no meio do salvar, offline em Minha conta, iOS, TalkBack, paywall/RevenueCat.
+
+### Publicado neste ciclo
+
+- Migrations no remoto: `20261105070000_profiles_name_single_rule`, `20261105080000_profiles_name_inner_and_helper_grants`, `20261105090000_profiles_name_validation_in_trigger`, `20261105100000_profile_name_requires_letter` (mais as de CPF/perfil das rodadas 1 a 8). `20261105060000` nunca aplicada (substituída).
+- Edge Functions: nenhuma nova neste ciclo.
+- OTA `preview`: última é "QA rodada 8 review"; nenhuma OTA depois dela.

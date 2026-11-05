@@ -85,20 +85,21 @@ export function checkHeightCm(text: string): MeasureCheck<number> {
 }
 
 export function maskWeightKg(value: string): string {
-  const normalized = value.replace(/[^\d.,]/g, '').replace(',', '.');
-  const separator = normalized.indexOf('.');
-  if (separator === -1) return normalized.slice(0, 3);
-  const whole = normalized.slice(0, separator).slice(0, 3);
-  const fraction = normalized.slice(separator + 1).replace(/\./g, '').slice(0, 1);
+  const cleaned = value.replace(/[^\d.,]/g, '');
+  const separator = cleaned.search(/[.,]/);
+  if (separator === -1) return cleaned.slice(0, 3);
+  const whole = cleaned.slice(0, separator).slice(0, 3);
+  const fraction = cleaned.slice(separator + 1).replace(/[.,]/g, '').slice(0, 1);
   return `${whole},${fraction}`;
 }
 
 const leadingSeparator = /^[.,]/;
+const multipleSeparators = /[.,].*[.,]/;
 const trailingSeparator = /[.,]$/;
 
 export function checkWeightKg(text: string): WeightCheck {
   const trimmed = text.trim();
-  if (leadingSeparator.test(trimmed)) return { status: 'malformed' };
+  if (leadingSeparator.test(trimmed) || multipleSeparators.test(trimmed)) return { status: 'malformed' };
   const normalized = trimmed.replace(trailingSeparator, '').replace(',', '.');
   const decimals = /^\d+\.(\d+)$/.exec(normalized)?.[1];
   if (decimals !== undefined && decimals.length > 1) return { status: 'format' };

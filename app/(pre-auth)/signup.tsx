@@ -1,13 +1,13 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, Input, Screen, ScreenHeader, SignInOverlay, SocialButton, Text } from '@/components';
+import { Button, Input, InlineError, Screen, ScreenHeader, SignInOverlay, SocialButton, Text } from '@/components';
 import { FooterLink } from '@/components/FooterLink';
-import { InlineError } from '@/components/InlineError';
 import type { InputRef } from '@/components/Input';
 import { LegalNotice } from '@/components/LegalNotice';
 import { useSession } from '@/hooks/useSession';
 import { appVersion, track } from '@/lib/analytics';
+import { normalizeName } from '@/lib/nameClean';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
 import { validateSignUp, type SignUpFieldError } from '@/hooks/validateAuth';
 import { createStyles, layout, sizes, spacing, typography } from '@/theme';
@@ -46,7 +46,7 @@ export default function SignUpScreen(): ReactElement {
     setFieldError(null);
     setServerError(null);
     setSubmitting(true);
-    const result = await signUp(name.trim(), email.trim(), password);
+    const result = await signUp(normalizeName(name), email.trim(), password);
     submittingRef.current = false;
     setSubmitting(false);
     if (result.error) {

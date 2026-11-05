@@ -18,6 +18,7 @@ export default function OnboardingScreen(): ReactElement {
   const { profile, loading: profileLoading } = useProfile();
   const { signOut } = useSession();
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [personalSaving, setPersonalSaving] = useState<boolean>(false);
   const {
     loading,
     stepIndex,
@@ -35,16 +36,22 @@ export default function OnboardingScreen(): ReactElement {
     back,
   } = useOnboarding();
 
+  const busy = saving || personalSaving;
+
+  const onHeaderBack = (): void => {
+    if (!busy) back();
+  };
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', (): boolean => {
       if (stepIndex === 0) return false;
-      back();
+      if (!busy) back();
       return true;
     });
     return (): void => {
       subscription.remove();
     };
-  }, [stepIndex, back]);
+  }, [stepIndex, busy, back]);
 
   if (!profileLoading && profile?.onboarding_completed_at) {
     return <Redirect href="/(app)" />;
@@ -70,13 +77,14 @@ export default function OnboardingScreen(): ReactElement {
 
   return (
     <Screen flush>
-      <ScreenHeader showBack={!isFirst} onBack={back} centerLabel={`${stepIndex + 1} / ${stepCount}`} />
+      <ScreenHeader showBack={!isFirst} onBack={onHeaderBack} centerLabel={`${stepIndex + 1} / ${stepCount}`} />
       <ProgressBar progress={(stepIndex + 1) / stepCount} style={styles.progress} />
 
       {stepKey === 'personal' ? (
         <PersonalStep
           edits={personalEdits}
           onEditsChange={setPersonalEdits}
+          onSavingChange={setPersonalSaving}
           onDone={() => {
             router.replace('/onboarding/plan-ready');
           }}

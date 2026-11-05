@@ -74,13 +74,14 @@ export function useOnboarding(): UseOnboarding {
     }
     await refresh();
     setSaving(false);
-    if (stepIndex < lastIndex) setStepIndex(stepIndex + 1);
+    setStepIndex((index) => (index === stepIndex && index < lastIndex ? index + 1 : index));
     return true;
   }, [answers, refresh, selected, stepIndex, stepKey, userId]);
 
   const back = useCallback((): void => {
-    if (stepIndex > 0) setStepIndex(stepIndex - 1);
-  }, [stepIndex]);
+    if (saving || stepIndex <= 0) return;
+    setStepIndex(stepIndex - 1);
+  }, [saving, stepIndex]);
 
   return {
     loading: profileLoading || !initialized,

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentRef, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Button, InlineError, Text } from '@/components';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
@@ -22,6 +22,7 @@ import { createStyles, layout, spacing } from '@/theme';
 interface PersonalStepProps {
   edits: Partial<PersonalDraft>;
   onEditsChange: (edits: Partial<PersonalDraft>) => void;
+  onSavingChange: (saving: boolean) => void;
   onDone: () => void;
 }
 
@@ -32,7 +33,7 @@ interface FieldPositions {
   fields: Partial<Record<ErrorField, number>>;
 }
 
-export function PersonalStep({ edits, onEditsChange, onDone }: PersonalStepProps): ReactElement {
+export function PersonalStep({ edits, onEditsChange, onSavingChange, onDone }: PersonalStepProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { profile } = useProfile();
@@ -44,7 +45,20 @@ export function PersonalStep({ edits, onEditsChange, onDone }: PersonalStepProps
   const dirty = Object.keys(edits).length > 0;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<FieldPositions>({ form: 0, fields: {} });
-  const filled = draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
+  const mounted = useRef<boolean>(false);
+  useEffect(() => {
+    mounted.current = true;
+    return (): void => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    onSavingChange(saving);
+    return (): void => {
+      onSavingChange(false);
+    };
+  }, [saving, onSavingChange]);
+  const filled =draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
 
   const scrollToFirstError = (found: DraftErrors): void => {
     const offsets = (Object.keys(found) as ErrorField[])
@@ -90,6 +104,7 @@ export function PersonalStep({ edits, onEditsChange, onDone }: PersonalStepProps
       return;
     }
     void save(patch).then((result) => {
+      if (!mounted.current) return;
       if (result === 'saved') onDone();
       else if (isFieldRejection(result)) setErrors((current) => ({ ...current, ...draftErrorsFor(result) }));
     });
