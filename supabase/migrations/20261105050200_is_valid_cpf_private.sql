@@ -1,6 +1,6 @@
-alter table public.profiles drop constraint profiles_cpf_check;
+alter table public.profiles drop constraint if exists profiles_cpf_check;
 
-create function public.profiles_validate_cpf()
+create or replace function public.profiles_validate_cpf()
 returns trigger
 language plpgsql
 security definer
@@ -13,6 +13,8 @@ begin
   return new;
 end;
 $$;
+
+drop trigger if exists profiles_validate_cpf on public.profiles;
 
 create trigger profiles_validate_cpf
   before insert or update of cpf on public.profiles

@@ -1,4 +1,4 @@
-create function public.profiles_guard_client_cpf_insert()
+create or replace function public.profiles_guard_client_cpf_insert()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -10,6 +10,8 @@ begin
   return new;
 end;
 $$;
+
+drop trigger if exists profiles_guard_client_cpf_insert on public.profiles;
 
 create trigger profiles_guard_client_cpf_insert
   before insert on public.profiles
