@@ -2592,3 +2592,19 @@ OTA `01a1a9a3` (QA rodada 5). Observação de processo: o ciclo force-stop, 15 s
 Passou: B18-WEIGHT-ROUNDING e R5-ONB-BACK-LOSES-PERSONAL-DRAFT corrigidos na OTA r5 (peso máx. 3 inteiros e 1 decimal; voltar e avançar mantém o rascunho). Datas 31/02, 2020 e 1900, altura 99 e 251, peso 301: mensagens corretas. Teclado não cobre Continuar no passo 5 nem Salvar em Minha conta (1.0 e 1.3). Pular, parcial (só altura) e completo geram plano; `profiles` confere. Duplo toque em Continuar e em Salvar CPF: um efeito. CPF de outra conta (qa1): mensagem genérica sem confirmar existência. CPF válido salva com cadeado; toque no cadeado, online e offline, mostra "O CPF não pode ser alterado." Limpar peso grava NULL. Salvar offline: "Sem conexão...". Tema claro e fonte 1.3 sem corte. Voltar do Android com edição pendente descarta sem aviso (aceito). K-01: barra e play corretos. Logs Supabase do período: sem erros 4xx/5xx de função nem erro de Postgres. Mudar font_scale volta ao Início (R1A-FONT-CHANGE-NAV, já conhecido).
 
 Não coberto: cadastro (429 já conhecido), Google/Apple, exclusão de conta, TalkBack, rotação.
+
+## Ciclo dados pessoais e CPF, rodada 6: consolidação (orquestrador, 05/11)
+
+Sem blocker nem major. B18-WEIGHT-ROUNDING, R5-ONB-BACK-LOSES-PERSONAL-DRAFT e B18-MIGRATIONS-NOT-APPLIED-REMOTE confirmados como corrigidos. Constraint do nome conferida na migration 20261104150000 (`btrim` só remove espaço comum).
+
+| id | severidade | status |
+|---|---|---|
+| C-RESIDUAL-CPF-LOCKED-NO-NOTICE | minor | aberto |
+| C5-PII-IN-ASYNCSTORAGE-CACHE | minor | aberto (LGPD, avisar Pedro) |
+| B19-NAME-WHITESPACE-ONLY-ACCEPTED | minor | aberto |
+| C5-WEIGHT-TRAILING-SEPARATOR-MSG | minor | aberto |
+| C5-CPF-REJECTED-MSG-REFERS-TO-NONEXISTENT-SUPPORT | minor | aberto |
+| R6-ACCOUNT-OFFLINE-BLANK-WAIT | minor | aberto |
+| R6-HOME-OFFLINE-GREETING-GAP | minor | aberto |
+| R6-ACCOUNT-KB-INPUT-CLIPPED-TOP | minor | aberto |
+| R6-ONB-PERSONAL-DRAFT-LOST-ON-KILL | minor | aceito como limitação (rascunho só em memória; o passo é retomado) |
