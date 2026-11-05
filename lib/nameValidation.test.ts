@@ -15,6 +15,11 @@ describe('validateName', () => {
     assert.equal(validateName('​Ana​'), null);
   });
 
+  it('recusa caractere de controle no meio do nome', () => {
+    assert.notEqual(validateName('Ana\nSilva'), null);
+    assert.notEqual(validateName('Ana\u0007Silva'), null);
+  });
+
   it('mantém o mínimo de dois caracteres visíveis', () => {
     assert.notEqual(validateName('​A'), null);
   });

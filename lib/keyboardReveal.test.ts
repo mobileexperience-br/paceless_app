@@ -44,7 +44,7 @@ describe('revealScrollDelta', () => {
     assert.equal(delta, 748 - (600 - 16));
   });
 
-  it('prioriza os botões quando não cabem campo e botões, sem levar o topo do campo para fora da área visível', () => {
+  it('prioriza os botões: rola até a base do bloco de botões ficar acima do teclado', () => {
     const delta = revealScrollDelta(
       {
         viewport: { y: 100, height: 800 },
@@ -54,6 +54,6 @@ describe('revealScrollDelta', () => {
       },
       margins,
     );
-    assert.equal(delta, Math.min(1248 - 584, 400 - 100));
+    assert.equal(delta, 1248 - (600 - 16));
   });
 });

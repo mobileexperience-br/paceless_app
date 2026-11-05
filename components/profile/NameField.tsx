@@ -17,9 +17,17 @@ interface NameFieldProps {
   onStart: () => void;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  onSavingChange: (saving: boolean) => void;
 }
 
-export function NameField({ name, editing, onStart, onClose, onDirtyChange }: NameFieldProps): ReactElement {
+export function NameField({
+  name,
+  editing,
+  onStart,
+  onClose,
+  onDirtyChange,
+  onSavingChange,
+}: NameFieldProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { saving, error, save, clearError } = useUpdateName();
@@ -27,8 +35,12 @@ export function NameField({ name, editing, onStart, onClose, onDirtyChange }: Na
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    onDirtyChange(editing && (draft !== (name ?? '') || error !== null));
-  }, [editing, draft, name, error, onDirtyChange]);
+    onDirtyChange(editing && draft !== (name ?? ''));
+  }, [editing, draft, name, onDirtyChange]);
+
+  useEffect(() => {
+    onSavingChange(saving);
+  }, [saving, onSavingChange]);
 
   const start = (): void => {
     clearError();

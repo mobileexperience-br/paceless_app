@@ -13,6 +13,7 @@ import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useAccountEditor } from '@/hooks/useAccountEditor';
 import { useDialog } from '@/hooks/useDialog';
 import { useEditorReveal } from '@/hooks/useEditorReveal';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -29,7 +30,9 @@ export default function AccountScreen(): ReactElement {
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
-  const { openEditor, openEditorKind, closeEditor, reportDirty } = useAccountEditor();
+  const { openEditor, openEditorKind, closeEditor, reportDirty, reportSaving } = useAccountEditor();
+  const keyboardHeight = useKeyboardHeight();
+  const keyboardPadding = { paddingBottom: keyboardHeight + layout.screenBottom };
   const [offlineNotice, setOfflineNotice] = useState<boolean>(false);
   const empty = name === null && email === null;
   const profileFailed = profile === null && failed;
@@ -82,6 +85,7 @@ export default function AccountScreen(): ReactElement {
       scrollRef={scrollRef}
       onScroll={onScroll}
       keyboardOffset={insets.top + spacing.xl}
+      style={keyboardPadding}
     >
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>
@@ -101,8 +105,11 @@ export default function AccountScreen(): ReactElement {
               onStart={() => {
                 openEditorKind('name');
               }}
-              onClose={closeEditor}
+              onClose={() => {
+                closeEditor('name');
+              }}
               onDirtyChange={reportDirty}
+              onSavingChange={reportSaving}
             />
             <ListRow
               title="E-mail"
@@ -129,20 +136,26 @@ export default function AccountScreen(): ReactElement {
               onOpen={() => {
                 openEditorKind('cpf');
               }}
-              onClose={closeEditor}
+              onClose={() => {
+                closeEditor('cpf');
+              }}
               onRevealEditor={revealEditor}
               onOfflineTap={showOfflineNotice}
               onDirtyChange={reportDirty}
+              onSavingChange={reportSaving}
             />
             <PersonalDataCard
               editing={openEditor === 'personal'}
               onOpen={() => {
                 openEditorKind('personal');
               }}
-              onClose={closeEditor}
+              onClose={() => {
+                closeEditor('personal');
+              }}
               onRevealEditor={revealEditor}
               onOfflineTap={showOfflineNotice}
               onDirtyChange={reportDirty}
+              onSavingChange={reportSaving}
             />
             {cached && (offline || offlineNotice) ? (
               <ProfileLoadError

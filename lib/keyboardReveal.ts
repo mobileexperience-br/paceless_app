@@ -40,6 +40,5 @@ export function revealScrollDelta(geometry: RevealGeometry, margins: RevealMargi
     const fieldOverflow = geometry.field.y - (geometry.viewport.y + margins.top);
     return fieldOverflow < 0 ? fieldOverflow : 0;
   }
-  const fieldRoom = geometry.field.y - geometry.viewport.y;
-  return Math.max(0, Math.min(actionsOverflow, fieldRoom));
+  return actionsOverflow;
 }

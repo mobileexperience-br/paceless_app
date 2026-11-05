@@ -35,6 +35,7 @@ interface PersonalDataCardProps {
   onRevealEditor: (field: ViewInstance | null, actions: ViewInstance | null, keyboardHeight: number) => void;
   onOfflineTap: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  onSavingChange: (saving: boolean) => void;
 }
 
 export function PersonalDataCard({
@@ -44,6 +45,7 @@ export function PersonalDataCard({
   onRevealEditor,
   onOfflineTap,
   onDirtyChange,
+  onSavingChange,
 }: PersonalDataCardProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -66,8 +68,12 @@ export function PersonalDataCard({
       draft.sex !== baseline.sex ||
       draft.height !== baseline.height ||
       draft.weight !== baseline.weight;
-    onDirtyChange(editing && (changed || hasErrors(errors) || error !== null));
-  }, [editing, draft, baseline, errors, error, onDirtyChange]);
+    onDirtyChange(editing && changed);
+  }, [editing, draft, baseline, onDirtyChange]);
+
+  useEffect(() => {
+    onSavingChange(saving);
+  }, [saving, onSavingChange]);
 
   if (!profile) return null;
 

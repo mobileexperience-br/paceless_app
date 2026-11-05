@@ -25,6 +25,7 @@ interface CpfFieldProps {
   onRevealEditor: (field: ViewInstance | null, actions: ViewInstance | null, keyboardHeight: number) => void;
   onOfflineTap: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  onSavingChange: (saving: boolean) => void;
 }
 
 export function CpfField({
@@ -34,6 +35,7 @@ export function CpfField({
   onRevealEditor,
   onOfflineTap,
   onDirtyChange,
+  onSavingChange,
 }: CpfFieldProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -52,8 +54,8 @@ export function CpfField({
   }, [editing, keyboardHeight, onRevealEditor]);
 
   useEffect(() => {
-    onDirtyChange(editing && (draft !== '' || invalid !== null || error !== null));
-  }, [editing, draft, invalid, error, onDirtyChange]);
+    onDirtyChange(editing && draft !== '');
+  }, [editing, draft, onDirtyChange]);
 
   if (!profile) return null;
 
@@ -92,22 +94,26 @@ export function CpfField({
     }
     setInvalid(null);
     setPending(true);
+    onSavingChange(true);
     void confirm({
       title: 'Confirmar CPF',
       message: `O CPF ${maskCpf(digits)} não poderá ser alterado nem removido depois de salvo. Confira os números antes de continuar.`,
       confirmLabel: 'Salvar CPF',
       cancelLabel: 'Revisar',
       icon: <ShieldAlert size={sizes.iconMd} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />,
-    }).then((confirmed) => {
+    }).then(async (confirmed) => {
       setPending(false);
-      if (!confirmed) return;
-      void saveCpf(digits).then((result) => {
-        if (result === 'saved') onClose();
-        if (result === 'cpf_locked') {
-          onClose();
-          void alert({ title: lockedNotice });
-        }
-      });
+      if (!confirmed) {
+        onSavingChange(false);
+        return;
+      }
+      const result = await saveCpf(digits);
+      if (result === 'saved') onClose();
+      if (result === 'cpf_locked') {
+        onClose();
+        void alert({ title: lockedNotice });
+      }
+      onSavingChange(false);
     });
   };
 
