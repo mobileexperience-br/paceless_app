@@ -2394,3 +2394,31 @@ Anotado para reiniciar o workflow correto sem ninguém no computador. As lentes 
 6. **Logs de produção** das últimas horas, conforme a seção "Erros reais de produção".
 7. **Migrações pendentes** `20261105010000` a `20261105010400`: não aplicar no remoto sem aprovação. Testar só o que não depende delas.
 8. Ao final: rodar `npx tsc --noEmit` e `npx eslint .`, fazer commit em `fix/device-qa`, sem push, e registrar uma tabela "Rodada 2" neste arquivo.
+
+## Ciclo dados pessoais e CPF, rodada 1: consolidação (orquestrador, 04/11)
+
+Frentes A (aparelho), B (backend) e C (código) deduplicadas. Conferido no código: `lib/personalSaveError.ts` (23505 vira `cpf_taken`), `components/profile/CpfField.tsx` (`submit` sem trava enquanto o diálogo está aberto), `lib/personalDraft.ts` (`buildPatch` sempre manda os 4 campos), `hooks/useOnboarding.ts` (`pendingStep(...) ?? 'level'`).
+
+| id | severidade | status |
+|---|---|---|
+| P1-CPF-ENUMERATION (A+B+C) | major | confirmado, corrigir |
+| P1-CPF-DOUBLE-CONFIRM | minor | confirmado, corrigir |
+| P1-ONB-PERSONAL-WIPES-DATA | minor | confirmado, corrigir |
+| P1-PERSONAL-REFRESH-STALE | minor | confirmado, corrigir |
+| P1-STALE-FIELD-ERRORS | minor | confirmado, corrigir |
+| P1-OFFLINE-GENERIC-ERROR | minor | confirmado, corrigir |
+| P1-DATE-ERR-MESSAGE | minor | confirmado, corrigir |
+| P1-LOCK-NO-FEEDBACK | minor | confirmado, corrigir |
+| P1-ONB-RESUME-STEP (A R1P-ONB-DRAFT-LOST-ON-KILL + C C-ONB-RESUME-LEVEL) | minor | confirmado, corrigir |
+| P1-ONB-ERR-BELOW-FOLD | minor | confirmado, corrigir |
+| P1-KEYBOARD-COVERS-SAVE | minor | confirmado, corrigir |
+| P1-ACCOUNT-VIEWPORT-CLIP | minor | confirmado, corrigir |
+| R1P-STALE-DRAFT-OPEN-FORMS | minor | a confirmar (provocado pelos próprios toques) |
+| R1P-AVATAR-GRAY-SQUARE | minor | a confirmar (só fonte 1.3) |
+| C-BIRTH-TZ-EDGE | minor | adiado (caso de borda) |
+| C-PROFILE-CACHE-PII | — | decisão pendente (CPF no AsyncStorage) |
+| R1P-FONT-CHANGE-NAV | — | descartado: já conhecido (R1A-FONT-CHANGE-NAV, precisa build nativo) |
+| B16-UPDATED-AT-CLIENT-WRITABLE | — | descartado: já registrado (B15, migração 20261105010100 pendente) |
+| B16-IS-VALID-CPF-EXECUTABLE-ANON | — | descartado: algoritmo público, não revela dados |
+| B16-CPF-CLEAR-SEMANTICS | — | falso positivo: `buildPatch` não envia `cpf`; o CPF só sai pelo `CpfField` com 11 dígitos válidos |
+| B16-INFO-REST-ERRORS-RAW | — | descartado: comportamento esperado |
