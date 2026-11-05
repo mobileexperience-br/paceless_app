@@ -2569,3 +2569,11 @@ Implementado sem reproduzir no aparelho antes/depois: falta o print de confirma�
 - R5-ONB-BACK-LOSES-PERSONAL-DRAFT: o rascunho do passo 5 fica no estado do onboarding.
 - B18-WEIGHT-ROUNDING: máscara do peso aceita no máximo uma casa decimal e três dígitos inteiros.
 - B18-MIGRATIONS-NOT-APPLIED-REMOTE: seis migrations aplicadas no remoto via CLI; `name = '   '` retorna 23514.
+
+## Ciclo dados pessoais e CPF, rodada 6: Frente B (backend remoto, 05/11)
+
+Executado por SQL como `authenticated` (blocos DO com subtransação revertida, via `supabase db query --linked`). Sem DDL; nenhum dado persistido. Confirmados fechados: B18-MIGRATIONS-NOT-APPLIED-REMOTE (`profiles_name_not_blank_check` existe; nome `'   '` recusado 23514; `avatar_path` de 500 caracteres recusado, 42501 pela policy), checks de sexo (`other`, `MALE` recusados), altura (99 e 251 recusados, 100 aceito), peso (29.9, 300.1, -5 recusados, 30 aceito), nascimento (futuro, 1899, infinity, 13 anos menos 1 dia e 101 anos exatos recusados; 13 e 100 anos exatos e nulo aceitos), limpar todos os campos (UPDATE para null aceito), objetivo e nível antigos recusados, `updated_at` e `cpf` por UPDATE/INSERT direto (42501), DELETE em profiles negado, UPDATE em perfil de outro usuário afeta 0 linhas, `set_own_cpf` com inválido, nulo, vazio e 500 dígitos retorna `cpf_rejected`.
+
+| id | severidade | descrição |
+|---|---|---|
+| B19-NAME-WHITESPACE-ONLY-ACCEPTED | minor | `profiles_name_not_blank_check` usa `btrim` (só espaço). Como `authenticated`: `update profiles set name = E'\t\n' where id = <qa1>` e `set name = E' '` retornam 1 linha, sem erro. Nome só com tab, quebra de linha ou espaço não separável é aceito e a tela pode mostrar nome vazio. Reprodução: bloco DO com `execute` e rollback (`/tmp/claude-1000/qb/t2.sql`). Correção sugerida: validar com `name !~ '^\s*$'` ou `btrim(name, E' \t\n\r ')`, e `trim` no cliente. Não corrigido aqui (sem DDL). |
