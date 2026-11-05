@@ -38,4 +38,18 @@ describe('validateName', () => {
     assert.notEqual(validateName('...'), null);
     assert.equal(validateName('Ação'), null);
   });
+
+  it('recusa sobrescritos e frações que o servidor também recusa', () => {
+    assert.notEqual(validateName('²²'), null);
+    assert.notEqual(validateName('½'), null);
+    assert.equal(validateName('Ana2'), null);
+  });
+
+  it('recusa invisíveis extras no meio do nome e mantém ZWNJ e ZWJ', () => {
+    for (const value of ['A⁠B', 'A﻿B', 'A؜B', 'A᠎B', 'AB', 'A\u{F0000}B']) {
+      assert.notEqual(validateName(value), null, JSON.stringify(value));
+    }
+    assert.equal(validateName('A‌B'), null);
+    assert.equal(validateName('A‍B'), null);
+  });
 });

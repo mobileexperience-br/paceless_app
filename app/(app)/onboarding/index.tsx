@@ -38,13 +38,13 @@ export default function OnboardingScreen(): ReactElement {
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', (): boolean => {
       if (stepIndex === 0) return false;
-      back();
+      if (!saving) back();
       return true;
     });
     return (): void => {
       subscription.remove();
     };
-  }, [stepIndex, back]);
+  }, [stepIndex, saving, back]);
 
   if (!profileLoading && profile?.onboarding_completed_at) {
     return <Redirect href="/(app)" />;

@@ -107,6 +107,12 @@ describe('altura e peso', () => {
     assert.deepEqual(checkWeightKg('.5'), { status: 'malformed' });
   });
 
+  it('recusa peso com mais de um separador como malformado', () => {
+    assert.deepEqual(checkWeightKg('6,,'), { status: 'malformed' });
+    assert.deepEqual(checkWeightKg('6,,5'), { status: 'malformed' });
+    assert.deepEqual(checkWeightKg('65,5,'), { status: 'malformed' });
+  });
+
   it('separa faixa de peso de formato', () => {
     assert.deepEqual(checkWeightKg('301'), { status: 'out_of_range' });
     assert.deepEqual(checkWeightKg('29'), { status: 'out_of_range' });
@@ -123,5 +129,8 @@ describe('maskWeightKg', () => {
     assert.equal(maskWeightKg('65.5.5'), '65,5');
     assert.equal(maskWeightKg('6555'), '655');
     assert.equal(maskWeightKg('abc'), '');
+    assert.equal(maskWeightKg('6,,'), '6,');
+    assert.equal(maskWeightKg('6,,5'), '6,5');
+    assert.equal(maskWeightKg('65,5,'), '65,5');
   });
 });
