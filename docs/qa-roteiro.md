@@ -2458,3 +2458,22 @@ Frentes A (aparelho, OTA "QA rodada 1"), B (backend) e C (código, HEAD dc4748c)
 | C-STALE-ERROR-ON-SEX-CHANGE | minor | novo, corrigir |
 | Demais P1 da rodada 1 | — | corrigidos e verificados |
 | Cadastro por e-mail (429) / login Apple | infra | fora do código, pendente |
+
+## Ciclo dados pessoais e CPF, rodada 3: consolidação (orquestrador, 04/11)
+
+A frente A rodou na OTA "QA rodada 1" (dc4748c). O commit cbcc1c6 ainda não tem OTA, então as correções da rodada 2 não foram validadas no aparelho. Antes da validação da rodada 4 é preciso publicar a OTA preview com o fingerprint conferido.
+
+| id | severidade | status |
+|---|---|---|
+| R2P-ACCOUNT-DEAD-BAND | minor | reaberto: account.tsx:53 ainda soma tabBarHeight ao paddingBottom |
+| R2P-ONB-WEIGHT-BELOW-FOLD | minor | aberto na OTA antiga; validar após a OTA de cbcc1c6 |
+| R3-BIRTH-DB-RANGE-UNMAPPED (B16-BIRTH-DATE-SERVER-UTC-EDGE + C-SAVE-ERR-UNMAPPED-BIRTH-DB) | minor | novo, confirmado |
+| C-SAVE-BLOCKS-ON-REFRESH | minor | novo, confirmado (useUpdatePersonalData.ts:44) |
+| C-CPF-LOCKED-OFFLINE-NO-MESSAGE | minor | novo, confirmado |
+| C-PROFILE-FETCH-FANOUT | minor | novo, confirmado |
+| C-PROFILE-CACHE-WRITE-IN-UPDATER | minor | novo, confirmado (useProfile.ts:123) |
+| B16-CPF-INSERT-GRANT-RESIDUAL | minor | novo, defesa em profundidade (o trigger já bloqueia) |
+| R3-NO-OTA-FOR-CBCC1C6 | processo | anotado: publicar a OTA antes da frente A |
+| R3-QA4-CPF-NOT-RESETTABLE | infra de teste | anotado: CPF travado por trigger; usar contas sem CPF |
+| R3-ACCOUNT-ROW-TAP-OPENS-ALL-FIELDS | a confirmar | não reproduzido de forma isolada; retestar na OTA nova |
+| B16-MIGRATION-VERSION-DRIFT | descartado | drift do banco de MVP aceito; reset antes de produção |
