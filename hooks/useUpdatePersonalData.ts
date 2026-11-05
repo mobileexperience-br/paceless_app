@@ -65,7 +65,7 @@ export function useUpdatePersonalData(): UseUpdatePersonalData {
         void refresh();
         return result;
       }
-      if (result === 'cpf_locked') await refresh();
+      if (result === 'cpf_locked') void refresh();
       setSaving(false);
       if (!isFieldRejection(result)) setError(messages[result]);
       return result;

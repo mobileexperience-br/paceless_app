@@ -23,4 +23,19 @@ describe('validateName', () => {
   it('mantém o mínimo de dois caracteres visíveis', () => {
     assert.notEqual(validateName('​A'), null);
   });
+
+  it('aceita separador de linha interno, que vira espaço', () => {
+    assert.equal(validateName('Ana\u2028Silva'), null);
+  });
+
+  it('recusa bidi, ZWSP e tag char em qualquer posição', () => {
+    for (const value of ['A\u200BB', 'Ana\u202EB', 'Ana\u2066Silva', 'Ana\u{E0041}Silva']) {
+      assert.notEqual(validateName(value), null, JSON.stringify(value));
+    }
+  });
+
+  it('exige letra ou número', () => {
+    assert.notEqual(validateName('...'), null);
+    assert.equal(validateName('Ação'), null);
+  });
 });

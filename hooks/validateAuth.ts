@@ -1,3 +1,4 @@
+import { normalizeName } from '@/lib/nameClean';
 import { visibleLength } from '@/lib/visibleText';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,12 +25,15 @@ export function validateCredentials(email: string, password: string): string | n
 
 export const invalidNameMessage = 'Informe um nome válido.';
 
+const forbiddenNameCharacters = /[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}]/u;
+const letterOrDigit = /[\p{L}\p{N}]/u;
+
 export function validateName(value: string): string | null {
-  const trimmed = value.trim();
-  if (/\p{Cc}/u.test(trimmed)) {
+  const name = normalizeName(value);
+  if (forbiddenNameCharacters.test(name) || !letterOrDigit.test(name)) {
     return invalidNameMessage;
   }
-  if (visibleLength(value) < NAME_MIN_LENGTH || trimmed.length > NAME_MAX_LENGTH) {
+  if (visibleLength(name) < NAME_MIN_LENGTH || name.length > NAME_MAX_LENGTH) {
     return `O nome deve ter entre ${NAME_MIN_LENGTH.toString()} e ${NAME_MAX_LENGTH.toString()} caracteres.`;
   }
   return null;

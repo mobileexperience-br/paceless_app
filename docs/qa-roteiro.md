@@ -2741,3 +2741,20 @@ Achados novos e reais (7):
 Reconfirmados abertos: B20-NAME-INVISIBLE-CHARS-ACCEPTED (residual: U+E0000-E007F, U+115F/1160, U+FFFC, bidi e ZWSP internos), R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN, B18-MIGRATIONS-NOT-APPLIED-REMOTE (inclui 050100).
 Fechados nesta rodada (backend): B22-NAME-INNER-NEWLINE, B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE, B21-IS-VALID-CPF-PUBLIC-ORACLE, C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT.
 Descartados: oráculo de CPF residual (= P1-CPF-ENUMERATION, depende de DP-119); mapeamento morto de profiles_cpf_check (limpeza, não bug); C9-REVEAL-DELTA-CAN-HIDE-FOCUSED-FIELD (sem print, mesma família de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN; revalidar no aparelho após a OTA).
+
+## Ciclo dados pessoais e CPF, rodada 10: correções de nome e OTA (implementação, 05/11)
+
+| id | status | o que mudou |
+|---|---|---|
+| R10-OTA-STALE-VS-BRANCH | não publicado | OTA bloqueada: fingerprint android atual `e217665f...` (≠ `c339f499...`); o HEAD sem as mudações desta rodada tem o mesmo hash, então a divergência já existia na branch. Publicar só depois de resolver o hash |
+| B23-NAME-TRIM-CLASS-MISMATCH | corrigido | migração `20261105070000_profiles_name_single_rule.sql`: uma função `profile_name_clean` usada por trigger, CHECK e `handle_new_user` |
+| B23-NAME-INNER-U2028 | corrigido | U+2028/U+2029 internos viram espaço (servidor e `normalizeName` no cliente) |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | corrigido | CHECK recusa bidi, ZWSP e tag chars em qualquer posição e exige letra ou número |
+| C9-HANDLE-NEW-USER-NAME-CHECK-ABORTS-SIGNUP | corrigido | nome inválido vira `null` no cadastro, sem abortar o insert |
+| C9-NAME-SAVE-BLOCKS-ON-REFRESH | corrigido | `useUpdateName` libera o salvar após o UPDATE; refresh e `updateUser` em segundo plano |
+| C9-NAME-CLIENT-TRIM-DIFFERS-FROM-SERVER | corrigido | `lib/nameClean.ts` aplicado antes de validar, enviar, aplicar localmente e reconciliar |
+| C9-ACCOUNT-DIRTY-FLAG-SHARED-LAST-WRITER | corrigido | sujo por editor (`lib/accountEditorDirty.ts`); CPF cadastrado fecha o editor de CPF |
+
+Validado como `authenticated` (transação revertida no nome do qa1): `E'\U000E0041'` recusado; `E'ㅤAnaㅤ'` grava `Ana`; `Ana` + U+2028 + `Silva` grava `Ana Silva`; `A` + U+200B + `B` recusado. Cadastro com metadata só de invisíveis cria o perfil com `name` nulo (usuário de teste apagado).
+
+Migrações: no remoto, `user_local_today` já estava com a regra self-only (equivale a `20261105050100`); `20261105060000` nunca foi aplicada e foi substituída pela `20261105070000`. A B18 (drift de histórico) segue aberta.

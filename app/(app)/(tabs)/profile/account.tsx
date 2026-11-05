@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ComponentRef, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactElement } from 'react';
 import { StyleSheet, View, type ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
@@ -31,12 +31,17 @@ export default function AccountScreen(): ReactElement {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
   const { openEditor, openEditorKind, closeEditor, reportDirty, reportSaving } = useAccountEditor();
+  const cpfRegistered = (profile?.cpf ?? null) !== null;
   const keyboardHeight = useKeyboardHeight();
   const keyboardPadding = { paddingBottom: keyboardHeight + layout.screenBottom };
   const [offlineNotice, setOfflineNotice] = useState<boolean>(false);
   const empty = name === null && email === null;
   const profileFailed = profile === null && failed;
   const { onScroll, revealEditor } = useEditorReveal(scrollRef);
+
+  useEffect(() => {
+    if (cpfRegistered) closeEditor('cpf');
+  }, [cpfRegistered, closeEditor]);
 
   const showOfflineNotice = useCallback((): void => {
     setOfflineNotice(true);
@@ -108,7 +113,7 @@ export default function AccountScreen(): ReactElement {
               onClose={() => {
                 closeEditor('name');
               }}
-              onDirtyChange={reportDirty}
+              onDirtyChange={reportDirty('name')}
               onSavingChange={reportSaving}
             />
             <ListRow
@@ -141,7 +146,7 @@ export default function AccountScreen(): ReactElement {
               }}
               onRevealEditor={revealEditor}
               onOfflineTap={showOfflineNotice}
-              onDirtyChange={reportDirty}
+              onDirtyChange={reportDirty('cpf')}
               onSavingChange={reportSaving}
             />
             <PersonalDataCard
@@ -154,7 +159,7 @@ export default function AccountScreen(): ReactElement {
               }}
               onRevealEditor={revealEditor}
               onOfflineTap={showOfflineNotice}
-              onDirtyChange={reportDirty}
+              onDirtyChange={reportDirty('personal')}
               onSavingChange={reportSaving}
             />
             {cached && (offline || offlineNotice) ? (

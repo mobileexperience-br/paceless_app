@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { invalidNameMessage, validateName } from '@/hooks/validateAuth';
+import { normalizeName } from '@/lib/nameClean';
 import { currentProfileRevision } from '@/lib/profileGuard';
 import { fetchProfile } from '@/lib/profileFetch';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
@@ -47,7 +48,7 @@ export function useUpdateName(): UseUpdateName {
         setError('Serviço não configurado.');
         return false;
       }
-      const name = value.trim();
+      const name = normalizeName(value);
       setError(null);
       setSaving(true);
       try {
@@ -65,13 +66,13 @@ export function useUpdateName(): UseUpdateName {
           return false;
         }
         applyLocal({ name });
-        await refresh();
-        await withTimeout(supabase.auth.updateUser({ data: { name } })).catch(() => undefined);
+        void refresh();
+        void withTimeout(supabase.auth.updateUser({ data: { name } })).catch(() => undefined);
         return true;
       } catch (caught: unknown) {
         if (isTimeoutError(caught) && (await reconcileName(userId, name).catch(() => false))) {
           applyLocal({ name });
-          await refresh();
+          void refresh();
           return true;
         }
         const networkFailed = caught instanceof Error && isNetworkFailure(caught.message);
