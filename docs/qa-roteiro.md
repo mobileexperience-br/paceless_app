@@ -2676,3 +2676,21 @@ Correções aplicadas no código e no banco. Itens sem print do A12 ainda penden
 | R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT | CPF e data de nascimento abrem com `autoFocus`, como o editor de Nome | `CpfField.tsx`, `PersonalDataForm.tsx`, `PersonalDataCard.tsx` |
 
 Validação: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` (172 testes) limpos. Migrations aplicadas no remoto e testadas como `authenticated` em transação com rollback.
+
+## Ciclo dados pessoais e CPF, rodada 9: Frente B (backend remoto, 05/11)
+
+Executado por `supabase db query --linked` (blocos DO com subtransação revertida, como `authenticated`/`anon`) e por REST/curl com JWT de qa1, qa3 e qa4. Sem DDL; nenhum dado persistido (qa1 segue com `cpf` nulo).
+
+Confirmados fechados: C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT (mesmo CPF 2x = sucesso; outro valor = `cpf_locked`), B21-IS-VALID-CPF-PUBLIC-ORACLE (42501 por SQL e REST), B21-NAME-NOT-TRIMMED (`'  Ana  '` grava `Ana`), B21-USER-LOCAL-TODAY-ANY-USER (`user_local_today(<outro uuid>)` retorna 42501 `forbidden`), B19 (tab, NBSP, ZWSP, ZWJ, BOM, braille, espaço ideográfico, word joiner, NNBSP, LS recusados), P1-CPF-ENUMERATION (CPF de qa4 = `cpf_rejected`; filtro `cpf=eq.` por REST não vê outras contas), CPF por UPDATE/INSERT direto e anon (42501), checks de sexo/altura/peso/nascimento/goal/level/theme/unit/strength, `updated_at`/`created_at`/`id` imutáveis, avatar_path de outro usuário e 256 chars recusados, RLS cruzado (0 linhas), generate-plan (401 sem token e com anon key, 422 `profile_incomplete` para qa3, 200 `unchanged` 2x para qa1, 400 `invalid_body`).
+
+| id | severidade | descrição |
+|---|---|---|
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED (reconfirmado, aberto) | minor | `update profiles set name = E'ㅤ'` (hangul filler), `E'‎'` (LRM), `E'­'` (soft hyphen), `E'́'` (combinante sozinho), `E'️'`, `E'\U000E0041'` (tag char), `E'‮'` (RLO) e `E'᠎'` são aceitos como `authenticated` (len=1, sem erro) e a tela mostra nome visualmente vazio. RLO ainda inverte texto ao redor. Correção: ampliar a classe do `profiles_name_not_blank_check` (Cf, Mn sozinhos, U+3164, U+115F/1160) ou exigir ao menos um `\p{L}\p{N}` na trigger `profiles_trim_name`. |
+| B22-NAME-INNER-NEWLINE | minor | `name = E'Ana\nSilva'` é aceito e gravado com quebra de linha (len=9); o cabeçalho do Início/Perfil pode quebrar. Correção: trocar `[[:cntrl:]]` internos por espaço na trigger ou recusar. |
+| B22-CPF-MASKED-NOT-NORMALIZED | baixa | `set_own_cpf('529.982.247-25')` e com espaços/`\n` dão `cpf_rejected`; só dígitos passam. Correto desde que o cliente normalize (`lib/personalDataSave.ts` envia `cpf`; conferir que remove a máscara). Não é bug do servidor. |
+| B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE | baixa | advisor WARN: `public.profiles_validate_cpf()` (SECURITY DEFINER, da migration `20261105050200`) tem EXECUTE para anon/authenticated. Chamada por REST retorna 404 (função de trigger não exposta), então sem exploração; mesmo assim `revoke execute ... from public, anon, authenticated`. |
+| B22-MIGRATION-DRIFT-USER-LOCAL-TODAY | baixa | remoto mantém `user_local_today(p_user uuid)` com guarda `forbidden` e a policy `activities_insert_own` chama essa overload; a migration `20261105050100` (sem argumento) não está aplicada. Efeito de segurança equivalente; drift de MVP (reset antes de produção). A nota da rodada 8 "migrations aplicadas no remoto" não vale para este item. |
+| B18-WEIGHT-ROUNDING (reconfirmado) | minor | 70.25 grava 70.3; 300.04 grava 300.0; 300.05 recusado. |
+| B22-CREATED-AT-INSERT-GRANT | baixa | `created_at` tem GRANT INSERT para authenticated (cliente pode definir ao criar a própria linha). Sem impacto hoje; remover do grant junto com a revisão de B16. |
+
+Infra (sem mudança): leaked password protection desligado; `device_credentials` com RLS sem policy (INFO). Advisors de performance e logs: consultas de erro do Postgres/Edge nas últimas 24 h retornaram vazio para erros fora dos meus testes (`cpf_*`, check violations, 42501).
