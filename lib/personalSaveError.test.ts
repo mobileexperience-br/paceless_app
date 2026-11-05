@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifySaveError, classifyThrown } from './personalSaveError.ts';
+import { classifySaveError, classifyThrown, isFieldRejection } from './personalSaveError.ts';
 
 describe('classifySaveError', () => {
   it('trata CPF repetido como recusa neutra, sem confirmar que existe', () => {
@@ -34,5 +34,60 @@ describe('classifyThrown', () => {
   it('trata outros erros como falha', () => {
     assert.equal(classifyThrown(new Error('boom')), 'failed');
     assert.equal(classifyThrown('x'), 'failed');
+  });
+});
+
+describe('classifySaveError para dados pessoais', () => {
+  it('mapeia a trava de idade do trigger para a faixa de data de nascimento', () => {
+    assert.equal(
+      classifySaveError({ code: '23514', message: 'birth_date_out_of_range' }),
+      'birth_date_out_of_range',
+    );
+  });
+
+  it('mapeia o piso de data de nascimento pelo nome da constraint', () => {
+    assert.equal(
+      classifySaveError({
+        code: '23514',
+        message: 'new row for relation "profiles" violates check constraint "profiles_birth_date_floor_check"',
+      }),
+      'birth_date_out_of_range',
+    );
+  });
+
+  it('mapeia altura, peso e sexo pelo nome da constraint', () => {
+    assert.equal(
+      classifySaveError({ code: '23514', message: 'violates check constraint "profiles_height_cm_check"' }),
+      'height_out_of_range',
+    );
+    assert.equal(
+      classifySaveError({ code: '23514', message: 'violates check constraint "profiles_weight_kg_check"' }),
+      'weight_out_of_range',
+    );
+    assert.equal(
+      classifySaveError({ code: '23514', message: 'violates check constraint "profiles_sex_check"' }),
+      'sex_invalid',
+    );
+  });
+
+  it('trata CPF inválido por constraint como recusa neutra', () => {
+    assert.equal(
+      classifySaveError({ code: '23514', message: 'violates check constraint "profiles_cpf_check"' }),
+      'cpf_rejected',
+    );
+  });
+
+  it('trata check desconhecida como falha genérica', () => {
+    assert.equal(classifySaveError({ code: '23514', message: 'violates check constraint "outra"' }), 'failed');
+  });
+});
+
+describe('isFieldRejection', () => {
+  it('identifica só os erros que pertencem a um campo', () => {
+    assert.equal(isFieldRejection('birth_date_out_of_range'), true);
+    assert.equal(isFieldRejection('height_out_of_range'), true);
+    assert.equal(isFieldRejection('weight_out_of_range'), true);
+    assert.equal(isFieldRejection('sex_invalid'), false);
+    assert.equal(isFieldRejection('failed'), false);
   });
 });

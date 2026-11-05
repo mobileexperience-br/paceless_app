@@ -2477,3 +2477,18 @@ A frente A rodou na OTA "QA rodada 1" (dc4748c). O commit cbcc1c6 ainda não tem
 | R3-QA4-CPF-NOT-RESETTABLE | infra de teste | anotado: CPF travado por trigger; usar contas sem CPF |
 | R3-ACCOUNT-ROW-TAP-OPENS-ALL-FIELDS | a confirmar | não reproduzido de forma isolada; retestar na OTA nova |
 | B16-MIGRATION-VERSION-DRIFT | descartado | drift do banco de MVP aceito; reset antes de produção |
+
+## Rodada 3 do ciclo de dados pessoais (correções de código)
+
+| ID | Severidade | Correção | Status |
+|---|---|---|---|
+| R2P-ACCOUNT-DEAD-BAND | minor | Minha conta e Configurações do plano usam o padding padrão da Screen (sem `tabBarHeight` extra) | corrigido no código |
+| C-SAVE-BLOCKS-ON-REFRESH | minor | Salvamento "saved" libera "Salvando..." antes do refresh (`void refresh()`); só cpf_locked espera o refresh | corrigido no código |
+| C-CPF-LOCKED-OFFLINE-NO-MESSAGE | minor | Editor de CPF fecha só em "saved"; em cpf_locked sem CPF após o refresh, continua aberto com a mensagem | corrigido no código |
+| R3-BIRTH-DB-RANGE-UNMAPPED | minor | `birth_date_out_of_range` e checks de altura, peso, sexo e CPF viram resultados próprios; faixas mostram erro no campo | corrigido no código, com testes |
+| C-PROFILE-CACHE-WRITE-IN-UPDATER | minor | `applyLocal` monta a linha uma vez, grava o cache uma vez e os listeners só aplicam | corrigido no código |
+| C-PROFILE-FETCH-FANOUT | minor | Carga inicial compartilhada por usuário (promessa em voo); erro sem cache mostra "Tentar novamente" em CPF e dados pessoais | corrigido no código |
+| B16-CPF-INSERT-GRANT-RESIDUAL | minor | Migration `20261105020200_profiles_insert_grant_without_cpf.sql`: INSERT sem `cpf`, aplicada no remoto; insert com CPF como authenticated retorna 42501 | aplicada e verificada |
+| K-01 | blocker | Play central já inicia corrida de qualquer aba (DP-133); barra sem Nutrição | confirmado no código, aguarda aparelho |
+
+Pendências: OTA para o canal preview não publicada porque o hash do fingerprint Android/iOS (`e217665f...`/`8d988d10...`) não bate com os esperados (`c339f499...`/`f15be2bb...`). Nenhum arquivo nativo mudou; a divergência vem de `node_modules` resolvido por symlink para `paceless_app`.

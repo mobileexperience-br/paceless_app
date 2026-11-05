@@ -1,7 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
@@ -11,7 +10,7 @@ import { PersonalDataCard } from '@/components/profile/PersonalDataCard';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useDialog } from '@/hooks/useDialog';
 import { useProfile } from '@/hooks/useProfile';
-import { layout, sizes, spacing } from '@/theme';
+import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 export default function AccountScreen(): ReactElement {
@@ -20,7 +19,6 @@ export default function AccountScreen(): ReactElement {
   const { confirm, alert } = useDialog();
   const { name, email } = useProfile();
   const { deleting, deleteAccount } = useDeleteAccount();
-  const insets = useSafeAreaInsets();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const empty = name === null && email === null;
 
@@ -50,7 +48,7 @@ export default function AccountScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush edges={['top', 'left', 'right']} style={{ paddingBottom: layout.tabBarHeight + Math.max(insets.bottom, spacing.sm) }}>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>
         {empty ? (

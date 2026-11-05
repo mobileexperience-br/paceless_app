@@ -5,18 +5,21 @@ import { Button } from '@/components/Button';
 import { InlineError } from '@/components/InlineError';
 import { ListRow } from '@/components/ListRow';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
+import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { ageFromBirthDate, formatBirthDate, formatWeightKg } from '@/lib/personalData';
 import {
   buildPatch,
+  draftErrorsFor,
   draftFromProfile,
   hasErrors,
   withoutError,
   type DraftErrors,
   type PersonalDraft,
 } from '@/lib/personalDraft';
+import { isFieldRejection } from '@/lib/personalSaveError';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 import { sexLabels } from '@/types/personalData';
 
@@ -26,13 +29,23 @@ const notInformed = 'Não informado';
 export function PersonalDataCard(): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { profile } = useProfile();
+  const { profile, failed, refreshing, refresh } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PersonalDraft>(draftFromProfile(null));
   const [errors, setErrors] = useState<DraftErrors>({});
 
-  if (!profile) return null;
+  if (!profile) {
+    if (!failed) return null;
+    return (
+      <ProfileLoadError
+        refreshing={refreshing}
+        onRetry={() => {
+          void refresh();
+        }}
+      />
+    );
+  }
 
   const start = (): void => {
     setError(null);
@@ -52,6 +65,7 @@ export function PersonalDataCard(): ReactElement | null {
     if (hasErrors(found)) return;
     void save(patch).then((result) => {
       if (result === 'saved') setEditing(false);
+      else if (isFieldRejection(result)) setErrors((current) => ({ ...current, ...draftErrorsFor(result) }));
     });
   };
 

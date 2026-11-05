@@ -9,12 +9,14 @@ import { HEALTH_DISCLAIMER } from '@/lib/healthDisclaimer';
 import {
   buildPatch,
   changedFields,
+  draftErrorsFor,
   draftFromProfile,
   hasErrors,
   withoutError,
   type DraftErrors,
   type PersonalDraft,
 } from '@/lib/personalDraft';
+import { isFieldRejection } from '@/lib/personalSaveError';
 import { createStyles, layout, spacing } from '@/theme';
 
 interface PersonalStepProps {
@@ -81,6 +83,7 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
     }
     void save(patch).then((result) => {
       if (result === 'saved') onDone();
+      else if (isFieldRejection(result)) setErrors((current) => ({ ...current, ...draftErrorsFor(result) }));
     });
   };
 

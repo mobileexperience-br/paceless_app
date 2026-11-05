@@ -33,6 +33,18 @@ type Listener = Dispatch<SetStateAction<Loaded | null>>;
 
 const listeners = new Set<Listener>();
 
+const inflightLoads = new Map<string, Promise<LoadedRow>>();
+
+function loadProfileOnce(userId: string): Promise<LoadedRow> {
+  const existing = inflightLoads.get(userId);
+  if (existing) return existing;
+  const request = fetchProfile(userId).finally(() => {
+    inflightLoads.delete(userId);
+  });
+  inflightLoads.set(userId, request);
+  return request;
+}
+
 function nonEmpty(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
@@ -73,10 +85,15 @@ export function useProfile(): Profile {
   const userId = user?.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const currentUserId = useRef<string | null>(userId);
+  const loadedRef = useRef<Loaded | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   useEffect(() => {
     currentUserId.current = userId;
   }, [userId]);
+
+  useEffect(() => {
+    loadedRef.current = loaded;
+  }, [loaded]);
 
   useEffect(() => {
     listeners.add(setLoaded);
@@ -88,7 +105,7 @@ export function useProfile(): Profile {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    void fetchProfile(userId).then((loadedRow) => {
+    void loadProfileOnce(userId).then((loadedRow) => {
       if (active) setLoaded({ userId, ...loadedRow });
     });
     return (): void => {
@@ -117,14 +134,14 @@ export function useProfile(): Profile {
 
   const applyLocal = useCallback((changes: Partial<ProfileRow>): void => {
     if (!userId) return;
-    const merge = (previous: Loaded | null): Loaded | null => {
-      if (previous?.userId !== userId || previous.row === null) return previous;
-      const row: ProfileRow = { ...previous.row, ...changes };
-      void storeProfileCache(userId, row);
-      return { ...previous, row, failed: false, fromCache: false };
-    };
+    const previous = loadedRef.current;
+    if (previous?.userId !== userId || previous.row === null) return;
+    const row: ProfileRow = { ...previous.row, ...changes };
+    void storeProfileCache(userId, row);
+    const apply = (state: Loaded | null): Loaded | null =>
+      state?.userId === userId && state.row !== null ? { ...state, row, failed: false, fromCache: false } : state;
     listeners.forEach((listener) => {
-      listener(merge);
+      listener(apply);
     });
   }, [userId]);
 

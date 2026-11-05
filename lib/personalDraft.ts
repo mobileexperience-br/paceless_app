@@ -7,6 +7,7 @@ import {
   type BirthDateCheck,
 } from '@/lib/personalData';
 import type { PersonalPatch } from '@/lib/personalDataSave';
+import type { FieldRejection } from '@/lib/personalSaveError';
 import type { PersonalData, Sex } from '@/types/personalData';
 import { personalLimits } from '@/types/personalData';
 
@@ -105,4 +106,10 @@ export function withoutError(errors: DraftErrors, field: keyof DraftErrors): Dra
 
 export function hasErrors(errors: DraftErrors): boolean {
   return Object.keys(errors).length > 0;
+}
+
+export function draftErrorsFor(rejection: FieldRejection): DraftErrors {
+  if (rejection === 'birth_date_out_of_range') return { birth: birthDateMessages.out_of_range };
+  if (rejection === 'height_out_of_range') return { height: heightMessages.out_of_range };
+  return { weight: weightMessages.out_of_range };
 }
