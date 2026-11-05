@@ -4,7 +4,7 @@ import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useTheme } from '@/hooks/useTheme';
-import { ageFromBirthDate, maskBirthDate, parseBirthDate } from '@/lib/personalData';
+import { ageFromBirthDate, maskBirthDate, maskWeightKg, parseBirthDate } from '@/lib/personalData';
 import type { DraftErrors, PersonalDraft } from '@/lib/personalDraft';
 import { layout, spacing } from '@/theme';
 import { sexLabels, sexOptions } from '@/types/personalData';
@@ -18,6 +18,8 @@ interface PersonalDataFormProps {
   onChange: (draft: PersonalDraft) => void;
   onClearError: (field?: ErrorField) => void;
   onFieldLayout?: (field: ErrorField, y: number) => void;
+  onFieldFocus?: (field: ErrorField) => void;
+  onSubmit?: () => void;
 }
 
 function ageHelper(birth: string): string | undefined {
@@ -33,12 +35,17 @@ export function PersonalDataForm({
   onChange,
   onClearError,
   onFieldLayout,
+  onFieldFocus,
+  onSubmit,
 }: PersonalDataFormProps): ReactElement {
   const { colors } = useTheme();
   const age = ageHelper(draft.birth);
   const update = (next: PersonalDraft, field?: ErrorField): void => {
     onChange(next);
     onClearError(field);
+  };
+  const focusField = (field: ErrorField) => (): void => {
+    onFieldFocus?.(field);
   };
   const reportLayout = (field: ErrorField) => (event: LayoutChangeEvent): void => {
     onFieldLayout?.(field, event.nativeEvent.layout.y);
@@ -60,6 +67,7 @@ export function PersonalDataForm({
           maxLength={10}
           editable={!disabled}
           value={draft.birth}
+          onFocus={focusField('birth')}
           error={errors.birth !== undefined}
           {...(age === undefined ? {} : { helper: age })}
           onChangeText={(text) => {
@@ -97,6 +105,7 @@ export function PersonalDataForm({
           maxLength={3}
           editable={!disabled}
           value={draft.height}
+          onFocus={focusField('height')}
           error={errors.height !== undefined}
           onChangeText={(text) => {
             update({ ...draft, height: text.replace(/\D/g, '') }, 'height');
@@ -114,8 +123,11 @@ export function PersonalDataForm({
           editable={!disabled}
           value={draft.weight}
           error={errors.weight !== undefined}
+          returnKeyType="done"
+          onFocus={focusField('weight')}
+          onSubmitEditing={onSubmit}
           onChangeText={(text) => {
-            update({ ...draft, weight: text.replace(/[^\d.,]/g, '') }, 'weight');
+            update({ ...draft, weight: maskWeightKg(text) }, 'weight');
           }}
         />
         {errorText(errors.weight)}

@@ -6,6 +6,7 @@ import { InlineError } from '@/components/InlineError';
 import { ListRow } from '@/components/ListRow';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
 import { useProfile } from '@/hooks/useProfile';
+import { useRevealOnKeyboard } from '@/hooks/useRevealOnKeyboard';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { ageFromBirthDate, formatBirthDate, formatWeightKg } from '@/lib/personalData';
@@ -25,21 +26,29 @@ import { sexLabels } from '@/types/personalData';
 const minTouchTarget = 44;
 const notInformed = 'Não informado';
 
-export function PersonalDataCard(): ReactElement | null {
+interface PersonalDataCardProps {
+  onRevealEditor: () => void;
+}
+
+export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { profile } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
+  const [baseline, setBaseline] = useState<PersonalDraft>(draftFromProfile(null));
   const [draft, setDraft] = useState<PersonalDraft>(draftFromProfile(null));
   const [errors, setErrors] = useState<DraftErrors>({});
+  useRevealOnKeyboard(editing, onRevealEditor);
 
   if (!profile) return null;
 
   const start = (): void => {
     setError(null);
     setErrors({});
-    setDraft(draftFromProfile(profile));
+    const frozen = draftFromProfile(profile);
+    setBaseline(frozen);
+    setDraft(frozen);
     setEditing(true);
   };
 
@@ -49,7 +58,7 @@ export function PersonalDataCard(): ReactElement | null {
   };
 
   const submit = (): void => {
-    const { patch, errors: found } = buildPatch(draft, draftFromProfile(profile));
+    const { patch, errors: found } = buildPatch(draft, baseline);
     setErrors(found);
     if (hasErrors(found)) return;
     void save(patch).then((result) => {
@@ -67,6 +76,7 @@ export function PersonalDataCard(): ReactElement | null {
           disabled={saving}
           onChange={setDraft}
           onClearError={clearError}
+          onSubmit={submit}
         />
         <InlineError message={error} />
         <View style={styles.actions}>

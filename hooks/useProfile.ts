@@ -24,6 +24,7 @@ interface Profile {
   profile: ProfileRow | null;
   loading: boolean;
   failed: boolean;
+  offline: boolean;
   refreshing: boolean;
   refresh: () => Promise<ProfileRefresh>;
   applyLocal: (changes: Partial<ProfileRow>) => void;
@@ -86,7 +87,7 @@ async function fetchProfile(userId: string, since: number, canRetry = true): Pro
     }
     if (result.error) return await cachedOrFailed(userId, classifySaveError(result.error) === 'offline');
     const row = parseProfileRow(result.data);
-    if (row === null) return { row: null, failed: true, fromCache: false, offline: false };
+    if (row === null) return { row: null, failed: false, fromCache: false, offline: false };
     if (isCurrentProfile(userId, since)) void storeProfileCache(userId, row);
     return { row, failed: false, fromCache: false, offline: false };
   } catch (caught) {
@@ -174,6 +175,7 @@ export function useProfile(): Profile {
     profile,
     loading: userId !== null && current === null,
     failed: current?.failed ?? false,
+    offline: current?.offline ?? false,
     refreshing,
     refresh,
   };

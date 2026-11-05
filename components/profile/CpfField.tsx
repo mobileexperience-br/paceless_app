@@ -7,6 +7,7 @@ import { Input } from '@/components/Input';
 import { ListRow } from '@/components/ListRow';
 import { useDialog } from '@/hooks/useDialog';
 import { useProfile } from '@/hooks/useProfile';
+import { useRevealOnKeyboard } from '@/hooks/useRevealOnKeyboard';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { isValidCpf, maskCpf, onlyDigits } from '@/lib/personalData';
@@ -15,7 +16,11 @@ import { createStyles, layout, sizes, spacing } from '@/theme';
 const minTouchTarget = 44;
 const lockedNotice = 'O CPF não pode ser alterado.';
 
-export function CpfField(): ReactElement | null {
+interface CpfFieldProps {
+  onRevealEditor: () => void;
+}
+
+export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { confirm, alert } = useDialog();
@@ -25,6 +30,7 @@ export function CpfField(): ReactElement | null {
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  useRevealOnKeyboard(editing, onRevealEditor);
 
   if (!profile) return null;
 

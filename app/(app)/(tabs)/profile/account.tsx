@@ -1,5 +1,5 @@
-import { useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef, type ReactElement } from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
@@ -18,12 +18,17 @@ export default function AccountScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
   const { confirm, alert } = useDialog();
-  const { name, email, profile, failed, refreshing, refresh } = useProfile();
+  const { name, email, profile, failed, offline, refreshing, refresh } = useProfile();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
   const empty = name === null && email === null;
   const profileFailed = profile === null && failed;
+
+  const revealEditor = useCallback((): void => {
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }, []);
 
   const retryLoad = (): void => {
     void refresh().then(setRetryResult);
@@ -55,7 +60,7 @@ export default function AccountScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush edges={['top', 'left', 'right']}>
+    <Screen scroll flush edges={['top', 'left', 'right']} scrollRef={scrollRef}>
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>
         {empty ? (
@@ -82,12 +87,12 @@ export default function AccountScreen(): ReactElement {
             {profileFailed ? (
               <ProfileLoadError
                 refreshing={refreshing}
-                offline={retryResult === 'offline'}
+                offline={retryResult === 'offline' || offline}
                 onRetry={retryLoad}
               />
             ) : null}
-            <CpfField />
-            <PersonalDataCard />
+            <CpfField onRevealEditor={revealEditor} />
+            <PersonalDataCard onRevealEditor={revealEditor} />
           </Card>
           </>
         )}

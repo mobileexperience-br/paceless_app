@@ -1,4 +1,4 @@
-import { type ReactNode, type ReactElement } from 'react';
+import { type ComponentRef, type ReactNode, type ReactElement, type Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -18,6 +18,7 @@ interface ScreenProps {
   dark?: boolean;
   edges?: Edge[];
   style?: ViewStyle;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }
 
 const defaultEdges: Edge[] = ['top', 'bottom', 'left', 'right'];
@@ -29,6 +30,7 @@ export function Screen({
   dark = false,
   edges = defaultEdges,
   style,
+  scrollRef,
 }: ScreenProps): ReactElement {
   const { colors } = useTheme();
   const background = dark ? palettes.dark.background : colors.background;
@@ -42,6 +44,7 @@ export function Screen({
           style={styles.content}
         >
           <ScrollView
+            ref={scrollRef}
             automaticallyAdjustKeyboardInsets
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"

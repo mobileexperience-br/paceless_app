@@ -26,7 +26,7 @@ function messageFrom(error: unknown): string {
 
 export function useAvatar(): UseAvatar {
   const { user } = useSession();
-  const { profile, avatarUrl, refresh } = useProfile();
+  const { profile, avatarUrl, applyLocal, refresh } = useProfile();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id ?? null;
@@ -47,6 +47,7 @@ export function useAvatar(): UseAvatar {
           if (saveError instanceof AvatarError) await removeAvatarFile(path).catch(() => undefined);
           throw saveError;
         }
+        applyLocal({ avatar_path: path });
         if (currentPath) await removeAvatarFile(currentPath).catch((): undefined => undefined);
         await refresh();
       } catch (caught) {
@@ -55,7 +56,7 @@ export function useAvatar(): UseAvatar {
         setUploading(false);
       }
     },
-    [userId, currentPath, refresh],
+    [userId, currentPath, applyLocal, refresh],
   );
 
   const remove = useCallback(async (): Promise<void> => {
@@ -64,6 +65,7 @@ export function useAvatar(): UseAvatar {
     setUploading(true);
     try {
       await saveAvatarPath(userId, null);
+      applyLocal({ avatar_path: null });
       await removeAvatarFile(currentPath).catch((): undefined => undefined);
       await refresh();
     } catch (caught) {
@@ -71,7 +73,7 @@ export function useAvatar(): UseAvatar {
     } finally {
       setUploading(false);
     }
-  }, [userId, currentPath, refresh]);
+  }, [userId, currentPath, applyLocal, refresh]);
 
   return { avatarUrl, uploading, error, pickAndUpload, remove };
 }

@@ -22,7 +22,7 @@ interface UseUpdateName {
 
 export function useUpdateName(): UseUpdateName {
   const { user } = useSession();
-  const { refresh } = useProfile();
+  const { applyLocal, refresh } = useProfile();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id ?? null;
@@ -51,6 +51,7 @@ export function useUpdateName(): UseUpdateName {
           setError(networkFailed ? OFFLINE_MESSAGE : saveError);
           return false;
         }
+        applyLocal({ name });
         await refresh();
         await withTimeout(supabase.auth.updateUser({ data: { name } })).catch(() => undefined);
         return true;
@@ -62,7 +63,7 @@ export function useUpdateName(): UseUpdateName {
         setSaving(false);
       }
     },
-    [userId, refresh],
+    [userId, applyLocal, refresh],
   );
 
   const clearError = useCallback((): void => {

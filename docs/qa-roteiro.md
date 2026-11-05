@@ -2554,3 +2554,18 @@ Fontes: aparelho (OTA 01a1a973), backend remoto e leitura de código. Os achados
 | C4-BIRTH-UTC-VS-LOCAL-DAY | minor | duplicado de B16-BIRTH-DATE-SERVER-UTC-EDGE |
 | R5-CPF-LOCKED-DB-ERROR-CODE | info | descartado (proteção efetiva, só o código difere) |
 | B-REGRESSION-CHECK | info | descartado (informativo, sem regressão) |
+
+## Rodada 5: correções implementadas (dados pessoais e CPF)
+
+Implementado sem reproduzir no aparelho antes/depois: falta o print de confirmação. Itens do ciclo "dados pessoais e CPF":
+
+- R5-ACCOUNT-KEYBOARD-COVERS-SAVE: Minha conta rola até o fim quando o teclado abre (CPF e dados pessoais); Enter no Peso dispara Salvar.
+- R2P-ONB-WEIGHT-BELOW-FOLD: o campo focado no onboarding rola para o topo da área de rolagem, acima do rodapé.
+- C4-PERSONAL-BASELINE-RECOMPUTED: a base de comparação é congelada ao abrir a edição.
+- C4-NAME-SAVE-STALE-AFTER-REFRESH-FAIL e avatar: `applyLocal` antes do `refresh`.
+- C4-GATE-ROW-MISSING-MSG: linha ausente mostra "Não encontramos o seu perfil." com saída; erro real e offline seguem com mensagem de conexão.
+- C4-GATE-RETRY-NO-FEEDBACK-RESIDUAL e C4-ACCOUNT-INITIAL-OFFLINE-GENERIC: resultado do "Tentar novamente" e `offline` expostos.
+- C4-ONB-CLEAR-ALL-BLOCKED: Continuar fica ativo quando o rascunho difere do salvo, mesmo vazio.
+- R5-ONB-BACK-LOSES-PERSONAL-DRAFT: o rascunho do passo 5 fica no estado do onboarding.
+- B18-WEIGHT-ROUNDING: máscara do peso aceita no máximo uma casa decimal e três dígitos inteiros.
+- B18-MIGRATIONS-NOT-APPLIED-REMOTE: seis migrations aplicadas no remoto via CLI; `name = '   '` retorna 23514.

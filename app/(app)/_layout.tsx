@@ -4,18 +4,33 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import { Button, EmptyState, InlineError, Screen } from '@/components';
 import { useHealthAutoSync } from '@/hooks/useHealthAutoSync';
 import { useQueueFlush } from '@/hooks/useQueueFlush';
-import { useProfile } from '@/hooks/useProfile';
+import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
 import { usePushTokenSync } from '@/hooks/usePushTokenSync';
 import { useReminderSync } from '@/hooks/useReminderSync';
 import { useResumeWorkout } from '@/hooks/useResumeWorkout';
 import { useSession } from '@/hooks/useSession';
 import { useTheme } from '@/hooks/useTheme';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { spacing } from '@/theme';
+
+function failureDescription(retry: ProfileRefresh | null, offline: boolean): string {
+  if (retry === 'offline' || (retry === null && offline)) return OFFLINE_MESSAGE;
+  if (retry === 'failed') return 'Não foi possível carregar seus dados. Tente novamente.';
+  return 'Verifique sua conexão e tente novamente.';
+}
 
 export default function AppLayout(): ReactElement | null {
   const { colors } = useTheme();
   const { session, loading, recovering, signOut } = useSession();
-  const { profile, loading: profileLoading, failed: profileFailed, refreshing: profileRefreshing, refresh: refreshProfile } = useProfile();
+  const {
+    profile,
+    loading: profileLoading,
+    failed: profileFailed,
+    offline: profileOffline,
+    refreshing: profileRefreshing,
+    refresh: refreshProfile,
+  } = useProfile();
+  const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
   const segments = useSegments();
   const [signOutError, setSignOutError] = useState<string | null>(null);
   useReminderSync();
@@ -47,7 +62,7 @@ export default function AppLayout(): ReactElement | null {
           title={profileFailed ? 'Não foi possível carregar sua conta.' : 'Não encontramos o seu perfil.'}
           description={
             profileFailed
-              ? 'Verifique sua conexão e tente novamente.'
+              ? failureDescription(retryResult, profileOffline)
               : 'Tente novamente em instantes ou saia da conta.'
           }
           action={
@@ -57,7 +72,7 @@ export default function AppLayout(): ReactElement | null {
                 variant="secondary"
                 disabled={profileRefreshing}
                 onPress={() => {
-                  void refreshProfile();
+                  void refreshProfile().then(setRetryResult);
                 }}
               />
               <Button

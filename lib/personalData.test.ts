@@ -9,6 +9,7 @@ import {
   parseBirthDate,
   checkHeightCm,
   checkWeightKg,
+  maskWeightKg,
 } from './personalData.ts';
 
 const today = new Date(2026, 10, 4);
@@ -101,5 +102,17 @@ describe('altura e peso', () => {
     assert.deepEqual(checkWeightKg('301'), { status: 'out_of_range' });
     assert.deepEqual(checkWeightKg('29'), { status: 'out_of_range' });
     assert.deepEqual(checkWeightKg('abc'), { status: 'format' });
+  });
+});
+
+describe('maskWeightKg', () => {
+  it('aceita no maximo uma casa decimal e tres digitos inteiros', () => {
+    assert.equal(maskWeightKg('6'), '6');
+    assert.equal(maskWeightKg('65'), '65');
+    assert.equal(maskWeightKg('65.5'), '65,5');
+    assert.equal(maskWeightKg('65,55'), '65,5');
+    assert.equal(maskWeightKg('65.5.5'), '65,5');
+    assert.equal(maskWeightKg('6555'), '655');
+    assert.equal(maskWeightKg('abc'), '');
   });
 });

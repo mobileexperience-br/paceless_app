@@ -20,6 +20,8 @@ import { isFieldRejection } from '@/lib/personalSaveError';
 import { createStyles, layout, spacing } from '@/theme';
 
 interface PersonalStepProps {
+  edits: Partial<PersonalDraft>;
+  onEditsChange: (edits: Partial<PersonalDraft>) => void;
   onDone: () => void;
 }
 
@@ -30,16 +32,16 @@ interface FieldPositions {
   fields: Partial<Record<ErrorField, number>>;
 }
 
-export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
+export function PersonalStep({ edits, onEditsChange, onDone }: PersonalStepProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { profile } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
   const baseline = useMemo<PersonalDraft>(() => draftFromProfile(profile), [profile]);
-  const [edits, setEdits] = useState<Partial<PersonalDraft>>({});
   const draft: PersonalDraft = { ...baseline, ...edits };
   const [errors, setErrors] = useState<DraftErrors>({});
   const [footerHeight, setFooterHeight] = useState<number>(0);
+  const dirty = Object.keys(edits).length > 0;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<FieldPositions>({ form: 0, fields: {} });
   const filled = draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
@@ -59,7 +61,13 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
   };
 
   const changeDraft = (next: PersonalDraft): void => {
-    setEdits(changedFields(next, baseline));
+    onEditsChange(changedFields(next, baseline));
+  };
+
+  const revealField = (field: ErrorField): void => {
+    const offset = positions.current.fields[field];
+    if (offset === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, positions.current.form + offset - spacing.xl), animated: true });
   };
 
   const reportFormLayout = (event: LayoutChangeEvent): void => {
@@ -114,6 +122,7 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
             onChange={changeDraft}
             onClearError={clearError}
             onFieldLayout={reportFieldLayout}
+            onFieldFocus={revealField}
           />
         </View>
         <Text variant="caption" color={colors.textSecondary} center>
@@ -125,7 +134,7 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
         <InlineError message={error} />
         <Button
           label={saving ? 'Salvando...' : 'Continuar'}
-          disabled={!filled || saving}
+          disabled={!(filled || dirty) || saving}
           onPress={submit}
         />
         <Button variant="text" label="Pular" disabled={saving} onPress={onDone} />

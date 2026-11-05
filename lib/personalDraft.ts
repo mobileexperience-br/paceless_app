@@ -39,7 +39,7 @@ const heightMessages = {
 };
 
 const weightMessages = {
-  format: 'Informe o peso em kg, com no máximo uma casa decimal (ex.: 65,5).',
+  format: 'Use no máximo uma casa decimal.',
   out_of_range: `O peso deve estar entre ${String(personalLimits.minWeightKg)} e ${String(personalLimits.maxWeightKg)} kg.`,
 };
 

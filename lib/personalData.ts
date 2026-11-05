@@ -82,6 +82,15 @@ export function checkHeightCm(text: string): MeasureCheck<number> {
   return inRange ? { status: 'valid', value } : { status: 'out_of_range' };
 }
 
+export function maskWeightKg(value: string): string {
+  const normalized = value.replace(/[^\d.,]/g, '').replace(',', '.');
+  const separator = normalized.indexOf('.');
+  if (separator === -1) return normalized.slice(0, 3);
+  const whole = normalized.slice(0, separator).slice(0, 3);
+  const fraction = normalized.slice(separator + 1).replace(/\./g, '').slice(0, 1);
+  return `${whole},${fraction}`;
+}
+
 export function checkWeightKg(text: string): MeasureCheck<number> {
   const normalized = text.trim().replace(',', '.');
   const decimals = /^\d+\.(\d+)$/.exec(normalized)?.[1];
