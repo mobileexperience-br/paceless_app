@@ -2440,3 +2440,21 @@ Commit de correção na `fix/device-qa`, sem push. Itens do Próximo ciclo corri
 - P1-ACCOUNT-VIEWPORT-CLIP: Minha conta tem padding inferior de `tabBarHeight + screenBottom`.
 
 Confirmação no aparelho (antes/depois com print) pendente.
+
+## Ciclo dados pessoais e CPF, rodada 2: consolidação (orquestrador, 04/11)
+
+Frentes A (aparelho, OTA "QA rodada 1"), B (backend) e C (código, HEAD dc4748c) deduplicadas. 10 dos 12 achados da rodada 1 confirmados corrigidos no aparelho. Dois reabertos: P1-ONB-PERSONAL-WIPES-DATA (reproduzido 2x; `useState(() => draftFromProfile(profile))` só roda no primeiro render, com `profile` ainda nulo) e P1-CPF-ENUMERATION (a correção só trocou a mensagem; a API ainda devolve 409/23505 vs 200).
+
+| id | severidade | status |
+|---|---|---|
+| P1-ONB-PERSONAL-WIPES-DATA | major | reaberto, corrigir |
+| P1-CPF-ENUMERATION (camada API) | major | reaberto, corrigir (RPC opaca) |
+| R2P-ONB-WEIGHT-BELOW-FOLD | minor | novo, corrigir |
+| R2P-ACCOUNT-DEAD-BAND | minor | novo, corrigir |
+| C-PERSONAL-SAVE-ERR-BELOW-FOLD | minor | novo, corrigir |
+| C-WEIGHT-WRONG-MESSAGE | minor | novo, corrigir |
+| C-CPF-LOCKED-STALE-UI | minor | novo, corrigir |
+| C-PROFILE-CACHE-STALE-AFTER-SAVE | minor | novo, corrigir |
+| C-STALE-ERROR-ON-SEX-CHANGE | minor | novo, corrigir |
+| Demais P1 da rodada 1 | — | corrigidos e verificados |
+| Cadastro por e-mail (429) / login Apple | infra | fora do código, pendente |
