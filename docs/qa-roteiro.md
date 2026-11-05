@@ -2694,3 +2694,20 @@ Confirmados fechados: C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT (mesmo CPF 2x = 
 | B22-CREATED-AT-INSERT-GRANT | baixa | `created_at` tem GRANT INSERT para authenticated (cliente pode definir ao criar a própria linha). Sem impacto hoje; remover do grant junto com a revisão de B16. |
 
 Infra (sem mudança): leaked password protection desligado; `device_credentials` com RLS sem policy (INFO). Advisors de performance e logs: consultas de erro do Postgres/Edge nas últimas 24 h retornaram vazio para erros fora dos meus testes (`cpf_*`, check violations, 42501).
+
+## Ciclo dados pessoais e CPF — Rodada 9: consolidação do orquestrador (A + B + C)
+
+| id | severidade | status |
+|---|---|---|
+| R9-ACCOUNT-LATE-SAVE-CLOSES-OTHER-EDITOR | major | novo, aberto (confirmado no código: `closeEditor` incondicional em `hooks/useAccountEditor.ts`; `CpfField`/`NameField`/`PersonalDataCard` chamam `onClose` ao fim do save mesmo após troca de editor) |
+| R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH | minor | novo, aberto (mesma raiz: troca de editor permitida durante o save) |
+| R9-NAME-TIMEOUT-NOT-RECONCILED | minor | novo, aberto |
+| R9-DIRTY-ON-ERROR-ONLY | minor | novo, aberto |
+| B22-NAME-INNER-NEWLINE | minor | novo, aberto |
+| B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE | minor | novo, aberto (não explorável por REST; higiene) |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN | minor | reaberto (fix da R8 não vale no aparelho; afeta CPF e data) |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | minor | reconfirmado, aberto (decisão da R8: sem NetInfo) |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | minor | reconfirmado, aberto; absorve R9-TRIM-NAME-ASCII-SPACE-ONLY |
+| B18-WEIGHT-ROUNDING | minor | reconfirmado, aberto |
+| B22-MIGRATION-DRIFT-USER-LOCAL-TODAY | — | duplicado de B18-MIGRATIONS-NOT-APPLIED-REMOTE (drift aceito no MVP) |
+| B22-CREATED-AT-INSERT-GRANT | — | descartado (sem impacto) |
