@@ -2775,3 +2775,19 @@ Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remot
 | R11-ACCOUNT-KB-COVERS-SAVE-REPRO | — | duplicado de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN (OTA antiga) |
 | R11-FONTSCALE-RESETS-NAVIGATION | — | descartado: recriação da activity por mudança de font_scale é comportamento nativo; corrigir exige configChanges (muda fingerprint) |
 | R11-ONB-DRAFT-LOST-ON-KILL | — | descartado: rascunho só em memória por decisão, mesma família de R5-ONB-BACK-LOSES-PERSONAL-DRAFT |
+
+## Ciclo dados pessoais e CPF — Rodada 12: consolidação do orquestrador (A + B + C)
+
+Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remoto, só transações com rollback), C (código, HEAD 9a4f9bf; tsc, eslint e 185/185 testes limpos). Achados C conferidos no código (`app/(app)/onboarding/index.tsx` BackHandler, `hooks/useOnboarding.ts` back(), `hooks/useAvatar.ts` linhas 41-46).
+
+| id | severidade | status |
+|---|---|---|
+| R12-ONB-PERSONAL-SAVE-BACK-NOT-GUARDED | minor | aberto: guard de Voltar só olha o `saving` de useOnboarding; o save do passo Pessoal (useUpdatePersonalData) fica fora, Voltar funciona e o onDone é descartado |
+| R12-AVATAR-TIMEOUT-ORPHAN-FILE | minor | aberto: timeout de saveAvatarPath não é AvatarError, então o arquivo enviado não é removido nem reconciliado |
+| B25-NAME-DIGITS-ONLY-ACCEPTED | minor | aberto: profile_name_valid aceita nome só com dígitos ('12345'); exigir ao menos uma letra no servidor e no cliente |
+| R12A-WEIGHT-DISPLAY-TRAILING-ZERO | — | descartado: formatWeightKg usa sempre uma casa decimal (70,0 e 65,5), formato consistente por design |
+| R12A-ONB-RADIO-CLIPPED-TAP | — | descartado por ora: reproduzido uma vez, sem confirmação; reabrir se repetir |
+| R10-OTA-STALE-VS-BRANCH | major | segue aberto (OTA "QA rodada 8 review" atrás do HEAD 9a4f9bf) |
+| R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH, R11-WEIGHT-MASK-DOUBLE-COMMA | — | duplicados: corrigidos no HEAD, falta OTA |
+| R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT, R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER, R5-ACCOUNT-KEYBOARD-COVERS-SAVE | — | duplicados (OTA antiga) |
+| B24-NAME-RESIDUAL-INVISIBLE-INNER | — | duplicado: ZWJ/VS16 internos ainda aceitos (decisão de produto pendente) |
