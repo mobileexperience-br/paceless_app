@@ -72,17 +72,24 @@ export function parseBirthDate(masked: string, today: Date = new Date()): string
   return check.status === 'valid' ? check.iso : null;
 }
 
-export function parseHeightCm(text: string): number | null {
-  if (!/^\d{3}$/.test(text.trim())) return null;
-  const value = Number(text);
-  return value >= personalLimits.minHeightCm && value <= personalLimits.maxHeightCm ? value : null;
+export type MeasureCheck<T> = { status: 'valid'; value: T } | { status: 'format' | 'out_of_range' };
+
+export function checkHeightCm(text: string): MeasureCheck<number> {
+  const trimmed = text.trim();
+  if (!/^\d{3}$/.test(trimmed)) return { status: 'format' };
+  const value = Number(trimmed);
+  const inRange = value >= personalLimits.minHeightCm && value <= personalLimits.maxHeightCm;
+  return inRange ? { status: 'valid', value } : { status: 'out_of_range' };
 }
 
-export function parseWeightKg(text: string): number | null {
+export function checkWeightKg(text: string): MeasureCheck<number> {
   const normalized = text.trim().replace(',', '.');
-  if (!/^\d{2,3}(\.\d)?$/.test(normalized)) return null;
+  const decimals = /^\d+\.(\d+)$/.exec(normalized)?.[1];
+  if (decimals !== undefined && decimals.length > 1) return { status: 'format' };
+  if (!/^\d+(\.\d)?$/.test(normalized)) return { status: 'format' };
   const value = Number(normalized);
-  return value >= personalLimits.minWeightKg && value <= personalLimits.maxWeightKg ? value : null;
+  const inRange = value >= personalLimits.minWeightKg && value <= personalLimits.maxWeightKg;
+  return inRange ? { status: 'valid', value } : { status: 'out_of_range' };
 }
 
 export function formatWeightKg(value: number): string {

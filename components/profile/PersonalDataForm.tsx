@@ -16,7 +16,7 @@ interface PersonalDataFormProps {
   errors: DraftErrors;
   disabled?: boolean;
   onChange: (draft: PersonalDraft) => void;
-  onClearError: (field: ErrorField) => void;
+  onClearError: (field?: ErrorField) => void;
   onFieldLayout?: (field: ErrorField, y: number) => void;
 }
 
@@ -38,7 +38,7 @@ export function PersonalDataForm({
   const age = ageHelper(draft.birth);
   const update = (next: PersonalDraft, field?: ErrorField): void => {
     onChange(next);
-    if (field !== undefined) onClearError(field);
+    onClearError(field);
   };
   const reportLayout = (field: ErrorField) => (event: LayoutChangeEvent): void => {
     onFieldLayout?.(field, event.nativeEvent.layout.y);

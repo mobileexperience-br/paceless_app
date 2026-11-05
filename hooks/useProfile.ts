@@ -119,7 +119,9 @@ export function useProfile(): Profile {
     if (!userId) return;
     const merge = (previous: Loaded | null): Loaded | null => {
       if (previous?.userId !== userId || previous.row === null) return previous;
-      return { ...previous, row: { ...previous.row, ...changes }, failed: false, fromCache: false };
+      const row: ProfileRow = { ...previous.row, ...changes };
+      void storeProfileCache(userId, row);
+      return { ...previous, row, failed: false, fromCache: false };
     };
     listeners.forEach((listener) => {
       listener(merge);

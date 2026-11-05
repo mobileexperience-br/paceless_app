@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type ReactElement } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Button, InlineError, Text } from '@/components';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
@@ -8,6 +8,7 @@ import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { HEALTH_DISCLAIMER } from '@/lib/healthDisclaimer';
 import {
   buildPatch,
+  changedFields,
   draftFromProfile,
   hasErrors,
   withoutError,
@@ -32,8 +33,11 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
   const styles = useThemedStyles(makeStyles);
   const { profile } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
-  const [draft, setDraft] = useState<PersonalDraft>(() => draftFromProfile(profile));
+  const baseline = useMemo<PersonalDraft>(() => draftFromProfile(profile), [profile]);
+  const [edits, setEdits] = useState<Partial<PersonalDraft>>({});
+  const draft: PersonalDraft = { ...baseline, ...edits };
   const [errors, setErrors] = useState<DraftErrors>({});
+  const [footerHeight, setFooterHeight] = useState<number>(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<FieldPositions>({ form: 0, fields: {} });
   const filled = draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
@@ -47,9 +51,13 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
     scrollRef.current?.scrollTo({ y: Math.max(0, target), animated: true });
   };
 
-  const clearError = (field: ErrorField): void => {
-    setErrors((current) => withoutError(current, field));
+  const clearError = (field?: ErrorField): void => {
+    if (field !== undefined) setErrors((current) => withoutError(current, field));
     setError(null);
+  };
+
+  const changeDraft = (next: PersonalDraft): void => {
+    setEdits(changedFields(next, baseline));
   };
 
   const reportFormLayout = (event: LayoutChangeEvent): void => {
@@ -60,15 +68,19 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
     positions.current.fields[field] = y;
   };
 
+  const reportFooterLayout = (event: LayoutChangeEvent): void => {
+    setFooterHeight(event.nativeEvent.layout.height);
+  };
+
   const submit = (): void => {
-    const { patch, errors: found } = buildPatch(draft);
+    const { patch, errors: found } = buildPatch(draft, baseline);
     setErrors(found);
     if (hasErrors(found)) {
       scrollToFirstError(found);
       return;
     }
-    void save(patch).then((saved) => {
-      if (saved) onDone();
+    void save(patch).then((result) => {
+      if (result === 'saved') onDone();
     });
   };
 
@@ -80,7 +92,7 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
       <ScrollView
         ref={scrollRef}
         style={styles.flex}
-        contentContainerStyle={styles.body}
+        contentContainerStyle={[styles.body, { paddingBottom: footerHeight + spacing.xl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -96,18 +108,18 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
             draft={draft}
             errors={errors}
             disabled={saving}
-            onChange={setDraft}
+            onChange={changeDraft}
             onClearError={clearError}
             onFieldLayout={reportFieldLayout}
           />
         </View>
-        <InlineError message={error} />
-      </ScrollView>
-
-      <View style={styles.footer}>
         <Text variant="caption" color={colors.textSecondary} center>
           {HEALTH_DISCLAIMER}
         </Text>
+      </ScrollView>
+
+      <View style={styles.footer} onLayout={reportFooterLayout}>
+        <InlineError message={error} />
         <Button
           label={saving ? 'Salvando...' : 'Continuar'}
           disabled={!filled || saving}
@@ -127,7 +139,6 @@ const makeStyles = createStyles(() =>
     body: {
       paddingHorizontal: layout.screenPadding,
       paddingTop: spacing.xxl,
-      paddingBottom: spacing.xxl,
       gap: spacing.xxl,
     },
     intro: {
@@ -135,8 +146,9 @@ const makeStyles = createStyles(() =>
     },
     footer: {
       paddingHorizontal: layout.screenPadding,
-      paddingBottom: spacing.xxl,
-      gap: spacing.md,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.lg,
+      gap: spacing.sm,
     },
   }),
 );

@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
-import { savePersonalData, type PersonalPatch } from '@/lib/personalDataSave';
+import { savePersonalData, saveOwnCpf, type PersonalPatch } from '@/lib/personalDataSave';
 import type { PersonalSaveResult } from '@/lib/personalSaveError';
+import type { ProfileRow } from '@/types/database';
 
 const messages: Record<Exclude<PersonalSaveResult, 'saved'>, string> = {
   cpf_rejected: 'Não foi possível validar este CPF. Confira os números ou fale com o suporte.',
@@ -15,7 +16,8 @@ const messages: Record<Exclude<PersonalSaveResult, 'saved'>, string> = {
 interface UseUpdatePersonalData {
   saving: boolean;
   error: string | null;
-  save: (patch: PersonalPatch) => Promise<boolean>;
+  save: (patch: PersonalPatch) => Promise<PersonalSaveResult>;
+  saveCpf: (cpf: string) => Promise<PersonalSaveResult>;
   setError: (message: string | null) => void;
 }
 
@@ -26,25 +28,39 @@ export function useUpdatePersonalData(): UseUpdatePersonalData {
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id ?? null;
 
-  const save = useCallback(
-    async (patch: PersonalPatch): Promise<boolean> => {
+  const commit = useCallback(
+    async (
+      changes: Partial<ProfileRow>,
+      write: (id: string) => Promise<PersonalSaveResult>,
+    ): Promise<PersonalSaveResult> => {
       if (userId === null) {
         setError(messages.failed);
-        return false;
+        return 'failed';
       }
       setError(null);
       setSaving(true);
-      const result = await savePersonalData(userId, patch);
-      if (result === 'saved') {
-        applyLocal(patch);
-        await refresh();
-      }
+      const result = await write(userId);
+      if (result === 'saved') applyLocal(changes);
+      if (result === 'saved' || result === 'cpf_locked') await refresh();
       setSaving(false);
       if (result !== 'saved') setError(messages[result]);
-      return result === 'saved';
+      return result;
     },
     [userId, applyLocal, refresh],
   );
 
-  return { saving, error, save, setError };
+  const save = useCallback(
+    (patch: PersonalPatch): Promise<PersonalSaveResult> => {
+      if (Object.keys(patch).length === 0) return Promise.resolve('saved');
+      return commit(patch, (id) => savePersonalData(id, patch));
+    },
+    [commit],
+  );
+
+  const saveCpf = useCallback(
+    (cpf: string): Promise<PersonalSaveResult> => commit({ cpf }, () => saveOwnCpf(cpf)),
+    [commit],
+  );
+
+  return { saving, error, save, saveCpf, setError };
 }

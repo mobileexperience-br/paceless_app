@@ -41,17 +41,17 @@ export function PersonalDataCard(): ReactElement | null {
     setEditing(true);
   };
 
-  const clearError = (field: keyof DraftErrors): void => {
-    setErrors((current) => withoutError(current, field));
+  const clearError = (field?: keyof DraftErrors): void => {
+    if (field !== undefined) setErrors((current) => withoutError(current, field));
     setError(null);
   };
 
   const submit = (): void => {
-    const { patch, errors: found } = buildPatch(draft);
+    const { patch, errors: found } = buildPatch(draft, draftFromProfile(profile));
     setErrors(found);
     if (hasErrors(found)) return;
-    void save(patch).then((saved) => {
-      if (saved) setEditing(false);
+    void save(patch).then((result) => {
+      if (result === 'saved') setEditing(false);
     });
   };
 

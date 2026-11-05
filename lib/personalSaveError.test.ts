@@ -11,6 +11,10 @@ describe('classifySaveError', () => {
     assert.equal(classifySaveError({ code: 'P0001', message: 'cpf_locked' }), 'cpf_locked');
   });
 
+  it('reconhece a recusa opaca do RPC de CPF', () => {
+    assert.equal(classifySaveError({ code: 'P0001', message: 'cpf_rejected' }), 'cpf_rejected');
+  });
+
   it('reconhece falha de rede sem código de banco', () => {
     assert.equal(classifySaveError({ message: 'TypeError: Network request failed' }), 'offline');
   });

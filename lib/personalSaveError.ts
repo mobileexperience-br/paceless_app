@@ -15,6 +15,7 @@ function isNetworkMessage(message: string | undefined): boolean {
 
 export function classifySaveError(error: DatabaseError): PersonalSaveResult {
   if (error.message?.includes('cpf_locked')) return 'cpf_locked';
+  if (error.message?.includes('cpf_rejected')) return 'cpf_rejected';
   if (error.code === UNIQUE_VIOLATION) return 'cpf_rejected';
   if (!error.code && isNetworkMessage(error.message)) return 'offline';
   return 'failed';

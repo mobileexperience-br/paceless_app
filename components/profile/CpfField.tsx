@@ -20,7 +20,7 @@ export function CpfField(): ReactElement | null {
   const styles = useThemedStyles(makeStyles);
   const { confirm, alert } = useDialog();
   const { profile } = useProfile();
-  const { saving, error, save, setError } = useUpdatePersonalData();
+  const { saving, error, saveCpf, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -68,8 +68,8 @@ export function CpfField(): ReactElement | null {
     }).then((confirmed) => {
       setPending(false);
       if (!confirmed) return;
-      void save({ cpf: digits }).then((saved) => {
-        if (saved) setEditing(false);
+      void saveCpf(digits).then((result) => {
+        if (result === 'saved' || result === 'cpf_locked') setEditing(false);
       });
     });
   };
