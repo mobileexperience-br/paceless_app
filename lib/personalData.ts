@@ -47,18 +47,29 @@ export function formatBirthDate(isoDate: string): string {
   return match ? `${match[3] ?? ''}/${match[2] ?? ''}/${match[1] ?? ''}` : '';
 }
 
-export function parseBirthDate(masked: string, today: Date = new Date()): string | null {
+export type BirthDateCheck =
+  | { status: 'valid'; iso: string }
+  | { status: 'impossible' }
+  | { status: 'out_of_range' };
+
+export function checkBirthDate(masked: string, today: Date = new Date()): BirthDateCheck {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(masked);
-  if (!match) return null;
+  if (!match) return { status: 'impossible' };
   const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(year, month - 1, day);
   const real =
     date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-  if (!real) return null;
+  if (!real) return { status: 'impossible' };
   const iso = `${match[3] ?? ''}-${match[2] ?? ''}-${match[1] ?? ''}`;
   const age = ageFromBirthDate(iso, today);
-  const inRange = age !== null && age >= personalLimits.minAge && age <= personalLimits.maxAge;
-  return inRange ? iso : null;
+  if (age === null) return { status: 'impossible' };
+  const inRange = age >= personalLimits.minAge && age <= personalLimits.maxAge;
+  return inRange ? { status: 'valid', iso } : { status: 'out_of_range' };
+}
+
+export function parseBirthDate(masked: string, today: Date = new Date()): string | null {
+  const check = checkBirthDate(masked, today);
+  return check.status === 'valid' ? check.iso : null;
 }
 
 export function parseHeightCm(text: string): number | null {

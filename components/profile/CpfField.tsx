@@ -13,16 +13,18 @@ import { isValidCpf, maskCpf, onlyDigits } from '@/lib/personalData';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
 const minTouchTarget = 44;
+const lockedNotice = 'O CPF não pode ser alterado.';
 
 export function CpfField(): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { confirm } = useDialog();
+  const { confirm, alert } = useDialog();
   const { profile } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   if (!profile) return null;
 
@@ -33,6 +35,9 @@ export function CpfField(): ReactElement | null {
         subtitle={maskCpf(profile.cpf)}
         divider
         accessibilityHint="Não pode ser alterado"
+        onPress={() => {
+          void alert({ title: lockedNotice });
+        }}
         trailing={<Lock size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
       />
     );
@@ -46,12 +51,14 @@ export function CpfField(): ReactElement | null {
   };
 
   const submit = (): void => {
+    if (pending || saving) return;
     const digits = onlyDigits(draft);
     if (!isValidCpf(digits)) {
       setInvalid('Informe um CPF válido.');
       return;
     }
     setInvalid(null);
+    setPending(true);
     void confirm({
       title: 'Confirmar CPF',
       message: `O CPF ${maskCpf(digits)} não poderá ser alterado nem removido depois de salvo. Confira os números antes de continuar.`,
@@ -59,6 +66,7 @@ export function CpfField(): ReactElement | null {
       cancelLabel: 'Revisar',
       icon: <ShieldAlert size={sizes.iconMd} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />,
     }).then((confirmed) => {
+      setPending(false);
       if (!confirmed) return;
       void save({ cpf: digits }).then((saved) => {
         if (saved) setEditing(false);
@@ -78,6 +86,8 @@ export function CpfField(): ReactElement | null {
     );
   }
 
+  const busy = saving || pending;
+
   return (
     <View style={styles.container}>
       <Input
@@ -85,8 +95,7 @@ export function CpfField(): ReactElement | null {
         placeholder="000.000.000-00"
         keyboardType="number-pad"
         maxLength={14}
-        autoFocus
-        editable={!saving}
+        editable={!busy}
         value={draft}
         error={invalid !== null}
         helper="Só pode ser informado uma vez e não poderá ser alterado depois."
@@ -102,13 +111,13 @@ export function CpfField(): ReactElement | null {
         <Button
           variant="text"
           label="Cancelar"
-          disabled={saving}
+          disabled={busy}
           onPress={() => {
             setEditing(false);
           }}
           style={styles.touch}
         />
-        <Button label={saving ? 'Salvando...' : 'Salvar'} disabled={saving} onPress={submit} style={styles.save} />
+        <Button label={saving ? 'Salvando...' : 'Salvar'} disabled={busy} onPress={submit} style={styles.save} />
       </View>
     </View>
   );

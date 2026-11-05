@@ -2422,3 +2422,21 @@ Frentes A (aparelho), B (backend) e C (código) deduplicadas. Conferido no códi
 | B16-IS-VALID-CPF-EXECUTABLE-ANON | — | descartado: algoritmo público, não revela dados |
 | B16-CPF-CLEAR-SEMANTICS | — | falso positivo: `buildPatch` não envia `cpf`; o CPF só sai pelo `CpfField` com 11 dígitos válidos |
 | B16-INFO-REST-ERRORS-RAW | — | descartado: comportamento esperado |
+
+## Ciclo dados pessoais e CPF, rodada 1: correções (implementação, 04/11)
+
+Commit de correção na `fix/device-qa`, sem push. Itens do Próximo ciclo corrigidos no código, com decisões em `docs/decisoes-provisorias-prd.md` (DP-135):
+
+- P1-CPF-ENUMERATION: 23505 vira mensagem genérica (`cpf_rejected`).
+- P1-CPF-DOUBLE-CONFIRM: `pending` bloqueia Salvar e o envio enquanto o diálogo está aberto.
+- P1-ONB-PERSONAL-WIPES-DATA: o passo pessoal parte dos dados salvos (`draftFromProfile`).
+- P1-PERSONAL-REFRESH-STALE: `applyLocal(patch)` logo após salvar, depois `refresh()`.
+- P1-STALE-FIELD-ERRORS: erro do campo some ao editar o campo.
+- P1-OFFLINE-GENERIC-ERROR: falha de rede mostra "Sem conexão. Verifique sua internet e tente novamente.".
+- P1-DATE-ERR-MESSAGE: data impossível e idade fora de 13 a 100 têm mensagens separadas.
+- P1-LOCK-NO-FEEDBACK: linhas travadas de CPF e e-mail mostram aviso ao tocar.
+- P1-ONB-RESUME-STEP: onboarding com as 4 respostas reabre no passo pessoal.
+- P1-ONB-ERR-BELOW-FOLD e P1-KEYBOARD-COVERS-SAVE: passo pessoal com teclado, Continuar rola até o primeiro campo inválido; autoFocus do CPF removido.
+- P1-ACCOUNT-VIEWPORT-CLIP: Minha conta tem padding inferior de `tabBarHeight + screenBottom`.
+
+Confirmação no aparelho (antes/depois com print) pendente.

@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 export default function AccountScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
-  const { confirm } = useDialog();
+  const { confirm, alert } = useDialog();
   const { name, email } = useProfile();
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function AccountScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush style={styles.scroll}>
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>
         {empty ? (
@@ -67,6 +67,9 @@ export default function AccountScreen(): ReactElement {
               subtitle={email ?? 'Não informado'}
               divider
               accessibilityHint="Não pode ser alterado"
+              onPress={() => {
+                void alert({ title: 'O e-mail não pode ser alterado aqui.' });
+              }}
               trailing={<Lock size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
             />
             <CpfField />
@@ -95,5 +98,8 @@ const styles = StyleSheet.create({
   body: {
     paddingHorizontal: layout.screenPadding,
     gap: layout.cardGap,
+  },
+  scroll: {
+    paddingBottom: layout.tabBarHeight + layout.screenBottom,
   },
 });

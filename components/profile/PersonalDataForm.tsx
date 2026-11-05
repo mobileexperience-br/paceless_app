@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
@@ -9,11 +9,15 @@ import type { DraftErrors, PersonalDraft } from '@/lib/personalDraft';
 import { layout, spacing } from '@/theme';
 import { sexLabels, sexOptions } from '@/types/personalData';
 
+type ErrorField = keyof DraftErrors;
+
 interface PersonalDataFormProps {
   draft: PersonalDraft;
   errors: DraftErrors;
   disabled?: boolean;
   onChange: (draft: PersonalDraft) => void;
+  onClearError: (field: ErrorField) => void;
+  onFieldLayout?: (field: ErrorField, y: number) => void;
 }
 
 function ageHelper(birth: string): string | undefined {
@@ -22,9 +26,23 @@ function ageHelper(birth: string): string | undefined {
   return age === null ? undefined : `${String(age)} anos`;
 }
 
-export function PersonalDataForm({ draft, errors, disabled, onChange }: PersonalDataFormProps): ReactElement {
+export function PersonalDataForm({
+  draft,
+  errors,
+  disabled,
+  onChange,
+  onClearError,
+  onFieldLayout,
+}: PersonalDataFormProps): ReactElement {
   const { colors } = useTheme();
   const age = ageHelper(draft.birth);
+  const update = (next: PersonalDraft, field?: ErrorField): void => {
+    onChange(next);
+    if (field !== undefined) onClearError(field);
+  };
+  const reportLayout = (field: ErrorField) => (event: LayoutChangeEvent): void => {
+    onFieldLayout?.(field, event.nativeEvent.layout.y);
+  };
   const errorText = (message: string | undefined): ReactElement | null =>
     message ? (
       <Text variant="caption" color={colors.danger}>
@@ -34,7 +52,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
 
   return (
     <View style={styles.form}>
-      <View style={styles.field}>
+      <View style={styles.field} onLayout={reportLayout('birth')}>
         <Input
           label="Data de nascimento"
           placeholder="DD/MM/AAAA"
@@ -45,7 +63,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
           error={errors.birth !== undefined}
           {...(age === undefined ? {} : { helper: age })}
           onChangeText={(text) => {
-            onChange({ ...draft, birth: maskBirthDate(text) });
+            update({ ...draft, birth: maskBirthDate(text) }, 'birth');
           }}
         />
         {errorText(errors.birth)}
@@ -62,7 +80,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
               active={draft.sex === option}
               disabled={disabled === true}
               onPress={() => {
-                onChange({ ...draft, sex: draft.sex === option ? null : option });
+                update({ ...draft, sex: draft.sex === option ? null : option });
               }}
             >
               <Text variant="bodyStrong">{sexLabels[option]}</Text>
@@ -71,7 +89,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
         </View>
       </View>
 
-      <View style={styles.field}>
+      <View style={styles.field} onLayout={reportLayout('height')}>
         <Input
           label="Altura (cm)"
           placeholder="Ex.: 170"
@@ -81,13 +99,13 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
           value={draft.height}
           error={errors.height !== undefined}
           onChangeText={(text) => {
-            onChange({ ...draft, height: text.replace(/\D/g, '') });
+            update({ ...draft, height: text.replace(/\D/g, '') }, 'height');
           }}
         />
         {errorText(errors.height)}
       </View>
 
-      <View style={styles.field}>
+      <View style={styles.field} onLayout={reportLayout('weight')}>
         <Input
           label="Peso (kg)"
           placeholder="Ex.: 65,5"
@@ -97,7 +115,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
           value={draft.weight}
           error={errors.weight !== undefined}
           onChangeText={(text) => {
-            onChange({ ...draft, weight: text.replace(/[^\d.,]/g, '') });
+            update({ ...draft, weight: text.replace(/[^\d.,]/g, '') }, 'weight');
           }}
         />
         {errorText(errors.weight)}

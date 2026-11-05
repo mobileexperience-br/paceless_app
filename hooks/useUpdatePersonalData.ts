@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { savePersonalData, type PersonalPatch } from '@/lib/personalDataSave';
 import type { PersonalSaveResult } from '@/lib/personalSaveError';
 
 const messages: Record<Exclude<PersonalSaveResult, 'saved'>, string> = {
-  cpf_taken: 'Este CPF já está cadastrado em outra conta.',
+  cpf_rejected: 'Não foi possível validar este CPF. Confira os números ou fale com o suporte.',
   cpf_locked: 'O CPF já foi informado e não pode ser alterado.',
+  offline: OFFLINE_MESSAGE,
   failed: 'Não foi possível salvar. Tente novamente.',
 };
 
@@ -19,7 +21,7 @@ interface UseUpdatePersonalData {
 
 export function useUpdatePersonalData(): UseUpdatePersonalData {
   const { user } = useSession();
-  const { refresh } = useProfile();
+  const { applyLocal, refresh } = useProfile();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id ?? null;
@@ -33,12 +35,15 @@ export function useUpdatePersonalData(): UseUpdatePersonalData {
       setError(null);
       setSaving(true);
       const result = await savePersonalData(userId, patch);
-      if (result === 'saved') await refresh();
+      if (result === 'saved') {
+        applyLocal(patch);
+        await refresh();
+      }
       setSaving(false);
       if (result !== 'saved') setError(messages[result]);
       return result === 'saved';
     },
-    [userId, refresh],
+    [userId, applyLocal, refresh],
   );
 
   return { saving, error, save, setError };

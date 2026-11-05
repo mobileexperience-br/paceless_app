@@ -13,6 +13,7 @@ import {
   buildPatch,
   draftFromProfile,
   hasErrors,
+  withoutError,
   type DraftErrors,
   type PersonalDraft,
 } from '@/lib/personalDraft';
@@ -40,6 +41,11 @@ export function PersonalDataCard(): ReactElement | null {
     setEditing(true);
   };
 
+  const clearError = (field: keyof DraftErrors): void => {
+    setErrors((current) => withoutError(current, field));
+    setError(null);
+  };
+
   const submit = (): void => {
     const { patch, errors: found } = buildPatch(draft);
     setErrors(found);
@@ -52,7 +58,13 @@ export function PersonalDataCard(): ReactElement | null {
   if (editing) {
     return (
       <View style={styles.container}>
-        <PersonalDataForm draft={draft} errors={errors} disabled={saving} onChange={setDraft} />
+        <PersonalDataForm
+          draft={draft}
+          errors={errors}
+          disabled={saving}
+          onChange={setDraft}
+          onClearError={clearError}
+        />
         <InlineError message={error} />
         <View style={styles.actions}>
           <Button

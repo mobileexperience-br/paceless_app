@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
-import { classifySaveError, type PersonalSaveResult } from '@/lib/personalSaveError';
+import { classifySaveError, classifyThrown, type PersonalSaveResult } from '@/lib/personalSaveError';
 import type { ProfileRow } from '@/types/database';
 
 export type PersonalPatch = Partial<Pick<ProfileRow, 'birth_date' | 'sex' | 'height_cm' | 'weight_kg' | 'cpf'>>;
@@ -12,7 +12,7 @@ export async function savePersonalData(userId: string, patch: PersonalPatch): Pr
     if (result.error) return classifySaveError(result.error);
     const rows: unknown = result.data;
     return Array.isArray(rows) && rows.length > 0 ? 'saved' : 'failed';
-  } catch {
-    return 'failed';
+  } catch (caught: unknown) {
+    return classifyThrown(caught);
   }
 }

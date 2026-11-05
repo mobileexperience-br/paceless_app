@@ -1,38 +1,85 @@
-import { useState, type ReactElement } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactElement } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Button, InlineError, Text } from '@/components';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
+import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { HEALTH_DISCLAIMER } from '@/lib/healthDisclaimer';
-import { buildPatch, emptyDraft, hasErrors, type DraftErrors, type PersonalDraft } from '@/lib/personalDraft';
+import {
+  buildPatch,
+  draftFromProfile,
+  hasErrors,
+  withoutError,
+  type DraftErrors,
+  type PersonalDraft,
+} from '@/lib/personalDraft';
 import { createStyles, layout, spacing } from '@/theme';
 
 interface PersonalStepProps {
   onDone: () => void;
 }
 
+type ErrorField = keyof DraftErrors;
+
+interface FieldPositions {
+  form: number;
+  fields: Partial<Record<ErrorField, number>>;
+}
+
 export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { saving, error, save } = useUpdatePersonalData();
-  const [draft, setDraft] = useState<PersonalDraft>(emptyDraft);
+  const { profile } = useProfile();
+  const { saving, error, save, setError } = useUpdatePersonalData();
+  const [draft, setDraft] = useState<PersonalDraft>(() => draftFromProfile(profile));
   const [errors, setErrors] = useState<DraftErrors>({});
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const positions = useRef<FieldPositions>({ form: 0, fields: {} });
   const filled = draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
+
+  const scrollToFirstError = (found: DraftErrors): void => {
+    const offsets = (Object.keys(found) as ErrorField[])
+      .map((field) => positions.current.fields[field])
+      .filter((y): y is number => y !== undefined);
+    if (offsets.length === 0) return;
+    const target = positions.current.form + Math.min(...offsets) - spacing.xl;
+    scrollRef.current?.scrollTo({ y: Math.max(0, target), animated: true });
+  };
+
+  const clearError = (field: ErrorField): void => {
+    setErrors((current) => withoutError(current, field));
+    setError(null);
+  };
+
+  const reportFormLayout = (event: LayoutChangeEvent): void => {
+    positions.current.form = event.nativeEvent.layout.y;
+  };
+
+  const reportFieldLayout = (field: ErrorField, y: number): void => {
+    positions.current.fields[field] = y;
+  };
 
   const submit = (): void => {
     const { patch, errors: found } = buildPatch(draft);
     setErrors(found);
-    if (hasErrors(found)) return;
+    if (hasErrors(found)) {
+      scrollToFirstError(found);
+      return;
+    }
     void save(patch).then((saved) => {
       if (saved) onDone();
     });
   };
 
   return (
-    <>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView
-        style={styles.scroll}
+        ref={scrollRef}
+        style={styles.flex}
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -44,7 +91,16 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
             em Minha conta.
           </Text>
         </View>
-        <PersonalDataForm draft={draft} errors={errors} disabled={saving} onChange={setDraft} />
+        <View onLayout={reportFormLayout}>
+          <PersonalDataForm
+            draft={draft}
+            errors={errors}
+            disabled={saving}
+            onChange={setDraft}
+            onClearError={clearError}
+            onFieldLayout={reportFieldLayout}
+          />
+        </View>
         <InlineError message={error} />
       </ScrollView>
 
@@ -59,13 +115,13 @@ export function PersonalStep({ onDone }: PersonalStepProps): ReactElement {
         />
         <Button variant="text" label="Pular" disabled={saving} onPress={onDone} />
       </View>
-    </>
+    </KeyboardAvoidingView>
   );
 }
 
 const makeStyles = createStyles(() =>
   StyleSheet.create({
-    scroll: {
+    flex: {
       flex: 1,
     },
     body: {
