@@ -2723,3 +2723,21 @@ Evidências em `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f
 Passou no aparelho: onboarding passo 5/5 com data 31/02 ("Informe uma data válida."), altura 992 ("entre 100 e 250 cm"), preenchimento parcial (data + altura) gera plano e grava só esses campos; Minha conta com e-mail com cadeado; CPF 111.111.111-11 recusado ("Informe um CPF válido."); CPF já usado por outra conta mostra mensagem genérica; CPF novo pede confirmação, grava e fica com cadeado (banco: 71428793860). R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN reconfirmado (teclado numérico cobre o Salvar no editor de dados pessoais, 018).
 
 Não coberto: sexo em Minha conta, peso fora da faixa, offline, matar app no meio do salvar, fonte 1.3, tema claro, SQL como `authenticated`, toques duplos no CPF.
+
+## Ciclo dados pessoais e CPF — Rodada 10: consolidação do orquestrador (A + B + C)
+
+Achados novos e reais (7):
+
+| id | severidade | status |
+|---|---|---|
+| R10-OTA-STALE-VS-BRANCH | major (processo) | aberto: publicar OTA preview do HEAD com fingerprint conferido |
+| C9-HANDLE-NEW-USER-NAME-CHECK-ABORTS-SIGNUP | minor | aberto |
+| B23-NAME-TRIM-CLASS-MISMATCH | minor | aberto (trigger remoto com classe antiga) |
+| B23-NAME-INNER-U2028 | minor | aberto |
+| C9-NAME-SAVE-BLOCKS-ON-REFRESH | minor | aberto |
+| C9-NAME-CLIENT-TRIM-DIFFERS-FROM-SERVER | minor | aberto |
+| C9-ACCOUNT-DIRTY-FLAG-SHARED-LAST-WRITER | minor | aberto |
+
+Reconfirmados abertos: B20-NAME-INVISIBLE-CHARS-ACCEPTED (residual: U+E0000-E007F, U+115F/1160, U+FFFC, bidi e ZWSP internos), R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN, B18-MIGRATIONS-NOT-APPLIED-REMOTE (inclui 050100).
+Fechados nesta rodada (backend): B22-NAME-INNER-NEWLINE, B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE, B21-IS-VALID-CPF-PUBLIC-ORACLE, C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT.
+Descartados: oráculo de CPF residual (= P1-CPF-ENUMERATION, depende de DP-119); mapeamento morto de profiles_cpf_check (limpeza, não bug); C9-REVEAL-DELTA-CAN-HIDE-FOCUSED-FIELD (sem print, mesma família de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN; revalidar no aparelho após a OTA).
