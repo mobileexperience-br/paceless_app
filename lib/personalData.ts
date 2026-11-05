@@ -47,31 +47,65 @@ export function formatBirthDate(isoDate: string): string {
   return match ? `${match[3] ?? ''}/${match[2] ?? ''}/${match[1] ?? ''}` : '';
 }
 
-export function parseBirthDate(masked: string, today: Date = new Date()): string | null {
+export type BirthDateCheck =
+  | { status: 'valid'; iso: string }
+  | { status: 'impossible' }
+  | { status: 'out_of_range' };
+
+export function checkBirthDate(masked: string, today: Date = new Date()): BirthDateCheck {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(masked);
-  if (!match) return null;
+  if (!match) return { status: 'impossible' };
   const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(year, month - 1, day);
   const real =
     date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-  if (!real) return null;
+  if (!real) return { status: 'impossible' };
   const iso = `${match[3] ?? ''}-${match[2] ?? ''}-${match[1] ?? ''}`;
   const age = ageFromBirthDate(iso, today);
-  const inRange = age !== null && age >= personalLimits.minAge && age <= personalLimits.maxAge;
-  return inRange ? iso : null;
+  if (age === null) return { status: 'impossible' };
+  const inRange = age >= personalLimits.minAge && age <= personalLimits.maxAge;
+  return inRange ? { status: 'valid', iso } : { status: 'out_of_range' };
 }
 
-export function parseHeightCm(text: string): number | null {
-  if (!/^\d{3}$/.test(text.trim())) return null;
-  const value = Number(text);
-  return value >= personalLimits.minHeightCm && value <= personalLimits.maxHeightCm ? value : null;
+export function parseBirthDate(masked: string, today: Date = new Date()): string | null {
+  const check = checkBirthDate(masked, today);
+  return check.status === 'valid' ? check.iso : null;
 }
 
-export function parseWeightKg(text: string): number | null {
-  const normalized = text.trim().replace(',', '.');
-  if (!/^\d{2,3}(\.\d)?$/.test(normalized)) return null;
+export type MeasureCheck<T> = { status: 'valid'; value: T } | { status: 'format' | 'out_of_range' };
+
+export type WeightCheck = { status: 'valid'; value: number } | { status: 'format' | 'malformed' | 'out_of_range' };
+
+export function checkHeightCm(text: string): MeasureCheck<number> {
+  const trimmed = text.trim();
+  if (!/^\d{3}$/.test(trimmed)) return { status: 'format' };
+  const value = Number(trimmed);
+  const inRange = value >= personalLimits.minHeightCm && value <= personalLimits.maxHeightCm;
+  return inRange ? { status: 'valid', value } : { status: 'out_of_range' };
+}
+
+export function maskWeightKg(value: string): string {
+  const normalized = value.replace(/[^\d.,]/g, '').replace(',', '.');
+  const separator = normalized.indexOf('.');
+  if (separator === -1) return normalized.slice(0, 3);
+  const whole = normalized.slice(0, separator).slice(0, 3);
+  const fraction = normalized.slice(separator + 1).replace(/\./g, '').slice(0, 1);
+  return `${whole},${fraction}`;
+}
+
+const leadingSeparator = /^[.,]/;
+const trailingSeparator = /[.,]$/;
+
+export function checkWeightKg(text: string): WeightCheck {
+  const trimmed = text.trim();
+  if (leadingSeparator.test(trimmed)) return { status: 'malformed' };
+  const normalized = trimmed.replace(trailingSeparator, '').replace(',', '.');
+  const decimals = /^\d+\.(\d+)$/.exec(normalized)?.[1];
+  if (decimals !== undefined && decimals.length > 1) return { status: 'format' };
+  if (!/^\d+(\.\d)?$/.test(normalized)) return { status: 'format' };
   const value = Number(normalized);
-  return value >= personalLimits.minWeightKg && value <= personalLimits.maxWeightKg ? value : null;
+  const inRange = value >= personalLimits.minWeightKg && value <= personalLimits.maxWeightKg;
+  return inRange ? { status: 'valid', value } : { status: 'out_of_range' };
 }
 
 export function formatWeightKg(value: number): string {

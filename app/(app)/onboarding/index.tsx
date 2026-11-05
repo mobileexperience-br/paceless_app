@@ -24,6 +24,8 @@ export default function OnboardingScreen(): ReactElement {
     stepCount,
     stepKey,
     answers,
+    personalEdits,
+    setPersonalEdits,
     selected,
     isFirst,
     saving,
@@ -73,6 +75,8 @@ export default function OnboardingScreen(): ReactElement {
 
       {stepKey === 'personal' ? (
         <PersonalStep
+          edits={personalEdits}
+          onEditsChange={setPersonalEdits}
           onDone={() => {
             router.replace('/onboarding/plan-ready');
           }}

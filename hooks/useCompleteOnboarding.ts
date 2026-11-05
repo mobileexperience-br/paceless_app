@@ -28,7 +28,7 @@ const completionError = 'Não foi possível concluir. Tente novamente.';
 async function readFreshProfile(userId: string): Promise<ProfileRow | null> {
   if (!supabase) return null;
   try {
-    const result = await withTimeout(supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+    const result = await withTimeout(supabase.from('profiles').select('id,created_at,updated_at,goal,level,days_per_week,training_days').eq('id', userId).maybeSingle());
     return result.error ? null : parseProfileRow(result.data);
   } catch {
     return null;

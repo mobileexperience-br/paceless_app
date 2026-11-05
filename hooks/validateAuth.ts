@@ -1,3 +1,5 @@
+import { visibleLength } from '@/lib/visibleText';
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 60;
@@ -20,9 +22,14 @@ export function validateCredentials(email: string, password: string): string | n
   return null;
 }
 
+export const invalidNameMessage = 'Informe um nome válido.';
+
 export function validateName(value: string): string | null {
-  const length = value.trim().length;
-  if (length < NAME_MIN_LENGTH || length > NAME_MAX_LENGTH) {
+  const trimmed = value.trim();
+  if (/\p{Cc}/u.test(trimmed)) {
+    return invalidNameMessage;
+  }
+  if (visibleLength(value) < NAME_MIN_LENGTH || trimmed.length > NAME_MAX_LENGTH) {
     return `O nome deve ter entre ${NAME_MIN_LENGTH.toString()} e ${NAME_MAX_LENGTH.toString()} caracteres.`;
   }
   return null;

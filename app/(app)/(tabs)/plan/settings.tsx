@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { usePreventRemove, useRouter } from 'expo-router';
-import { useBottomTabBarHeight } from 'expo-router/tabs';
 import { Button, InlineError, Screen, ScreenHeader, Text } from '@/components';
 import { CheckCircle } from '@/components/CheckCircle';
 import { OptionSection } from '@/components/plan/OptionSection';
@@ -25,7 +24,6 @@ const strengthOptions = onboardingOptions.strength.map((id) => ({ id, label: onb
 export default function PlanSettingsScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
   const { confirm, alert } = useDialog();
   const {
     loading,
@@ -90,7 +88,7 @@ export default function PlanSettingsScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush edges={['top', 'left', 'right']} style={{ paddingBottom: tabBarHeight }}>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack fallbackHref="/plan" title="Configurações do plano" />
       <View style={styles.body}>
         {loading ? (

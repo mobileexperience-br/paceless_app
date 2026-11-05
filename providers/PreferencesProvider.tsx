@@ -36,7 +36,7 @@ async function fetchPreferences(userId: string): Promise<Preferences | null> {
   if (!supabase) return null;
   try {
     const result = await withTimeout(
-      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      supabase.from('profiles').select('id,created_at,updated_at,distance_unit,theme,max_heart_rate').eq('id', userId).maybeSingle(),
     );
     if (result.error) return null;
     const raw: unknown = result.data;

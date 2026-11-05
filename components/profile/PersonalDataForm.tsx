@@ -1,19 +1,27 @@
-import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, type ReactElement } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import type { ViewInstance } from '@/lib/keyboardReveal';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useTheme } from '@/hooks/useTheme';
-import { ageFromBirthDate, maskBirthDate, parseBirthDate } from '@/lib/personalData';
+import { ageFromBirthDate, maskBirthDate, maskWeightKg, parseBirthDate } from '@/lib/personalData';
 import type { DraftErrors, PersonalDraft } from '@/lib/personalDraft';
 import { layout, spacing } from '@/theme';
 import { sexLabels, sexOptions } from '@/types/personalData';
+
+type ErrorField = keyof DraftErrors;
 
 interface PersonalDataFormProps {
   draft: PersonalDraft;
   errors: DraftErrors;
   disabled?: boolean;
   onChange: (draft: PersonalDraft) => void;
+  onClearError: (field?: ErrorField) => void;
+  onFieldLayout?: (field: ErrorField, y: number) => void;
+  onFieldFocus?: (field: ErrorField, anchor: ViewInstance | null) => void;
+  onSubmit?: () => void;
+  autoFocusBirth?: boolean;
 }
 
 function ageHelper(birth: string): string | undefined {
@@ -22,9 +30,29 @@ function ageHelper(birth: string): string | undefined {
   return age === null ? undefined : `${String(age)} anos`;
 }
 
-export function PersonalDataForm({ draft, errors, disabled, onChange }: PersonalDataFormProps): ReactElement {
+export function PersonalDataForm({
+  draft,
+  errors,
+  disabled,
+  onChange,
+  onClearError,
+  onFieldLayout,
+  onFieldFocus,
+  onSubmit,
+  autoFocusBirth,
+}: PersonalDataFormProps): ReactElement {
   const { colors } = useTheme();
   const age = ageHelper(draft.birth);
+  const update = (next: PersonalDraft, field?: ErrorField): void => {
+    onChange(next);
+    onClearError(field);
+  };
+  const birthAnchor = useRef<ViewInstance | null>(null);
+  const heightAnchor = useRef<ViewInstance | null>(null);
+  const weightAnchor = useRef<ViewInstance | null>(null);
+  const reportLayout = (field: ErrorField) => (event: LayoutChangeEvent): void => {
+    onFieldLayout?.(field, event.nativeEvent.layout.y);
+  };
   const errorText = (message: string | undefined): ReactElement | null =>
     message ? (
       <Text variant="caption" color={colors.danger}>
@@ -34,18 +62,22 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
 
   return (
     <View style={styles.form}>
-      <View style={styles.field}>
+      <View ref={birthAnchor} style={styles.field} onLayout={reportLayout('birth')}>
         <Input
           label="Data de nascimento"
           placeholder="DD/MM/AAAA"
           keyboardType="number-pad"
+          autoFocus={autoFocusBirth}
           maxLength={10}
           editable={!disabled}
           value={draft.birth}
+          onFocus={() => {
+            onFieldFocus?.('birth', birthAnchor.current);
+          }}
           error={errors.birth !== undefined}
           {...(age === undefined ? {} : { helper: age })}
           onChangeText={(text) => {
-            onChange({ ...draft, birth: maskBirthDate(text) });
+            update({ ...draft, birth: maskBirthDate(text) }, 'birth');
           }}
         />
         {errorText(errors.birth)}
@@ -62,7 +94,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
               active={draft.sex === option}
               disabled={disabled === true}
               onPress={() => {
-                onChange({ ...draft, sex: draft.sex === option ? null : option });
+                update({ ...draft, sex: draft.sex === option ? null : option });
               }}
             >
               <Text variant="bodyStrong">{sexLabels[option]}</Text>
@@ -71,7 +103,7 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
         </View>
       </View>
 
-      <View style={styles.field}>
+      <View ref={heightAnchor} style={styles.field} onLayout={reportLayout('height')}>
         <Input
           label="Altura (cm)"
           placeholder="Ex.: 170"
@@ -79,15 +111,18 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
           maxLength={3}
           editable={!disabled}
           value={draft.height}
+          onFocus={() => {
+            onFieldFocus?.('height', heightAnchor.current);
+          }}
           error={errors.height !== undefined}
           onChangeText={(text) => {
-            onChange({ ...draft, height: text.replace(/\D/g, '') });
+            update({ ...draft, height: text.replace(/\D/g, '') }, 'height');
           }}
         />
         {errorText(errors.height)}
       </View>
 
-      <View style={styles.field}>
+      <View ref={weightAnchor} style={styles.field} onLayout={reportLayout('weight')}>
         <Input
           label="Peso (kg)"
           placeholder="Ex.: 65,5"
@@ -96,8 +131,13 @@ export function PersonalDataForm({ draft, errors, disabled, onChange }: Personal
           editable={!disabled}
           value={draft.weight}
           error={errors.weight !== undefined}
+          returnKeyType="done"
+          onFocus={() => {
+            onFieldFocus?.('weight', weightAnchor.current);
+          }}
+          onSubmitEditing={onSubmit}
           onChangeText={(text) => {
-            onChange({ ...draft, weight: text.replace(/[^\d.,]/g, '') });
+            update({ ...draft, weight: maskWeightKg(text) }, 'weight');
           }}
         />
         {errorText(errors.weight)}

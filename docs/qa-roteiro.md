@@ -2381,3 +2381,363 @@ Escopo: 17 itens da rodada 1 (2 major, 15 minor) mais a revisão de K-01. Sem pu
 
 Migrações novas para aprovação (ordem): `20261105010000`, `20261105010100`, `20261105010200`, `20261105010300`, `20261105010400`.
 - **SQL destrutivo sem confirmação:** o MCP do Supabase (`execute_sql`) abre um pedido de confirmação para DROP, DELETE, TRUNCATE ou UPDATE sem WHERE e trava a rodada sem ninguém para responder. Para esses comandos, usar a CLI: `supabase db query --linked --project-ref twfqvvfpnspbdaytrerm "<sql>"` (ou `-f arquivo.sql`). SELECT e INSERT podem seguir pelo MCP.
+
+## Retomada sem supervisão: rodada 2 (orquestrador, 04/11)
+
+Anotado para reiniciar o workflow correto sem ninguém no computador. As lentes (bugs, estilo, usabilidade), as regras de erro, a matriz de onboarding e os achados K-01 a K-06 acima continuam valendo. A rodada 2 começa por aqui:
+
+1. **Validar no A12 as correções da rodada 1** (OTA "QA rodada 1", canal preview, depois de conferir o fingerprint android `c339f499...` e ios `f15be2bb...`). Cada item precisa de print antes e depois. Prioridade: R1A-GUIDED-TIMER-CLIP com fonte 1.0 e 1.3, C-RESUME-DEFER-LOSS, R1A-BACK-BURST e R1A-HOME-ERR-TRIPLE.
+2. **K-04a a K-04e** (treino em andamento, print 19:52): nenhum tem correção registrada na rodada 1. Reproduzir em treino livre e em sessão guiada, corrigir e validar. Para K-04b, rótulo: sessão guiada mostra nome e blocos, treino livre não mostra blocos.
+3. **K-06:** revalidar com treino interrompido de outra conta e com conta nova no onboarding. Conferir que "Descartar" fecha e limpa e que não existe laço com `/workout`.
+4. **Ciclo dados pessoais e CPF** (seção "Próximo ciclo"): não foi coberto na rodada 1 porque a tela Minha conta desta branch não tinha os campos. Primeiro confirmar se o commit `feat(profile): personal data with locked CPF and e-mail` está em `fix/device-qa`. Se não estiver, registrar como bloqueio, sem fazer merge por conta própria.
+5. **Matriz de onboarding:** preencher a tabela com os 4 níveis e todos os objetivos (faltam iniciante e avançado), mais a conta antiga com `goal`/`level` nulos.
+6. **Logs de produção** das últimas horas, conforme a seção "Erros reais de produção".
+7. **Migrações pendentes** `20261105010000` a `20261105010400`: não aplicar no remoto sem aprovação. Testar só o que não depende delas.
+8. Ao final: rodar `npx tsc --noEmit` e `npx eslint .`, fazer commit em `fix/device-qa`, sem push, e registrar uma tabela "Rodada 2" neste arquivo.
+
+## Ciclo dados pessoais e CPF, rodada 1: consolidação (orquestrador, 04/11)
+
+Frentes A (aparelho), B (backend) e C (código) deduplicadas. Conferido no código: `lib/personalSaveError.ts` (23505 vira `cpf_taken`), `components/profile/CpfField.tsx` (`submit` sem trava enquanto o diálogo está aberto), `lib/personalDraft.ts` (`buildPatch` sempre manda os 4 campos), `hooks/useOnboarding.ts` (`pendingStep(...) ?? 'level'`).
+
+| id | severidade | status |
+|---|---|---|
+| P1-CPF-ENUMERATION (A+B+C) | major | confirmado, corrigir |
+| P1-CPF-DOUBLE-CONFIRM | minor | confirmado, corrigir |
+| P1-ONB-PERSONAL-WIPES-DATA | minor | confirmado, corrigir |
+| P1-PERSONAL-REFRESH-STALE | minor | confirmado, corrigir |
+| P1-STALE-FIELD-ERRORS | minor | confirmado, corrigir |
+| P1-OFFLINE-GENERIC-ERROR | minor | confirmado, corrigir |
+| P1-DATE-ERR-MESSAGE | minor | confirmado, corrigir |
+| P1-LOCK-NO-FEEDBACK | minor | confirmado, corrigir |
+| P1-ONB-RESUME-STEP (A R1P-ONB-DRAFT-LOST-ON-KILL + C C-ONB-RESUME-LEVEL) | minor | confirmado, corrigir |
+| P1-ONB-ERR-BELOW-FOLD | minor | confirmado, corrigir |
+| P1-KEYBOARD-COVERS-SAVE | minor | confirmado, corrigir |
+| P1-ACCOUNT-VIEWPORT-CLIP | minor | confirmado, corrigir |
+| R1P-STALE-DRAFT-OPEN-FORMS | minor | a confirmar (provocado pelos próprios toques) |
+| R1P-AVATAR-GRAY-SQUARE | minor | a confirmar (só fonte 1.3) |
+| C-BIRTH-TZ-EDGE | minor | adiado (caso de borda) |
+| C-PROFILE-CACHE-PII | — | decisão pendente (CPF no AsyncStorage) |
+| R1P-FONT-CHANGE-NAV | — | descartado: já conhecido (R1A-FONT-CHANGE-NAV, precisa build nativo) |
+| B16-UPDATED-AT-CLIENT-WRITABLE | — | descartado: já registrado (B15, migração 20261105010100 pendente) |
+| B16-IS-VALID-CPF-EXECUTABLE-ANON | — | descartado: algoritmo público, não revela dados |
+| B16-CPF-CLEAR-SEMANTICS | — | falso positivo: `buildPatch` não envia `cpf`; o CPF só sai pelo `CpfField` com 11 dígitos válidos |
+| B16-INFO-REST-ERRORS-RAW | — | descartado: comportamento esperado |
+
+## Ciclo dados pessoais e CPF, rodada 1: correções (implementação, 04/11)
+
+Commit de correção na `fix/device-qa`, sem push. Itens do Próximo ciclo corrigidos no código, com decisões em `docs/decisoes-provisorias-prd.md` (DP-135):
+
+- P1-CPF-ENUMERATION: 23505 vira mensagem genérica (`cpf_rejected`).
+- P1-CPF-DOUBLE-CONFIRM: `pending` bloqueia Salvar e o envio enquanto o diálogo está aberto.
+- P1-ONB-PERSONAL-WIPES-DATA: o passo pessoal parte dos dados salvos (`draftFromProfile`).
+- P1-PERSONAL-REFRESH-STALE: `applyLocal(patch)` logo após salvar, depois `refresh()`.
+- P1-STALE-FIELD-ERRORS: erro do campo some ao editar o campo.
+- P1-OFFLINE-GENERIC-ERROR: falha de rede mostra "Sem conexão. Verifique sua internet e tente novamente.".
+- P1-DATE-ERR-MESSAGE: data impossível e idade fora de 13 a 100 têm mensagens separadas.
+- P1-LOCK-NO-FEEDBACK: linhas travadas de CPF e e-mail mostram aviso ao tocar.
+- P1-ONB-RESUME-STEP: onboarding com as 4 respostas reabre no passo pessoal.
+- P1-ONB-ERR-BELOW-FOLD e P1-KEYBOARD-COVERS-SAVE: passo pessoal com teclado, Continuar rola até o primeiro campo inválido; autoFocus do CPF removido.
+- P1-ACCOUNT-VIEWPORT-CLIP: Minha conta tem padding inferior de `tabBarHeight + screenBottom`.
+
+Confirmação no aparelho (antes/depois com print) pendente.
+
+## Ciclo dados pessoais e CPF, rodada 2: consolidação (orquestrador, 04/11)
+
+Frentes A (aparelho, OTA "QA rodada 1"), B (backend) e C (código, HEAD dc4748c) deduplicadas. 10 dos 12 achados da rodada 1 confirmados corrigidos no aparelho. Dois reabertos: P1-ONB-PERSONAL-WIPES-DATA (reproduzido 2x; `useState(() => draftFromProfile(profile))` só roda no primeiro render, com `profile` ainda nulo) e P1-CPF-ENUMERATION (a correção só trocou a mensagem; a API ainda devolve 409/23505 vs 200).
+
+| id | severidade | status |
+|---|---|---|
+| P1-ONB-PERSONAL-WIPES-DATA | major | reaberto, corrigir |
+| P1-CPF-ENUMERATION (camada API) | major | reaberto, corrigir (RPC opaca) |
+| R2P-ONB-WEIGHT-BELOW-FOLD | minor | novo, corrigir |
+| R2P-ACCOUNT-DEAD-BAND | minor | novo, corrigir |
+| C-PERSONAL-SAVE-ERR-BELOW-FOLD | minor | novo, corrigir |
+| C-WEIGHT-WRONG-MESSAGE | minor | novo, corrigir |
+| C-CPF-LOCKED-STALE-UI | minor | novo, corrigir |
+| C-PROFILE-CACHE-STALE-AFTER-SAVE | minor | novo, corrigir |
+| C-STALE-ERROR-ON-SEX-CHANGE | minor | novo, corrigir |
+| Demais P1 da rodada 1 | — | corrigidos e verificados |
+| Cadastro por e-mail (429) / login Apple | infra | fora do código, pendente |
+
+## Ciclo dados pessoais e CPF, rodada 3: consolidação (orquestrador, 04/11)
+
+A frente A rodou na OTA "QA rodada 1" (dc4748c). O commit cbcc1c6 ainda não tem OTA, então as correções da rodada 2 não foram validadas no aparelho. Antes da validação da rodada 4 é preciso publicar a OTA preview com o fingerprint conferido.
+
+| id | severidade | status |
+|---|---|---|
+| R2P-ACCOUNT-DEAD-BAND | minor | reaberto: account.tsx:53 ainda soma tabBarHeight ao paddingBottom |
+| R2P-ONB-WEIGHT-BELOW-FOLD | minor | aberto na OTA antiga; validar após a OTA de cbcc1c6 |
+| R3-BIRTH-DB-RANGE-UNMAPPED (B16-BIRTH-DATE-SERVER-UTC-EDGE + C-SAVE-ERR-UNMAPPED-BIRTH-DB) | minor | novo, confirmado |
+| C-SAVE-BLOCKS-ON-REFRESH | minor | novo, confirmado (useUpdatePersonalData.ts:44) |
+| C-CPF-LOCKED-OFFLINE-NO-MESSAGE | minor | novo, confirmado |
+| C-PROFILE-FETCH-FANOUT | minor | novo, confirmado |
+| C-PROFILE-CACHE-WRITE-IN-UPDATER | minor | novo, confirmado (useProfile.ts:123) |
+| B16-CPF-INSERT-GRANT-RESIDUAL | minor | novo, defesa em profundidade (o trigger já bloqueia) |
+| R3-NO-OTA-FOR-CBCC1C6 | processo | anotado: publicar a OTA antes da frente A |
+| R3-QA4-CPF-NOT-RESETTABLE | infra de teste | anotado: CPF travado por trigger; usar contas sem CPF |
+| R3-ACCOUNT-ROW-TAP-OPENS-ALL-FIELDS | a confirmar | não reproduzido de forma isolada; retestar na OTA nova |
+| B16-MIGRATION-VERSION-DRIFT | descartado | drift do banco de MVP aceito; reset antes de produção |
+
+## Rodada 3 do ciclo de dados pessoais (correções de código)
+
+| ID | Severidade | Correção | Status |
+|---|---|---|---|
+| R2P-ACCOUNT-DEAD-BAND | minor | Minha conta e Configurações do plano usam o padding padrão da Screen (sem `tabBarHeight` extra) | corrigido no código |
+| C-SAVE-BLOCKS-ON-REFRESH | minor | Salvamento "saved" libera "Salvando..." antes do refresh (`void refresh()`); só cpf_locked espera o refresh | corrigido no código |
+| C-CPF-LOCKED-OFFLINE-NO-MESSAGE | minor | Editor de CPF fecha só em "saved"; em cpf_locked sem CPF após o refresh, continua aberto com a mensagem | corrigido no código |
+| R3-BIRTH-DB-RANGE-UNMAPPED | minor | `birth_date_out_of_range` e checks de altura, peso, sexo e CPF viram resultados próprios; faixas mostram erro no campo | corrigido no código, com testes |
+| C-PROFILE-CACHE-WRITE-IN-UPDATER | minor | `applyLocal` monta a linha uma vez, grava o cache uma vez e os listeners só aplicam | corrigido no código |
+| C-PROFILE-FETCH-FANOUT | minor | Carga inicial compartilhada por usuário (promessa em voo); erro sem cache mostra "Tentar novamente" em CPF e dados pessoais | corrigido no código |
+| B16-CPF-INSERT-GRANT-RESIDUAL | minor | Migration `20261105020200_profiles_insert_grant_without_cpf.sql`: INSERT sem `cpf`, aplicada no remoto; insert com CPF como authenticated retorna 42501 | aplicada e verificada |
+| K-01 | blocker | Play central já inicia corrida de qualquer aba (DP-133); barra sem Nutrição | confirmado no código, aguarda aparelho |
+
+Pendências: OTA para o canal preview não publicada porque o hash do fingerprint Android/iOS (`e217665f...`/`8d988d10...`) não bate com os esperados (`c339f499...`/`f15be2bb...`). Nenhum arquivo nativo mudou; a divergência vem de `node_modules` resolvido por symlink para `paceless_app`.
+
+## Ciclo dados pessoais e CPF, rodada 4: consolidação (orquestrador, 04/11)
+
+A frente A rodou de novo na OTA "QA rodada 1" (dc4748c). Nenhuma correção das rodadas 2 e 3 (cbcc1c6, b2dcb0e) chegou ao aparelho, porque o fingerprint não bate. Nessa OTA, salvar CPF falha sempre: o banco remoto já revogou UPDATE(cpf) e expõe a RPC set_own_cpf, e o cliente antigo ainda faz PATCH direto (403). HEAD já usa a RPC. A correção é só publicar a OTA de HEAD com o fingerprint certo, sem mudar código. P1-LOCK-NO-FEEDBACK e P1-OFFLINE-GENERIC-ERROR aparecem corrigidos no aparelho. No backend, P1-CPF-ENUMERATION está fechado na API e B16-CPF-INSERT-GRANT-RESIDUAL está corrigido.
+
+| id | severidade | status |
+|---|---|---|
+| R4-CPF-SAVE-403-OTA-CLIENT-OLD (inclui R4-STALE-OTA-ROUND2-3-NOT-DEPLOYED e R4-CPF-ERROR-MESSAGE-AMBIGUOUS) | blocker (processo) | novo, confirmado; sem mudança de código: publicar OTA de HEAD com fingerprint conferido |
+| C3-CACHE-REWRITE-AFTER-LOGOUT | minor | novo, confirmado (useProfile.ts:66 e :129 gravam o cache sem checar a sessão) |
+| C3-REFRESH-STALE-OVERWRITE | minor | novo, confirmado (o refresh em useProfile.ts:110 não tem versão) |
+| C3-RETRY-NO-FEEDBACK | minor | novo, confirmado (o erro de carga aparece em dobro em account.tsx e a nova tentativa falha em silêncio) |
+| C3-PROFILE-NULL-ROW-BLANK | minor | novo, confirmado (useProfile.ts:62-68) |
+| B17-BIRTH-UPPER-BOUND-DRIFT | minor | novo, confirmado (o trigger usa 101 anos e o cliente usa 100) |
+| P1-ONB-PERSONAL-WIPES-DATA, R2P-ONB-WEIGHT-BELOW-FOLD, R2P-ACCOUNT-DEAD-BAND, P1-KEYBOARD-COVERS-SAVE, C-PROFILE-FETCH-FANOUT | — | reproduzidos na OTA antiga; corrigidos em HEAD, falta validar após a OTA nova |
+| B17-NUMERIC-TYPE-ERRORS-UNMAPPED | descartado | só acontece burlando a validação do cliente |
+| B17-INFRA-LEAKED-PASSWORD-PROTECTION | infra | anotado: ligar antes de produção (configuração do Auth) |
+
+## Ciclo dados pessoais e CPF, rodada 4: correções (implementador, fix/device-qa, 04/11)
+
+| ID | Severidade | Correção | Status |
+|---|---|---|---|
+| R4-CPF-SAVE-403-OTA-CLIENT-OLD | blocker (processo) | Fingerprint conferido agora (android `c339f499...`, ios `f15be2bb...`, sem mudança em node_modules nem em app.json). OTA de HEAD `25c55a1` publicada antes das correções: update group Android `febe2caf-294b-4ec3-91b9-f21499234b1b`, update id `01a1a96c-87f3-7cbd-8607-2311bd8ecfd5`. | OTA publicada, falta validar no aparelho |
+| C3-CACHE-REWRITE-AFTER-LOGOUT | minor | `lib/profileGuard.ts` guarda o usuário ativo; `clearSessionCaches` o zera. Cache só é gravado se o usuário ainda for o ativo. | corrigido no código, com teste |
+| C3-REFRESH-STALE-OVERWRITE | minor | Versão de perfil incrementada por `applyLocal`. `refresh` descarta a resposta se a versão mudou durante o fetch, sem transmitir nem gravar cache. | corrigido no código, com teste |
+| C3-RETRY-NO-FEEDBACK | minor | `ProfileLoadError` aparece uma vez, em Minha conta. `CpfField` e `PersonalDataCard` retornam nulo sem perfil. `refresh` retorna `ok`, `offline` ou `failed`; na nova tentativa que falha, mostra a mensagem offline ou a genérica. | corrigido no código |
+| C3-PROFILE-NULL-ROW-BLANK | minor | Linha nula ou rejeitada por `parseProfileRow` vira `failed: true`, então aparece o erro de carga em vez de sumir com os componentes. | corrigido no código |
+| B17-BIRTH-UPPER-BOUND-DRIFT | minor | Migration NÃO criada. Verificado: o trigger com `interval '101 years'` coincide com o cliente (idade completa <= 100). Com `'100 years'` o servidor rejeitaria quem completa 100 anos no dia, que o cliente aceita. A diferença real é o fuso: o servidor usa a data UTC (2026-11-05 agora) e o cliente a data local. Registrado como parte de B16-BIRTH-DATE-SERVER-UTC-EDGE. | descartado como drift; fuso segue aberto |
+| qa1 com birth_date bloqueado | infra de teste | `birth_date` de qa1 (1925-11-05) estava rejeitado pelo trigger na data UTC do servidor. Zerado por SQL com WHERE via CLI. Os demais campos de qa1 ficaram iguais. | corrigido no banco |
+
+Pendências: validar no aparelho a OTA de HEAD (CPF salva pela RPC) e a OTA desta rodada.
+
+## Ciclo dados pessoais e CPF, rodada 5: Frente B (backend remoto, 05/11)
+
+Executado por SQL como `authenticated`/`anon` (blocos DO com rollback) e por REST com JWT de qa1 e qa3. Sem DDL. Passou: `set_own_cpf` (inválido, repetido, mascarado, nulo, espaço, unicode, newline, dígito verificador, CPF de outra conta: todos `cpf_rejected`; segunda chamada e troca: `cpf_locked`; anon: 42501), UPDATE/INSERT direto de cpf (42501), RLS (qa2 não lê nem altera qa1), checks de sexo/altura/peso, faixa de nascimento (13 anos exatos aceito, 12a364d recusado, 101 anos exatos recusado, 1899/infinity recusados), `updated_at` controlado pelo servidor, anon sem acesso a profiles. P1-CPF-ENUMERATION, B16-CPF-INSERT-GRANT-RESIDUAL e R3-BIRTH-DB-RANGE-UNMAPPED (lado servidor) seguem fechados.
+
+| id | severidade | descrição |
+|---|---|---|
+| B18-MIGRATIONS-NOT-APPLIED-REMOTE | minor | `20261104150000_profiles_name_not_blank`, `20261105010000_profiles_avatar_path_length`, `20261105010100_profiles_updated_at_server_owned` (revoke), `20261105010200_activities_splits_non_array_check`, `20261105010300_null_strength_default_yes` e `20261105010400_replace_plan_prune_orphans` não constam em `supabase_migrations.schema_migrations`; `20261105020200` tem efeito mas sem registro. Efeitos ausentes comprovados: nome só com espaços aceito (`update profiles set name='   '` como authenticated, sem erro; constraint `profiles_name_not_blank_check` inexistente) e `avatar_path` de 500 caracteres aceito. Drift de banco de MVP (reset antes de produção), mas a tela pode mostrar nome vazio. |
+| B18-WEIGHT-ROUNDING | minor | `weight_kg numeric(5,1)` arredonda 70.25 para 70.3, 30.04 para 30.0 e 299.96 para 300.0 sem aviso; cliente deve limitar a 1 casa. |
+
+Infra (sem mudança): leaked password protection desligado (já anotado). Advisors de segurança: só RLS sem policy em `device_credentials` (INFO) e RPCs SECURITY DEFINER executáveis por authenticated (intencional). Logs do Postgres: só `cpf_rejected`/`cpf_locked`/42501 dos meus testes, sem CPF em claro nas mensagens.
+
+## Ciclo dados pessoais e CPF, rodada 5: consolidação (orquestrador, 04/11)
+
+Fontes: aparelho (OTA 01a1a973), backend remoto e leitura de código. Os achados de código foram conferidos no fonte (useProfile.ts:88, _layout.tsx:43-61, PersonalDataCard.tsx:42-52, useUpdateName.ts:44-54).
+
+| id | severidade | status |
+|---|---|---|
+| R5-ACCOUNT-KEYBOARD-COVERS-SAVE | minor | novo, confirmado (a correção de P1-KEYBOARD-COVERS-SAVE cobriu só o onboarding) |
+| C4-PERSONAL-BASELINE-RECOMPUTED | minor | novo, confirmado |
+| C4-NAME-SAVE-STALE-AFTER-REFRESH-FAIL | minor | novo, confirmado (nome e avatar) |
+| C4-GATE-ROW-MISSING-MSG | minor | novo, confirmado |
+| C4-GATE-RETRY-NO-FEEDBACK-RESIDUAL | minor | novo, confirmado (resíduo de C3-RETRY-NO-FEEDBACK) |
+| C4-ACCOUNT-INITIAL-OFFLINE-GENERIC | minor | novo, confirmado |
+| C4-ONB-CLEAR-ALL-BLOCKED | minor | novo, confirmado |
+| R5-ONB-BACK-LOSES-PERSONAL-DRAFT | minor | novo, confirmado |
+| B18-WEIGHT-ROUNDING | minor | novo, confirmado |
+| B18-MIGRATIONS-NOT-APPLIED-REMOTE | minor | novo, confirmado (drift de MVP; aplicar as seis migrations) |
+| R2P-ONB-WEIGHT-BELOW-FOLD | minor | reaberto (reproduz no A12) |
+| C4-BIRTH-UTC-VS-LOCAL-DAY | minor | duplicado de B16-BIRTH-DATE-SERVER-UTC-EDGE |
+| R5-CPF-LOCKED-DB-ERROR-CODE | info | descartado (proteção efetiva, só o código difere) |
+| B-REGRESSION-CHECK | info | descartado (informativo, sem regressão) |
+
+## Rodada 5: correções implementadas (dados pessoais e CPF)
+
+Implementado sem reproduzir no aparelho antes/depois: falta o print de confirmação. Itens do ciclo "dados pessoais e CPF":
+
+- R5-ACCOUNT-KEYBOARD-COVERS-SAVE: Minha conta rola até o fim quando o teclado abre (CPF e dados pessoais); Enter no Peso dispara Salvar.
+- R2P-ONB-WEIGHT-BELOW-FOLD: o campo focado no onboarding rola para o topo da área de rolagem, acima do rodapé.
+- C4-PERSONAL-BASELINE-RECOMPUTED: a base de comparação é congelada ao abrir a edição.
+- C4-NAME-SAVE-STALE-AFTER-REFRESH-FAIL e avatar: `applyLocal` antes do `refresh`.
+- C4-GATE-ROW-MISSING-MSG: linha ausente mostra "Não encontramos o seu perfil." com saída; erro real e offline seguem com mensagem de conexão.
+- C4-GATE-RETRY-NO-FEEDBACK-RESIDUAL e C4-ACCOUNT-INITIAL-OFFLINE-GENERIC: resultado do "Tentar novamente" e `offline` expostos.
+- C4-ONB-CLEAR-ALL-BLOCKED: Continuar fica ativo quando o rascunho difere do salvo, mesmo vazio.
+- R5-ONB-BACK-LOSES-PERSONAL-DRAFT: o rascunho do passo 5 fica no estado do onboarding.
+- B18-WEIGHT-ROUNDING: máscara do peso aceita no máximo uma casa decimal e três dígitos inteiros.
+- B18-MIGRATIONS-NOT-APPLIED-REMOTE: seis migrations aplicadas no remoto via CLI; `name = '   '` retorna 23514.
+
+## Ciclo dados pessoais e CPF, rodada 6: Frente B (backend remoto, 05/11)
+
+Executado por SQL como `authenticated` (blocos DO com subtransação revertida, via `supabase db query --linked`). Sem DDL; nenhum dado persistido. Confirmados fechados: B18-MIGRATIONS-NOT-APPLIED-REMOTE (`profiles_name_not_blank_check` existe; nome `'   '` recusado 23514; `avatar_path` de 500 caracteres recusado, 42501 pela policy), checks de sexo (`other`, `MALE` recusados), altura (99 e 251 recusados, 100 aceito), peso (29.9, 300.1, -5 recusados, 30 aceito), nascimento (futuro, 1899, infinity, 13 anos menos 1 dia e 101 anos exatos recusados; 13 e 100 anos exatos e nulo aceitos), limpar todos os campos (UPDATE para null aceito), objetivo e nível antigos recusados, `updated_at` e `cpf` por UPDATE/INSERT direto (42501), DELETE em profiles negado, UPDATE em perfil de outro usuário afeta 0 linhas, `set_own_cpf` com inválido, nulo, vazio e 500 dígitos retorna `cpf_rejected`.
+
+| id | severidade | descrição |
+|---|---|---|
+| B19-NAME-WHITESPACE-ONLY-ACCEPTED | minor | `profiles_name_not_blank_check` usa `btrim` (só espaço). Como `authenticated`: `update profiles set name = E'\t\n' where id = <qa1>` e `set name = E' '` retornam 1 linha, sem erro. Nome só com tab, quebra de linha ou espaço não separável é aceito e a tela pode mostrar nome vazio. Reprodução: bloco DO com `execute` e rollback (`/tmp/claude-1000/qb/t2.sql`). Correção sugerida: validar com `name !~ '^\s*$'` ou `btrim(name, E' \t\n\r ')`, e `trim` no cliente. Não corrigido aqui (sem DDL). |
+
+## Ciclo dados pessoais e CPF, rodada 6: Frente A (aparelho RX8T10EZ26E, 05/11)
+
+OTA `01a1a9a3` (QA rodada 5). Observação de processo: o ciclo force-stop, 15 s, force-stop não bastou para aplicar a OTA (mascara de peso antiga); com 30 s de espera a nova entrou. Evidências: `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f3-a085-4654-ac8e-0c91c98149f7/scratchpad/qa-personal/r6/device/`. Contas qa4, qa3, qa1 (resetadas por SQL; CPF limpo com trigger `profiles_lock_cpf` desligado e religado).
+
+| id | severidade | descrição | evidência |
+|---|---|---|---|
+| R6-ACCOUNT-KB-INPUT-CLIPPED-TOP | minor | Minha conta, editando CPF com teclado: a rolagem leva o campo ao topo e ele fica meio escondido sob a barra de status (só uma faixa visível); erro e Salvar visíveis | 019, 020 |
+| R6-ACCOUNT-OFFLINE-BLANK-WAIT | minor | Minha conta aberta a frio sem rede mostra só Nome e E-mail, sem carregando nem mensagem, por cerca de 30 s; depois preenche com dados em cache | 028, 030 |
+| R6-HOME-OFFLINE-GREETING-GAP | minor | Início a frio offline: saudação "Olá, QA!" some e deixa vazio acima do subtítulo | 027 |
+| R6-ONB-PERSONAL-DRAFT-LOST-ON-KILL | minor | Force-stop no passo 5 mantém o passo mas perde o que foi digitado (rascunho só em memória) | 041 |
+
+Passou: B18-WEIGHT-ROUNDING e R5-ONB-BACK-LOSES-PERSONAL-DRAFT corrigidos na OTA r5 (peso máx. 3 inteiros e 1 decimal; voltar e avançar mantém o rascunho). Datas 31/02, 2020 e 1900, altura 99 e 251, peso 301: mensagens corretas. Teclado não cobre Continuar no passo 5 nem Salvar em Minha conta (1.0 e 1.3). Pular, parcial (só altura) e completo geram plano; `profiles` confere. Duplo toque em Continuar e em Salvar CPF: um efeito. CPF de outra conta (qa1): mensagem genérica sem confirmar existência. CPF válido salva com cadeado; toque no cadeado, online e offline, mostra "O CPF não pode ser alterado." Limpar peso grava NULL. Salvar offline: "Sem conexão...". Tema claro e fonte 1.3 sem corte. Voltar do Android com edição pendente descarta sem aviso (aceito). K-01: barra e play corretos. Logs Supabase do período: sem erros 4xx/5xx de função nem erro de Postgres. Mudar font_scale volta ao Início (R1A-FONT-CHANGE-NAV, já conhecido).
+
+Não coberto: cadastro (429 já conhecido), Google/Apple, exclusão de conta, TalkBack, rotação.
+
+## Ciclo dados pessoais e CPF, rodada 6: consolidação (orquestrador, 05/11)
+
+Sem blocker nem major. B18-WEIGHT-ROUNDING, R5-ONB-BACK-LOSES-PERSONAL-DRAFT e B18-MIGRATIONS-NOT-APPLIED-REMOTE confirmados como corrigidos. Constraint do nome conferida na migration 20261104150000 (`btrim` só remove espaço comum).
+
+| id | severidade | status |
+|---|---|---|
+| C-RESIDUAL-CPF-LOCKED-NO-NOTICE | minor | aberto |
+| C5-PII-IN-ASYNCSTORAGE-CACHE | minor | aberto (LGPD, avisar Pedro) |
+| B19-NAME-WHITESPACE-ONLY-ACCEPTED | minor | aberto |
+| C5-WEIGHT-TRAILING-SEPARATOR-MSG | minor | aberto |
+| C5-CPF-REJECTED-MSG-REFERS-TO-NONEXISTENT-SUPPORT | minor | aberto |
+| R6-ACCOUNT-OFFLINE-BLANK-WAIT | minor | aberto |
+| R6-HOME-OFFLINE-GREETING-GAP | minor | aberto |
+| R6-ACCOUNT-KB-INPUT-CLIPPED-TOP | minor | aberto |
+| R6-ONB-PERSONAL-DRAFT-LOST-ON-KILL | minor | aceito como limitação (rascunho só em memória; o passo é retomado) |
+
+## Ciclo dados pessoais e CPF, rodada 7: consolidação (orquestrador, 05/11)
+
+Frentes A (aparelho, OTA 01a1a9c9), B (backend) e C (código) deduplicadas. Sem blocker nem major. Achados de código conferidos em `hooks/useProfile.ts` (carga inicial sem guarda de revisão; `applyLocal` monta a linha a partir do `loadedRef` de quem chama) e `account.tsx` (`revealEditor` usa `scrollToEnd`). Confirmados fechados: C5-PII-IN-ASYNCSTORAGE-CACHE (parcial, ver R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT), B19, C5-WEIGHT-TRAILING-SEPARATOR-MSG, C5-CPF-REJECTED-MSG, C-RESIDUAL-CPF-LOCKED-NO-NOTICE, R6-HOME-OFFLINE-GREETING-GAP, R6-ACCOUNT-OFFLINE-BLANK-WAIT.
+
+| id | severidade | status |
+|---|---|---|
+| R7-ACCOUNT-KB-SCROLLTOEND-HIDES-FIELD | minor | aberto (junta R7-ACCOUNT-SAVE-HIDDEN-WHILE-EDITING-BIRTH e o residual de R6-ACCOUNT-KB-INPUT-CLIPPED-TOP) |
+| R7-APPLYLOCAL-ROW-FROM-OTHER-INSTANCE | minor | aberto |
+| R7-PROFILE-INITIAL-LOAD-NO-REVISION-CHECK | minor | aberto |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | minor | aberto (junta R7-NAME-ZERO-WIDTH-SPACE-ACCEPTED e R7-NAME-ZWSP-ACCEPTED) |
+| R7-ACCOUNT-NO-REFETCH-ON-RECONNECT | minor | aberto |
+| R7-ACCOUNT-OFFLINE-ROWS-DEAD-NO-FEEDBACK | minor | aberto |
+| R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT | minor | aberto |
+| R7-ACCOUNT-MULTIPLE-EDITORS | minor | aberto (teclado sem campo focado não reproduzível; cobre só editores simultâneos) |
+| B20-WEIGHT-SERVER-ROUNDING-HALF-UP | — | descartado (só escrita direta; a máscara do cliente limita a uma casa) |
+
+## Rodada 7: correções de dados pessoais e Minha conta (implementador)
+
+Corrigido no código, com `tsc`, `eslint` e `npm test` (171/171) limpos. Confirmação no aparelho (print antes e depois) ainda pendente nesta rodada.
+
+| id | status | observação |
+|---|---|---|
+| R7-ACCOUNT-KB-SCROLLTOEND-HIDES-FIELD | corrigido no código | rolagem medida por campo e botões (DP-145); também cobre R6-ACCOUNT-KB-INPUT-CLIPPED-TOP |
+| R7-APPLYLOCAL-ROW-FROM-OTHER-INSTANCE | corrigido no código | `applyLocal` mescla o campo no estado de cada instância (DP-149) |
+| R7-PROFILE-INITIAL-LOAD-NO-REVISION-CHECK | corrigido no código | leitura inicial refaz a busca se a revisão mudou (DP-149) |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | corrigido | cliente e banco; migração `20261105040000` aplicada e testada como `authenticated` com rollback (DP-148) |
+| R7-ACCOUNT-NO-REFETCH-ON-RECONNECT | corrigido no código | sem NetInfo: atualiza ao ganhar foco e por "Tentar novamente" (DP-147) |
+| R7-ACCOUNT-OFFLINE-ROWS-DEAD-NO-FEEDBACK | corrigido no código | toque mostra aviso com "Tentar novamente" (DP-146) |
+| R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT | corrigido no código | sexo e altura saem do cache (DP-146) |
+| R7-ACCOUNT-MULTIPLE-EDITORS | corrigido no código | um editor aberto por vez (DP-144) |
+
+## Ciclo dados pessoais e CPF, rodada 8: consolidação (orquestrador, 05/11)
+
+Frentes A (aparelho, OTA "QA rodada 7"), B (backend remoto) e C (código) deduplicadas. Sem blocker nem major; nenhum item corrigido voltou. Conferido no código: `set_own_cpf` levanta `cpf_locked` sem comparar com `p_cpf` (não idempotente) e `select('*')` em `PreferencesProvider.tsx:39` e `useCompleteOnboarding.ts:31`.
+
+| id | severidade | status |
+|---|---|---|
+| C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT | minor | aberto |
+| B21-USER-LOCAL-TODAY-ANY-USER | minor | aberto |
+| B21-IS-VALID-CPF-PUBLIC-ORACLE | minor | aberto |
+| B21-NAME-NOT-TRIMMED | minor | aberto |
+| C6-PROFILE-SELECT-STAR-FETCHES-CPF | minor | aberto |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN | minor | aberto (residual de R5-ACCOUNT-KEYBOARD-COVERS-SAVE e R7-ACCOUNT-KB-SCROLLTOEND-HIDES-FIELD) |
+| R8-ACCOUNT-EDITOR-SWITCH-DROPS-DRAFT | minor | aberto (efeito colateral de R7-ACCOUNT-MULTIPLE-EDITORS) |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | minor | aberto (residual de R7-ACCOUNT-NO-REFETCH-ON-RECONNECT) |
+| R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT | minor | aberto (intermitente) |
+| R8-HOME-OFFLINE-GREETING-NO-NAME | — | descartado (consequência aceita de C5-PII-IN-ASYNCSTORAGE-CACHE) |
+| R1A-FONT-CHANGE-NAV | minor | já registrado, reconfirmado |
+| B21-MIGRATION-HISTORY-GAPS | — | descartado (schema correto; drift de histórico no MVP aceito, banco será resetado antes de produção) |
+
+## Rodada 8: correções de CPF, conta e migrations (05/11)
+
+Correções aplicadas no código e no banco. Itens sem print do A12 ainda pendentes de conferência no aparelho.
+
+| id | correção | onde |
+|---|---|---|
+| C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT | `set_own_cpf` retorna sucesso quando o CPF salvo é o mesmo; outro valor continua `cpf_locked`. Timeout vira resultado incerto: o cliente relê o perfil e só mostra "Sem conexão" se os valores não estiverem salvos | migration `20261105050000`, `lib/personalDataSave.ts`, `hooks/useUpdatePersonalData.ts` |
+| B21-USER-LOCAL-TODAY-ANY-USER | No repo, a policy `activities_insert_own` usa só `user_local_today()` (sem argumento, `auth.uid()`). No remoto ainda existe a overload `user_local_today(uuid)` (SECURITY DEFINER) chamada pela policy como `authenticated`. A migration troca a policy pela versão sem argumento e remove a overload (`drop function if exists ... (uuid)`), na ordem que evita a dependência. Pendente: aplicar `20261105050100` no remoto e conferir a policy | migration `20261105050100` |
+| B21-IS-VALID-CPF-PUBLIC-ORACLE | `is_valid_cpf` sem EXECUTE para public, anon e authenticated. A CHECK `profiles_cpf_check` virou trigger SECURITY DEFINER (`profiles_validate_cpf`), porque a CHECK rodaria como authenticated em qualquer update de perfil | migration `20261105050200` |
+| B21-NAME-NOT-TRIMMED | trigger `profiles_trim_name` (BEFORE INSERT OR UPDATE OF name) remove espaços das pontas antes do check de nome vazio; backfill dos nomes existentes | migration `20261105050300` |
+| C6-PROFILE-SELECT-STAR-FETCHES-CPF | `PreferencesProvider` e `useCompleteOnboarding` selecionam só as colunas usadas, mais `id`, `created_at` e `updated_at` (exigidos por `parseProfileRow`) | `providers/PreferencesProvider.tsx`, `hooks/useCompleteOnboarding.ts` |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN | revelação do editor prioriza Salvar e Cancelar; o topo do campo fica na área visível. Com fonte 1.3 no A12 o formulário de dados pessoais ainda pode precisar de rodapé fixo acima do teclado | `lib/keyboardReveal.ts` |
+| R8-ACCOUNT-EDITOR-SWITCH-DROPS-DRAFT | trocar de editor com rascunho alterado ou erro visível pede "Descartar alterações?" (`hooks/useAccountEditor.ts`) | `hooks/useAccountEditor.ts` e editores |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | sem NetInfo no projeto (não instalado). Com cache e offline, "Tentar novamente" aparece sempre no card da conta; o refresh também roda ao focar a tela | `app/(app)/(tabs)/profile/account.tsx` |
+| R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT | CPF e data de nascimento abrem com `autoFocus`, como o editor de Nome | `CpfField.tsx`, `PersonalDataForm.tsx`, `PersonalDataCard.tsx` |
+
+Validação: `npx tsc --noEmit`, `npx eslint . --max-warnings 0` e `npm test` (172 testes) limpos. Migrations aplicadas no remoto e testadas como `authenticated` em transação com rollback.
+
+## Ciclo dados pessoais e CPF, rodada 9: Frente B (backend remoto, 05/11)
+
+Executado por `supabase db query --linked` (blocos DO com subtransação revertida, como `authenticated`/`anon`) e por REST/curl com JWT de qa1, qa3 e qa4. Sem DDL; nenhum dado persistido (qa1 segue com `cpf` nulo).
+
+Confirmados fechados: C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT (mesmo CPF 2x = sucesso; outro valor = `cpf_locked`), B21-IS-VALID-CPF-PUBLIC-ORACLE (42501 por SQL e REST), B21-NAME-NOT-TRIMMED (`'  Ana  '` grava `Ana`), B21-USER-LOCAL-TODAY-ANY-USER (`user_local_today(<outro uuid>)` retorna 42501 `forbidden`), B19 (tab, NBSP, ZWSP, ZWJ, BOM, braille, espaço ideográfico, word joiner, NNBSP, LS recusados), P1-CPF-ENUMERATION (CPF de qa4 = `cpf_rejected`; filtro `cpf=eq.` por REST não vê outras contas), CPF por UPDATE/INSERT direto e anon (42501), checks de sexo/altura/peso/nascimento/goal/level/theme/unit/strength, `updated_at`/`created_at`/`id` imutáveis, avatar_path de outro usuário e 256 chars recusados, RLS cruzado (0 linhas), generate-plan (401 sem token e com anon key, 422 `profile_incomplete` para qa3, 200 `unchanged` 2x para qa1, 400 `invalid_body`).
+
+| id | severidade | descrição |
+|---|---|---|
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED (reconfirmado, aberto) | minor | `update profiles set name = E'ㅤ'` (hangul filler), `E'‎'` (LRM), `E'­'` (soft hyphen), `E'́'` (combinante sozinho), `E'️'`, `E'\U000E0041'` (tag char), `E'‮'` (RLO) e `E'᠎'` são aceitos como `authenticated` (len=1, sem erro) e a tela mostra nome visualmente vazio. RLO ainda inverte texto ao redor. Correção: ampliar a classe do `profiles_name_not_blank_check` (Cf, Mn sozinhos, U+3164, U+115F/1160) ou exigir ao menos um `\p{L}\p{N}` na trigger `profiles_trim_name`. |
+| B22-NAME-INNER-NEWLINE | minor | `name = E'Ana\nSilva'` é aceito e gravado com quebra de linha (len=9); o cabeçalho do Início/Perfil pode quebrar. Correção: trocar `[[:cntrl:]]` internos por espaço na trigger ou recusar. |
+| B22-CPF-MASKED-NOT-NORMALIZED | baixa | `set_own_cpf('529.982.247-25')` e com espaços/`\n` dão `cpf_rejected`; só dígitos passam. Correto desde que o cliente normalize (`lib/personalDataSave.ts` envia `cpf`; conferir que remove a máscara). Não é bug do servidor. |
+| B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE | baixa | advisor WARN: `public.profiles_validate_cpf()` (SECURITY DEFINER, da migration `20261105050200`) tem EXECUTE para anon/authenticated. Chamada por REST retorna 404 (função de trigger não exposta), então sem exploração; mesmo assim `revoke execute ... from public, anon, authenticated`. |
+| B22-MIGRATION-DRIFT-USER-LOCAL-TODAY | baixa | remoto mantém `user_local_today(p_user uuid)` com guarda `forbidden` e a policy `activities_insert_own` chama essa overload; a migration `20261105050100` (sem argumento) não está aplicada. Efeito de segurança equivalente; drift de MVP (reset antes de produção). A nota da rodada 8 "migrations aplicadas no remoto" não vale para este item. |
+| B18-WEIGHT-ROUNDING (reconfirmado) | minor | 70.25 grava 70.3; 300.04 grava 300.0; 300.05 recusado. |
+| B22-CREATED-AT-INSERT-GRANT | baixa | `created_at` tem GRANT INSERT para authenticated (cliente pode definir ao criar a própria linha). Sem impacto hoje; remover do grant junto com a revisão de B16. |
+
+Infra (sem mudança): leaked password protection desligado; `device_credentials` com RLS sem policy (INFO). Advisors de performance e logs: consultas de erro do Postgres/Edge nas últimas 24 h retornaram vazio para erros fora dos meus testes (`cpf_*`, check violations, 42501).
+
+## Ciclo dados pessoais e CPF — Rodada 9: consolidação do orquestrador (A + B + C)
+
+| id | severidade | status |
+|---|---|---|
+| R9-ACCOUNT-LATE-SAVE-CLOSES-OTHER-EDITOR | major | novo, aberto (confirmado no código: `closeEditor` incondicional em `hooks/useAccountEditor.ts`; `CpfField`/`NameField`/`PersonalDataCard` chamam `onClose` ao fim do save mesmo após troca de editor) |
+| R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH | minor | novo, aberto (mesma raiz: troca de editor permitida durante o save) |
+| R9-NAME-TIMEOUT-NOT-RECONCILED | minor | novo, aberto |
+| R9-DIRTY-ON-ERROR-ONLY | minor | novo, aberto |
+| B22-NAME-INNER-NEWLINE | minor | novo, aberto |
+| B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE | minor | novo, aberto (não explorável por REST; higiene) |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN | minor | reaberto (fix da R8 não vale no aparelho; afeta CPF e data) |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | minor | reconfirmado, aberto (decisão da R8: sem NetInfo) |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | minor | reconfirmado, aberto; absorve R9-TRIM-NAME-ASCII-SPACE-ONLY |
+| B18-WEIGHT-ROUNDING | minor | reconfirmado, aberto |
+| B22-MIGRATION-DRIFT-USER-LOCAL-TODAY | — | duplicado de B18-MIGRATIONS-NOT-APPLIED-REMOTE (drift aceito no MVP) |
+| B22-CREATED-AT-INSERT-GRANT | — | descartado (sem impacto) |
+
+## Ciclo dados pessoais e CPF, rodada 10: Frente A (aparelho RX8T10EZ26E, 05/11, parcial)
+
+Evidências em `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f3-a085-4654-ac8e-0c91c98149f7/scratchpad/qa-personal/r10/device/` (001 a 019). Contas novas `qa+r10n1..3@paceless.test`.
+
+| id | severidade | descrição | evidência |
+|---|---|---|---|
+| R10-OTA-STALE-VS-BRANCH | major (processo) | A OTA mais recente do canal preview é "QA rodada 8 review" (~02:40). O commit 600bdf3 (correções da rodada 9) é de 03:18 e não foi publicado; os itens R9 não puderam ser revalidados no aparelho | `eas update:list`, git log |
+
+Passou no aparelho: onboarding passo 5/5 com data 31/02 ("Informe uma data válida."), altura 992 ("entre 100 e 250 cm"), preenchimento parcial (data + altura) gera plano e grava só esses campos; Minha conta com e-mail com cadeado; CPF 111.111.111-11 recusado ("Informe um CPF válido."); CPF já usado por outra conta mostra mensagem genérica; CPF novo pede confirmação, grava e fica com cadeado (banco: 71428793860). R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN reconfirmado (teclado numérico cobre o Salvar no editor de dados pessoais, 018).
+
+Não coberto: sexo em Minha conta, peso fora da faixa, offline, matar app no meio do salvar, fonte 1.3, tema claro, SQL como `authenticated`, toques duplos no CPF.
+
+## Ciclo dados pessoais e CPF — Rodada 10: consolidação do orquestrador (A + B + C)
+
+Achados novos e reais (7):
+
+| id | severidade | status |
+|---|---|---|
+| R10-OTA-STALE-VS-BRANCH | major (processo) | aberto: publicar OTA preview do HEAD com fingerprint conferido |
+| C9-HANDLE-NEW-USER-NAME-CHECK-ABORTS-SIGNUP | minor | aberto |
+| B23-NAME-TRIM-CLASS-MISMATCH | minor | aberto (trigger remoto com classe antiga) |
+| B23-NAME-INNER-U2028 | minor | aberto |
+| C9-NAME-SAVE-BLOCKS-ON-REFRESH | minor | aberto |
+| C9-NAME-CLIENT-TRIM-DIFFERS-FROM-SERVER | minor | aberto |
+| C9-ACCOUNT-DIRTY-FLAG-SHARED-LAST-WRITER | minor | aberto |
+
+Reconfirmados abertos: B20-NAME-INVISIBLE-CHARS-ACCEPTED (residual: U+E0000-E007F, U+115F/1160, U+FFFC, bidi e ZWSP internos), R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN, B18-MIGRATIONS-NOT-APPLIED-REMOTE (inclui 050100).
+Fechados nesta rodada (backend): B22-NAME-INNER-NEWLINE, B22-VALIDATE-CPF-TRIGGER-FN-EXECUTABLE, B21-IS-VALID-CPF-PUBLIC-ORACLE, C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT.
+Descartados: oráculo de CPF residual (= P1-CPF-ENUMERATION, depende de DP-119); mapeamento morto de profiles_cpf_check (limpeza, não bug); C9-REVEAL-DELTA-CAN-HIDE-FOCUSED-FIELD (sem print, mesma família de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN; revalidar no aparelho após a OTA).

@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { answersFromProfile, applyAnswer, pendingStep } from '@/lib/onboardingProgress';
+import type { PersonalDraft } from '@/lib/personalDraft';
 import { saveOnboardingStep } from '@/lib/onboardingSave';
 import {
   onboardingFlowKeys,
-  onboardingStepKeys,
   type OnboardingFlowKey,
   type PartialOnboardingAnswers,
 } from '@/types/onboarding';
@@ -16,6 +16,8 @@ interface UseOnboarding {
   stepCount: number;
   stepKey: OnboardingFlowKey;
   answers: PartialOnboardingAnswers;
+  personalEdits: Partial<PersonalDraft>;
+  setPersonalEdits: (edits: Partial<PersonalDraft>) => void;
   selected: string | null;
   isFirst: boolean;
   isLast: boolean;
@@ -36,15 +38,16 @@ export function useOnboarding(): UseOnboarding {
   const [initialized, setInitialized] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<PartialOnboardingAnswers>({});
+  const [personalEdits, setPersonalEdits] = useState<Partial<PersonalDraft>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!initialized && !profileLoading && userId !== null) {
     const restored = answersFromProfile(profile);
-    const pending = pendingStep(restored) ?? 'level';
+    const pending = pendingStep(restored);
     setInitialized(true);
     setAnswers(restored);
-    setStepIndex(onboardingStepKeys.indexOf(pending));
+    setStepIndex(pending === null ? lastIndex : onboardingFlowKeys.indexOf(pending));
   }
 
   const stepKey = onboardingFlowKeys[stepIndex] ?? 'goal';
@@ -85,6 +88,8 @@ export function useOnboarding(): UseOnboarding {
     stepCount: onboardingFlowKeys.length,
     stepKey,
     answers,
+    personalEdits,
+    setPersonalEdits,
     selected,
     isFirst: stepIndex === 0,
     isLast: stepIndex === lastIndex,

@@ -4,6 +4,7 @@ import { readQueue, writeQueue } from '@/lib/activityQueueStorage';
 import { DROPPED_NOTICE_KEY, forgetRejections } from '@/lib/activityRejections';
 import { clearPendingSamplesFor } from '@/lib/activitySamples';
 import { clearPendingEffortsFor, flushPendingEfforts } from '@/lib/perceivedEffort';
+import { resetActiveProfileUser } from '@/lib/profileGuard';
 import { clearProfileCache } from '@/lib/profileCache';
 import { PREFERENCES_STORAGE_KEY } from '@/lib/preferencesStorage';
 import { clearHeartRateLocalData } from '@/lib/strapDevice';
@@ -33,6 +34,7 @@ export async function clearTrackingData(): Promise<void> {
 }
 
 export async function clearSessionCaches(): Promise<void> {
+  resetActiveProfileUser();
   await clearHeartRateLocalData();
   await clearProfileCache();
   await clearPreferencesCache();

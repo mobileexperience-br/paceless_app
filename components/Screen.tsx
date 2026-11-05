@@ -1,10 +1,12 @@
-import { type ReactNode, type ReactElement } from 'react';
+import { type ComponentRef, type ReactNode, type ReactElement, type Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
@@ -18,6 +20,9 @@ interface ScreenProps {
   dark?: boolean;
   edges?: Edge[];
   style?: ViewStyle;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  keyboardOffset?: number;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
 const defaultEdges: Edge[] = ['top', 'bottom', 'left', 'right'];
@@ -29,6 +34,9 @@ export function Screen({
   dark = false,
   edges = defaultEdges,
   style,
+  scrollRef,
+  keyboardOffset = 0,
+  onScroll,
 }: ScreenProps): ReactElement {
   const { colors } = useTheme();
   const background = dark ? palettes.dark.background : colors.background;
@@ -39,12 +47,16 @@ export function Screen({
       {scroll ? (
         <KeyboardAvoidingView
           behavior={Platform.OS === 'android' ? 'height' : undefined}
+          keyboardVerticalOffset={keyboardOffset}
           style={styles.content}
         >
           <ScrollView
+            ref={scrollRef}
             automaticallyAdjustKeyboardInsets
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
+            onScroll={onScroll}
+            scrollEventThrottle={16}
             contentContainerStyle={[
               styles.scrollContent,
               { paddingHorizontal: padding },

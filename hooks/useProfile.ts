@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useSession } from '@/hooks/useSession';
 import { avatarPublicUrl } from '@/lib/avatar';
-import { parseProfileRow } from '@/lib/profileRow';
 import { readProfileCache, storeProfileCache } from '@/lib/profileCache';
-import { supabase } from '@/lib/supabase';
-import { withTimeout } from '@/lib/timeout';
+import { fetchProfile, loadProfileOnce, type LoadedRow } from '@/lib/profileFetch';
+import {
+  bumpProfileRevision,
+  currentProfileRevision,
+  isActiveProfileUser,
+  setActiveProfileUser,
+} from '@/lib/profileGuard';
 import type { ProfileRow } from '@/types/database';
+
+export type ProfileRefresh = 'ok' | 'offline' | 'failed';
 
 interface Profile {
   name: string | null;
@@ -13,20 +19,17 @@ interface Profile {
   avatarUrl: string | null;
   profile: ProfileRow | null;
   loading: boolean;
+  cached: boolean;
   failed: boolean;
+  offline: boolean;
   refreshing: boolean;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<ProfileRefresh>;
   applyLocal: (changes: Partial<ProfileRow>) => void;
-}
-
-interface LoadedRow {
-  row: ProfileRow | null;
-  failed: boolean;
-  fromCache: boolean;
 }
 
 interface Loaded extends LoadedRow {
   userId: string;
+  seeded: boolean;
 }
 
 type Listener = Dispatch<SetStateAction<Loaded | null>>;
@@ -37,46 +40,21 @@ function nonEmpty(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
-async function cachedOrFailed(userId: string): Promise<LoadedRow> {
-  const cached = await readProfileCache(userId);
-  return cached ? { row: cached, failed: false, fromCache: true } : { row: null, failed: true, fromCache: false };
-}
-
-const RETRY_AFTER_LOGIN_MS = 800;
-const UNAUTHORIZED = 401;
-
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function fetchProfile(userId: string, canRetry = true): Promise<LoadedRow> {
-  if (!supabase) return await cachedOrFailed(userId);
-  try {
-    const result = await withTimeout(supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
-    if (result.error && result.status === UNAUTHORIZED && canRetry) {
-      await wait(RETRY_AFTER_LOGIN_MS);
-      return await fetchProfile(userId, false);
-    }
-    if (result.error) return await cachedOrFailed(userId);
-    const row = parseProfileRow(result.data);
-    if (row) void storeProfileCache(userId, row);
-    return { row, failed: false, fromCache: false };
-  } catch {
-    return await cachedOrFailed(userId);
-  }
-}
-
 export function useProfile(): Profile {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const currentUserId = useRef<string | null>(userId);
+  const loadedRef = useRef<Loaded | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   useEffect(() => {
     currentUserId.current = userId;
+    setActiveProfileUser(userId);
   }, [userId]);
+
+  useEffect(() => {
+    loadedRef.current = loaded;
+  }, [loaded]);
 
   useEffect(() => {
     listeners.add(setLoaded);
@@ -88,25 +66,43 @@ export function useProfile(): Profile {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    void fetchProfile(userId).then((loadedRow) => {
-      if (active) setLoaded({ userId, ...loadedRow });
+    void readProfileCache(userId).then((cached) => {
+      if (!active || cached === null) return;
+      setLoaded((previous) =>
+        previous?.userId === userId
+          ? previous
+          : { userId, row: cached, failed: false, fromCache: true, offline: false, seeded: true },
+      );
     });
+    const loadCurrent = (): Promise<void> => {
+      const since = currentProfileRevision();
+      return loadProfileOnce(userId).then((loadedRow) => {
+        if (!active || !isActiveProfileUser(userId)) return undefined;
+        if (currentProfileRevision() !== since) return loadCurrent();
+        setLoaded({ userId, ...loadedRow, seeded: false });
+        return undefined;
+      });
+    };
+    void loadCurrent();
     return (): void => {
       active = false;
     };
   }, [userId]);
 
-  const refresh = useCallback(async (): Promise<void> => {
-    if (!userId) return;
+  const refresh = useCallback(async (): Promise<ProfileRefresh> => {
+    if (!userId) return 'failed';
+    const since = currentProfileRevision();
     setRefreshing(true);
     try {
-      const loadedRow = await fetchProfile(userId);
-      if (loadedRow.failed || loadedRow.fromCache) return;
-      const next: Loaded = { userId, ...loadedRow };
-      if (currentUserId.current !== userId) return;
+      const loadedRow = await fetchProfile(userId, since);
+      if (loadedRow.failed || loadedRow.fromCache) return loadedRow.offline ? 'offline' : 'failed';
+      if (currentUserId.current !== userId || !isActiveProfileUser(userId)) return 'failed';
+      if (currentProfileRevision() !== since) return 'ok';
+      const next: Loaded = { userId, ...loadedRow, seeded: false };
       listeners.forEach((listener) => {
         listener(next);
       });
+      return 'ok';
     } finally {
       setRefreshing(false);
     }
@@ -117,12 +113,23 @@ export function useProfile(): Profile {
 
   const applyLocal = useCallback((changes: Partial<ProfileRow>): void => {
     if (!userId) return;
-    const merge = (previous: Loaded | null): Loaded | null => {
-      if (previous?.userId !== userId || previous.row === null) return previous;
-      return { ...previous, row: { ...previous.row, ...changes }, failed: false, fromCache: false };
-    };
+    const previous = loadedRef.current;
+    if (previous?.userId !== userId || previous.row === null) return;
+    const row: ProfileRow = { ...previous.row, ...changes };
+    bumpProfileRevision();
+    if (isActiveProfileUser(userId)) void storeProfileCache(userId, row);
+    const apply = (state: Loaded | null): Loaded | null =>
+      state?.userId === userId && state.row !== null
+        ? {
+            ...state,
+            row: { ...state.row, ...changes },
+            failed: false,
+            fromCache: state.seeded ? state.fromCache : false,
+            offline: false,
+          }
+        : state;
     listeners.forEach((listener) => {
-      listener(merge);
+      listener(apply);
     });
   }, [userId]);
 
@@ -132,8 +139,10 @@ export function useProfile(): Profile {
     email: nonEmpty(user?.email),
     avatarUrl: avatarPublicUrl(profile?.avatar_path ?? null),
     profile,
-    loading: userId !== null && current === null,
+    loading: userId !== null && (current === null || current.seeded),
+    cached: current?.fromCache ?? false,
     failed: current?.failed ?? false,
+    offline: current?.offline ?? false,
     refreshing,
     refresh,
   };

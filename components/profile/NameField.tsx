@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pencil } from 'lucide-react-native';
 import { Button } from '@/components/Button';
@@ -13,32 +13,51 @@ const minTouchTarget = 44;
 
 interface NameFieldProps {
   name: string | null;
+  editing: boolean;
+  onStart: () => void;
+  onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+  onSavingChange: (saving: boolean) => void;
 }
 
-export function NameField({ name }: NameFieldProps): ReactElement {
+export function NameField({
+  name,
+  editing,
+  onStart,
+  onClose,
+  onDirtyChange,
+  onSavingChange,
+}: NameFieldProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { saving, error, save, clearError } = useUpdateName();
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    onDirtyChange(editing && draft !== (name ?? ''));
+  }, [editing, draft, name, onDirtyChange]);
+
+  useEffect(() => {
+    onSavingChange(saving);
+  }, [saving, onSavingChange]);
 
   const start = (): void => {
     clearError();
     setNotice(null);
     setDraft(name ?? '');
-    setEditing(true);
+    onStart();
   };
 
   const cancel = (): void => {
     clearError();
-    setEditing(false);
+    onClose();
   };
 
   const submit = (): void => {
     void save(draft).then((saved) => {
       if (saved) {
-        setEditing(false);
+        onClose();
         setNotice('Nome atualizado');
       }
     });

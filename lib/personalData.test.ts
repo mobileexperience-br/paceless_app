@@ -7,8 +7,9 @@ import {
   maskBirthDate,
   maskCpf,
   parseBirthDate,
-  parseHeightCm,
-  parseWeightKg,
+  checkHeightCm,
+  checkWeightKg,
+  maskWeightKg,
 } from './personalData.ts';
 
 const today = new Date(2026, 10, 4);
@@ -77,14 +78,50 @@ describe('birth date text', () => {
 });
 
 describe('altura e peso', () => {
-  it('valida os limites', () => {
-    assert.equal(parseHeightCm('175'), 175);
-    assert.equal(parseHeightCm('99'), null);
-    assert.equal(parseHeightCm('251'), null);
-    assert.equal(parseWeightKg('72,5'), 72.5);
-    assert.equal(parseWeightKg('72.5'), 72.5);
-    assert.equal(parseWeightKg('301'), null);
-    assert.equal(parseWeightKg('29'), null);
-    assert.equal(parseWeightKg('72,55'), null);
+  it('aceita valores dentro dos limites', () => {
+    assert.deepEqual(checkHeightCm('175'), { status: 'valid', value: 175 });
+    assert.deepEqual(checkWeightKg('72,5'), { status: 'valid', value: 72.5 });
+    assert.deepEqual(checkWeightKg('72.5'), { status: 'valid', value: 72.5 });
+  });
+
+  it('separa formato de faixa na altura', () => {
+    assert.deepEqual(checkHeightCm('99'), { status: 'format' });
+    assert.deepEqual(checkHeightCm('1700'), { status: 'format' });
+    assert.deepEqual(checkHeightCm('251'), { status: 'out_of_range' });
+    assert.deepEqual(checkHeightCm('099'), { status: 'out_of_range' });
+  });
+
+  it('aceita no máximo uma casa decimal no peso', () => {
+    assert.deepEqual(checkWeightKg('65,50'), { status: 'format' });
+    assert.deepEqual(checkWeightKg('72,55'), { status: 'format' });
+    assert.deepEqual(checkWeightKg('65,5'), { status: 'valid', value: 65.5 });
+  });
+
+  it('aceita separador final como peso inteiro', () => {
+    assert.deepEqual(checkWeightKg('70,'), { status: 'valid', value: 70 });
+    assert.deepEqual(checkWeightKg('70.'), { status: 'valid', value: 70 });
+  });
+
+  it('recusa peso que começa com separador', () => {
+    assert.deepEqual(checkWeightKg(',5'), { status: 'malformed' });
+    assert.deepEqual(checkWeightKg('.5'), { status: 'malformed' });
+  });
+
+  it('separa faixa de peso de formato', () => {
+    assert.deepEqual(checkWeightKg('301'), { status: 'out_of_range' });
+    assert.deepEqual(checkWeightKg('29'), { status: 'out_of_range' });
+    assert.deepEqual(checkWeightKg('abc'), { status: 'format' });
+  });
+});
+
+describe('maskWeightKg', () => {
+  it('aceita no maximo uma casa decimal e tres digitos inteiros', () => {
+    assert.equal(maskWeightKg('6'), '6');
+    assert.equal(maskWeightKg('65'), '65');
+    assert.equal(maskWeightKg('65.5'), '65,5');
+    assert.equal(maskWeightKg('65,55'), '65,5');
+    assert.equal(maskWeightKg('65.5.5'), '65,5');
+    assert.equal(maskWeightKg('6555'), '655');
+    assert.equal(maskWeightKg('abc'), '');
   });
 });

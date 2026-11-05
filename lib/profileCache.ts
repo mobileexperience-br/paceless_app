@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { parseProfileRow } from '@/lib/profileRow';
+import { parseProfileRow, withoutSensitiveFields } from '@/lib/profileRow';
 import type { ProfileRow } from '@/types/database';
 
 const KEY_PREFIX = 'paceless:profile-cache:';
@@ -10,7 +10,7 @@ function keyFor(userId: string): string {
 
 export async function storeProfileCache(userId: string, row: ProfileRow): Promise<void> {
   try {
-    await AsyncStorage.setItem(keyFor(userId), JSON.stringify(row));
+    await AsyncStorage.setItem(keyFor(userId), JSON.stringify(withoutSensitiveFields(row)));
   } catch {
     return;
   }
@@ -21,7 +21,8 @@ export async function readProfileCache(userId: string): Promise<ProfileRow | nul
     const stored = await AsyncStorage.getItem(keyFor(userId));
     if (stored === null) return null;
     const parsed: unknown = JSON.parse(stored);
-    return parseProfileRow(parsed);
+    const row = parseProfileRow(parsed);
+    return row === null ? null : withoutSensitiveFields(row);
   } catch {
     return null;
   }
