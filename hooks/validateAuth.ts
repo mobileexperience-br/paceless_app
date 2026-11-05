@@ -27,11 +27,11 @@ export const invalidNameMessage = 'Informe um nome válido.';
 
 const forbiddenNameCharacters =
   /[\p{Cc}\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uE000-\uF8FF\u{F0000}-\u{10FFFF}\u{E0000}-\u{E007F}]/u;
-const letterOrDigit = /[\p{L}\p{Nd}]/u;
+const letter = /\p{L}/u;
 
 export function validateName(value: string): string | null {
   const name = normalizeName(value);
-  if (forbiddenNameCharacters.test(name) || !letterOrDigit.test(name)) {
+  if (forbiddenNameCharacters.test(name) || !letter.test(name)) {
     return invalidNameMessage;
   }
   if (visibleLength(name) < NAME_MIN_LENGTH || name.length > NAME_MAX_LENGTH) {

@@ -34,9 +34,11 @@ describe('validateName', () => {
     }
   });
 
-  it('exige letra ou número', () => {
+  it('exige letra, então nome só com dígitos ou pontuação é recusado', () => {
     assert.notEqual(validateName('...'), null);
+    assert.notEqual(validateName('12345'), null);
     assert.equal(validateName('Ação'), null);
+    assert.equal(validateName('Ana 2'), null);
   });
 
   it('recusa sobrescritos e frações que o servidor também recusa', () => {

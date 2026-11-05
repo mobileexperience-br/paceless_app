@@ -22,6 +22,7 @@ import { createStyles, layout, spacing } from '@/theme';
 interface PersonalStepProps {
   edits: Partial<PersonalDraft>;
   onEditsChange: (edits: Partial<PersonalDraft>) => void;
+  onSavingChange: (saving: boolean) => void;
   onDone: () => void;
 }
 
@@ -32,7 +33,7 @@ interface FieldPositions {
   fields: Partial<Record<ErrorField, number>>;
 }
 
-export function PersonalStep({ edits, onEditsChange, onDone }: PersonalStepProps): ReactElement {
+export function PersonalStep({ edits, onEditsChange, onSavingChange, onDone }: PersonalStepProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { profile } = useProfile();
@@ -51,7 +52,13 @@ export function PersonalStep({ edits, onEditsChange, onDone }: PersonalStepProps
       mounted.current = false;
     };
   }, []);
-  const filled = draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
+  useEffect(() => {
+    onSavingChange(saving);
+    return (): void => {
+      onSavingChange(false);
+    };
+  }, [saving, onSavingChange]);
+  const filled =draft.birth !== '' || draft.sex !== null || draft.height !== '' || draft.weight !== '';
 
   const scrollToFirstError = (found: DraftErrors): void => {
     const offsets = (Object.keys(found) as ErrorField[])

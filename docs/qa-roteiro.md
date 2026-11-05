@@ -2782,9 +2782,9 @@ Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remot
 
 | id | severidade | status |
 |---|---|---|
-| R12-ONB-PERSONAL-SAVE-BACK-NOT-GUARDED | minor | aberto: guard de Voltar só olha o `saving` de useOnboarding; o save do passo Pessoal (useUpdatePersonalData) fica fora, Voltar funciona e o onDone é descartado |
-| R12-AVATAR-TIMEOUT-ORPHAN-FILE | minor | aberto: timeout de saveAvatarPath não é AvatarError, então o arquivo enviado não é removido nem reconciliado |
-| B25-NAME-DIGITS-ONLY-ACCEPTED | minor | aberto: profile_name_valid aceita nome só com dígitos ('12345'); exigir ao menos uma letra no servidor e no cliente |
+| R12-ONB-PERSONAL-SAVE-BACK-NOT-GUARDED | minor | corrigido (código): `PersonalStep` informa o próprio `saving` via `onSavingChange`; a tela bloqueia BackHandler e cabeçalho com `saving \|\| personalSaving`. Sem teste de componente (não há padrão no projeto). |
+| R12-AVATAR-TIMEOUT-ORPHAN-FILE | minor | corrigido (código): erro que não é AvatarError reconcilia com `fetchProfile`; se `avatar_path` é o novo, vira sucesso; senão o arquivo novo é removido e o erro mostrado. |
+| B25-NAME-DIGITS-ONLY-ACCEPTED | minor | corrigido (banco + código): migration `20261105100000_profile_name_requires_letter` troca `[[:alnum:]]` por `[[:alpha:]]` (aplicada no remoto; nenhum perfil tinha nome só com dígitos); cliente exige `\p{L}`. Testes: '12345' recusado, 'Ana 2' aceito. |
 | R12A-WEIGHT-DISPLAY-TRAILING-ZERO | — | descartado: formatWeightKg usa sempre uma casa decimal (70,0 e 65,5), formato consistente por design |
 | R12A-ONB-RADIO-CLIPPED-TAP | — | descartado por ora: reproduzido uma vez, sem confirmação; reabrir se repetir |
 | R10-OTA-STALE-VS-BRANCH | major | segue aberto (OTA "QA rodada 8 review" atrás do HEAD 9a4f9bf) |
