@@ -2711,3 +2711,15 @@ Infra (sem mudança): leaked password protection desligado; `device_credentials`
 | B18-WEIGHT-ROUNDING | minor | reconfirmado, aberto |
 | B22-MIGRATION-DRIFT-USER-LOCAL-TODAY | — | duplicado de B18-MIGRATIONS-NOT-APPLIED-REMOTE (drift aceito no MVP) |
 | B22-CREATED-AT-INSERT-GRANT | — | descartado (sem impacto) |
+
+## Ciclo dados pessoais e CPF, rodada 10: Frente A (aparelho RX8T10EZ26E, 05/11, parcial)
+
+Evidências em `/tmp/claude-1000/-mnt-dados-projects-github-paceless-app/8e9b18f3-a085-4654-ac8e-0c91c98149f7/scratchpad/qa-personal/r10/device/` (001 a 019). Contas novas `qa+r10n1..3@paceless.test`.
+
+| id | severidade | descrição | evidência |
+|---|---|---|---|
+| R10-OTA-STALE-VS-BRANCH | major (processo) | A OTA mais recente do canal preview é "QA rodada 8 review" (~02:40). O commit 600bdf3 (correções da rodada 9) é de 03:18 e não foi publicado; os itens R9 não puderam ser revalidados no aparelho | `eas update:list`, git log |
+
+Passou no aparelho: onboarding passo 5/5 com data 31/02 ("Informe uma data válida."), altura 992 ("entre 100 e 250 cm"), preenchimento parcial (data + altura) gera plano e grava só esses campos; Minha conta com e-mail com cadeado; CPF 111.111.111-11 recusado ("Informe um CPF válido."); CPF já usado por outra conta mostra mensagem genérica; CPF novo pede confirmação, grava e fica com cadeado (banco: 71428793860). R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN reconfirmado (teclado numérico cobre o Salvar no editor de dados pessoais, 018).
+
+Não coberto: sexo em Minha conta, peso fora da faixa, offline, matar app no meio do salvar, fonte 1.3, tema claro, SQL como `authenticated`, toques duplos no CPF.
