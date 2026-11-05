@@ -2522,3 +2522,35 @@ A frente A rodou de novo na OTA "QA rodada 1" (dc4748c). Nenhuma correção das 
 | qa1 com birth_date bloqueado | infra de teste | `birth_date` de qa1 (1925-11-05) estava rejeitado pelo trigger na data UTC do servidor. Zerado por SQL com WHERE via CLI. Os demais campos de qa1 ficaram iguais. | corrigido no banco |
 
 Pendências: validar no aparelho a OTA de HEAD (CPF salva pela RPC) e a OTA desta rodada.
+
+## Ciclo dados pessoais e CPF, rodada 5: Frente B (backend remoto, 05/11)
+
+Executado por SQL como `authenticated`/`anon` (blocos DO com rollback) e por REST com JWT de qa1 e qa3. Sem DDL. Passou: `set_own_cpf` (inválido, repetido, mascarado, nulo, espaço, unicode, newline, dígito verificador, CPF de outra conta: todos `cpf_rejected`; segunda chamada e troca: `cpf_locked`; anon: 42501), UPDATE/INSERT direto de cpf (42501), RLS (qa2 não lê nem altera qa1), checks de sexo/altura/peso, faixa de nascimento (13 anos exatos aceito, 12a364d recusado, 101 anos exatos recusado, 1899/infinity recusados), `updated_at` controlado pelo servidor, anon sem acesso a profiles. P1-CPF-ENUMERATION, B16-CPF-INSERT-GRANT-RESIDUAL e R3-BIRTH-DB-RANGE-UNMAPPED (lado servidor) seguem fechados.
+
+| id | severidade | descrição |
+|---|---|---|
+| B18-MIGRATIONS-NOT-APPLIED-REMOTE | minor | `20261104150000_profiles_name_not_blank`, `20261105010000_profiles_avatar_path_length`, `20261105010100_profiles_updated_at_server_owned` (revoke), `20261105010200_activities_splits_non_array_check`, `20261105010300_null_strength_default_yes` e `20261105010400_replace_plan_prune_orphans` não constam em `supabase_migrations.schema_migrations`; `20261105020200` tem efeito mas sem registro. Efeitos ausentes comprovados: nome só com espaços aceito (`update profiles set name='   '` como authenticated, sem erro; constraint `profiles_name_not_blank_check` inexistente) e `avatar_path` de 500 caracteres aceito. Drift de banco de MVP (reset antes de produção), mas a tela pode mostrar nome vazio. |
+| B18-WEIGHT-ROUNDING | minor | `weight_kg numeric(5,1)` arredonda 70.25 para 70.3, 30.04 para 30.0 e 299.96 para 300.0 sem aviso; cliente deve limitar a 1 casa. |
+
+Infra (sem mudança): leaked password protection desligado (já anotado). Advisors de segurança: só RLS sem policy em `device_credentials` (INFO) e RPCs SECURITY DEFINER executáveis por authenticated (intencional). Logs do Postgres: só `cpf_rejected`/`cpf_locked`/42501 dos meus testes, sem CPF em claro nas mensagens.
+
+## Ciclo dados pessoais e CPF, rodada 5: consolidação (orquestrador, 04/11)
+
+Fontes: aparelho (OTA 01a1a973), backend remoto e leitura de código. Os achados de código foram conferidos no fonte (useProfile.ts:88, _layout.tsx:43-61, PersonalDataCard.tsx:42-52, useUpdateName.ts:44-54).
+
+| id | severidade | status |
+|---|---|---|
+| R5-ACCOUNT-KEYBOARD-COVERS-SAVE | minor | novo, confirmado (a correção de P1-KEYBOARD-COVERS-SAVE cobriu só o onboarding) |
+| C4-PERSONAL-BASELINE-RECOMPUTED | minor | novo, confirmado |
+| C4-NAME-SAVE-STALE-AFTER-REFRESH-FAIL | minor | novo, confirmado (nome e avatar) |
+| C4-GATE-ROW-MISSING-MSG | minor | novo, confirmado |
+| C4-GATE-RETRY-NO-FEEDBACK-RESIDUAL | minor | novo, confirmado (resíduo de C3-RETRY-NO-FEEDBACK) |
+| C4-ACCOUNT-INITIAL-OFFLINE-GENERIC | minor | novo, confirmado |
+| C4-ONB-CLEAR-ALL-BLOCKED | minor | novo, confirmado |
+| R5-ONB-BACK-LOSES-PERSONAL-DRAFT | minor | novo, confirmado |
+| B18-WEIGHT-ROUNDING | minor | novo, confirmado |
+| B18-MIGRATIONS-NOT-APPLIED-REMOTE | minor | novo, confirmado (drift de MVP; aplicar as seis migrations) |
+| R2P-ONB-WEIGHT-BELOW-FOLD | minor | reaberto (reproduz no A12) |
+| C4-BIRTH-UTC-VS-LOCAL-DAY | minor | duplicado de B16-BIRTH-DATE-SERVER-UTC-EDGE |
+| R5-CPF-LOCKED-DB-ERROR-CODE | info | descartado (proteção efetiva, só o código difere) |
+| B-REGRESSION-CHECK | info | descartado (informativo, sem regressão) |
