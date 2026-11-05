@@ -2508,3 +2508,17 @@ A frente A rodou de novo na OTA "QA rodada 1" (dc4748c). Nenhuma correção das 
 | P1-ONB-PERSONAL-WIPES-DATA, R2P-ONB-WEIGHT-BELOW-FOLD, R2P-ACCOUNT-DEAD-BAND, P1-KEYBOARD-COVERS-SAVE, C-PROFILE-FETCH-FANOUT | — | reproduzidos na OTA antiga; corrigidos em HEAD, falta validar após a OTA nova |
 | B17-NUMERIC-TYPE-ERRORS-UNMAPPED | descartado | só acontece burlando a validação do cliente |
 | B17-INFRA-LEAKED-PASSWORD-PROTECTION | infra | anotado: ligar antes de produção (configuração do Auth) |
+
+## Ciclo dados pessoais e CPF, rodada 4: correções (implementador, fix/device-qa, 04/11)
+
+| ID | Severidade | Correção | Status |
+|---|---|---|---|
+| R4-CPF-SAVE-403-OTA-CLIENT-OLD | blocker (processo) | Fingerprint conferido agora (android `c339f499...`, ios `f15be2bb...`, sem mudança em node_modules nem em app.json). OTA de HEAD `25c55a1` publicada antes das correções: update group Android `febe2caf-294b-4ec3-91b9-f21499234b1b`, update id `01a1a96c-87f3-7cbd-8607-2311bd8ecfd5`. | OTA publicada, falta validar no aparelho |
+| C3-CACHE-REWRITE-AFTER-LOGOUT | minor | `lib/profileGuard.ts` guarda o usuário ativo; `clearSessionCaches` o zera. Cache só é gravado se o usuário ainda for o ativo. | corrigido no código, com teste |
+| C3-REFRESH-STALE-OVERWRITE | minor | Versão de perfil incrementada por `applyLocal`. `refresh` descarta a resposta se a versão mudou durante o fetch, sem transmitir nem gravar cache. | corrigido no código, com teste |
+| C3-RETRY-NO-FEEDBACK | minor | `ProfileLoadError` aparece uma vez, em Minha conta. `CpfField` e `PersonalDataCard` retornam nulo sem perfil. `refresh` retorna `ok`, `offline` ou `failed`; na nova tentativa que falha, mostra a mensagem offline ou a genérica. | corrigido no código |
+| C3-PROFILE-NULL-ROW-BLANK | minor | Linha nula ou rejeitada por `parseProfileRow` vira `failed: true`, então aparece o erro de carga em vez de sumir com os componentes. | corrigido no código |
+| B17-BIRTH-UPPER-BOUND-DRIFT | minor | Migration NÃO criada. Verificado: o trigger com `interval '101 years'` coincide com o cliente (idade completa <= 100). Com `'100 years'` o servidor rejeitaria quem completa 100 anos no dia, que o cliente aceita. A diferença real é o fuso: o servidor usa a data UTC (2026-11-05 agora) e o cliente a data local. Registrado como parte de B16-BIRTH-DATE-SERVER-UTC-EDGE. | descartado como drift; fuso segue aberto |
+| qa1 com birth_date bloqueado | infra de teste | `birth_date` de qa1 (1925-11-05) estava rejeitado pelo trigger na data UTC do servidor. Zerado por SQL com WHERE via CLI. Os demais campos de qa1 ficaram iguais. | corrigido no banco |
+
+Pendências: validar no aparelho a OTA de HEAD (CPF salva pela RPC) e a OTA desta rodada.

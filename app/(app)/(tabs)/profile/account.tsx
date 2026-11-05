@@ -7,9 +7,10 @@ import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { CpfField } from '@/components/profile/CpfField';
 import { NameField } from '@/components/profile/NameField';
 import { PersonalDataCard } from '@/components/profile/PersonalDataCard';
+import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useDialog } from '@/hooks/useDialog';
-import { useProfile } from '@/hooks/useProfile';
+import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
 import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -17,10 +18,16 @@ export default function AccountScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
   const { confirm, alert } = useDialog();
-  const { name, email } = useProfile();
+  const { name, email, profile, failed, refreshing, refresh } = useProfile();
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
   const empty = name === null && email === null;
+  const profileFailed = profile === null && failed;
+
+  const retryLoad = (): void => {
+    void refresh().then(setRetryResult);
+  };
 
   const runDeletion = (): void => {
     setErrorMessage(null);
@@ -72,6 +79,13 @@ export default function AccountScreen(): ReactElement {
               }}
               trailing={<Lock size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
             />
+            {profileFailed ? (
+              <ProfileLoadError
+                refreshing={refreshing}
+                offline={retryResult === 'offline'}
+                onRetry={retryLoad}
+              />
+            ) : null}
             <CpfField />
             <PersonalDataCard />
           </Card>

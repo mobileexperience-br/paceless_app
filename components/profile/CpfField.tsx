@@ -5,7 +5,6 @@ import { Button } from '@/components/Button';
 import { InlineError } from '@/components/InlineError';
 import { Input } from '@/components/Input';
 import { ListRow } from '@/components/ListRow';
-import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useDialog } from '@/hooks/useDialog';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -20,24 +19,14 @@ export function CpfField(): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { confirm, alert } = useDialog();
-  const { profile, failed, refreshing, refresh } = useProfile();
+  const { profile } = useProfile();
   const { saving, error, saveCpf, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (!profile) {
-    if (!failed) return null;
-    return (
-      <ProfileLoadError
-        refreshing={refreshing}
-        onRetry={() => {
-          void refresh();
-        }}
-      />
-    );
-  }
+  if (!profile) return null;
 
   if (profile.cpf !== null) {
     return (

@@ -3,20 +3,24 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
 interface ProfileLoadErrorProps {
   refreshing: boolean;
+  offline: boolean;
   onRetry: () => void;
 }
 
-export function ProfileLoadError({ refreshing, onRetry }: ProfileLoadErrorProps): ReactElement {
+const genericMessage = 'Não foi possível carregar seus dados.';
+
+export function ProfileLoadError({ refreshing, offline, onRetry }: ProfileLoadErrorProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
       <Text variant="caption" color={colors.danger}>
-        Não foi possível carregar seus dados.
+        {offline ? OFFLINE_MESSAGE : genericMessage}
       </Text>
       <Button
         variant="text"

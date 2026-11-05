@@ -5,7 +5,6 @@ import { Button } from '@/components/Button';
 import { InlineError } from '@/components/InlineError';
 import { ListRow } from '@/components/ListRow';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
-import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
@@ -29,23 +28,13 @@ const notInformed = 'Não informado';
 export function PersonalDataCard(): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { profile, failed, refreshing, refresh } = useProfile();
+  const { profile } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PersonalDraft>(draftFromProfile(null));
   const [errors, setErrors] = useState<DraftErrors>({});
 
-  if (!profile) {
-    if (!failed) return null;
-    return (
-      <ProfileLoadError
-        refreshing={refreshing}
-        onRetry={() => {
-          void refresh();
-        }}
-      />
-    );
-  }
+  if (!profile) return null;
 
   const start = (): void => {
     setError(null);
