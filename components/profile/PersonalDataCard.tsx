@@ -1,15 +1,16 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pencil } from 'lucide-react-native';
 import { Button } from '@/components/Button';
 import { InlineError } from '@/components/InlineError';
 import { ListRow } from '@/components/ListRow';
 import { PersonalDataForm } from '@/components/profile/PersonalDataForm';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useProfile } from '@/hooks/useProfile';
-import { useRevealOnKeyboard } from '@/hooks/useRevealOnKeyboard';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { cachedFieldLabel } from '@/lib/cachedFieldLabel';
+import type { ViewInstance } from '@/lib/keyboardReveal';
 import { ageFromBirthDate, formatBirthDate, formatWeightKg } from '@/lib/personalData';
 import {
   buildPatch,
@@ -28,19 +29,34 @@ const minTouchTarget = 44;
 const notInformed = 'Não informado';
 
 interface PersonalDataCardProps {
-  onRevealEditor: () => void;
+  editing: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onRevealEditor: (field: ViewInstance | null, actions: ViewInstance | null, keyboardHeight: number) => void;
+  onOfflineTap: () => void;
 }
 
-export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): ReactElement | null {
+export function PersonalDataCard({
+  editing,
+  onOpen,
+  onClose,
+  onRevealEditor,
+  onOfflineTap,
+}: PersonalDataCardProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { profile, cached, loading, offline } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
-  const [editing, setEditing] = useState(false);
   const [baseline, setBaseline] = useState<PersonalDraft>(draftFromProfile(null));
   const [draft, setDraft] = useState<PersonalDraft>(draftFromProfile(null));
   const [errors, setErrors] = useState<DraftErrors>({});
-  useRevealOnKeyboard(editing, onRevealEditor);
+  const keyboardHeight = useKeyboardHeight();
+  const focusedField = useRef<ViewInstance | null>(null);
+  const actionsRef = useRef<ViewInstance | null>(null);
+
+  useEffect(() => {
+    if (editing && keyboardHeight > 0) onRevealEditor(focusedField.current, actionsRef.current, keyboardHeight);
+  }, [editing, keyboardHeight, onRevealEditor]);
 
   if (!profile) return null;
 
@@ -50,7 +66,12 @@ export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): Rea
     const frozen = draftFromProfile(profile);
     setBaseline(frozen);
     setDraft(frozen);
-    setEditing(true);
+    onOpen();
+  };
+
+  const handleFieldFocus = (_field: keyof DraftErrors, anchor: ViewInstance | null): void => {
+    focusedField.current = anchor;
+    onRevealEditor(anchor, actionsRef.current, keyboardHeight);
   };
 
   const clearError = (field?: keyof DraftErrors): void => {
@@ -63,7 +84,7 @@ export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): Rea
     setErrors(found);
     if (hasErrors(found)) return;
     void save(patch).then((result) => {
-      if (result === 'saved') setEditing(false);
+      if (result === 'saved') onClose();
       else if (isFieldRejection(result)) setErrors((current) => ({ ...current, ...draftErrorsFor(result) }));
     });
   };
@@ -77,19 +98,12 @@ export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): Rea
           disabled={saving}
           onChange={setDraft}
           onClearError={clearError}
+          onFieldFocus={handleFieldFocus}
           onSubmit={submit}
         />
         <InlineError message={error} />
-        <View style={styles.actions}>
-          <Button
-            variant="text"
-            label="Cancelar"
-            disabled={saving}
-            onPress={() => {
-              setEditing(false);
-            }}
-            style={styles.touch}
-          />
+        <View ref={actionsRef} style={styles.actions}>
+          <Button variant="text" label="Cancelar" disabled={saving} onPress={onClose} style={styles.touch} />
           <Button
             label={saving ? 'Salvando...' : 'Salvar'}
             disabled={saving}
@@ -101,35 +115,32 @@ export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): Rea
     );
   }
 
+  const cachedLabel = cachedFieldLabel(loading, offline);
   const age = profile.birth_date === null ? null : ageFromBirthDate(profile.birth_date);
   const birthSubtitle = cached
-    ? cachedFieldLabel(loading, offline)
+    ? cachedLabel
     : profile.birth_date === null
       ? notInformed
       : `${age === null ? '' : `${String(age)} anos · `}${formatBirthDate(profile.birth_date)}`;
-  const pencil = <Pencil size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />;
-  const editProps = cached ? {} : { onPress: start, trailing: pencil };
+  const sexSubtitle = cached ? cachedLabel : profile.sex === null ? notInformed : sexLabels[profile.sex];
+  const heightSubtitle = cached
+    ? cachedLabel
+    : profile.height_cm === null
+      ? notInformed
+      : `${String(profile.height_cm)} cm`;
   const weightSubtitle = cached
-    ? cachedFieldLabel(loading, offline)
+    ? cachedLabel
     : profile.weight_kg === null
       ? notInformed
       : `${formatWeightKg(profile.weight_kg)} kg`;
+  const pencil = <Pencil size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />;
+  const editProps = cached ? { onPress: onOfflineTap } : { onPress: start, trailing: pencil };
 
   return (
     <>
       <ListRow title="Data de nascimento" subtitle={birthSubtitle} divider {...editProps} />
-      <ListRow
-        title="Sexo"
-        subtitle={profile.sex === null ? notInformed : sexLabels[profile.sex]}
-        divider
-        {...editProps}
-      />
-      <ListRow
-        title="Altura"
-        subtitle={profile.height_cm === null ? notInformed : `${String(profile.height_cm)} cm`}
-        divider
-        {...editProps}
-      />
+      <ListRow title="Sexo" subtitle={sexSubtitle} divider {...editProps} />
+      <ListRow title="Altura" subtitle={heightSubtitle} divider {...editProps} />
       <ListRow title="Peso" subtitle={weightSubtitle} divider {...editProps} />
     </>
   );

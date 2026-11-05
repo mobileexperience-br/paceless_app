@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Lock, Pencil, ShieldAlert } from 'lucide-react-native';
 import { Button } from '@/components/Button';
@@ -6,9 +6,10 @@ import { InlineError } from '@/components/InlineError';
 import { Input } from '@/components/Input';
 import { ListRow } from '@/components/ListRow';
 import { useDialog } from '@/hooks/useDialog';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useProfile } from '@/hooks/useProfile';
-import { useRevealOnKeyboard } from '@/hooks/useRevealOnKeyboard';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import type { ViewInstance } from '@/lib/keyboardReveal';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { cachedFieldLabel } from '@/lib/cachedFieldLabel';
 import { isValidCpf, maskCpf, onlyDigits } from '@/lib/personalData';
@@ -18,20 +19,35 @@ const minTouchTarget = 44;
 const lockedNotice = 'O CPF já foi informado e não pode ser alterado.';
 
 interface CpfFieldProps {
-  onRevealEditor: () => void;
+  editing: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onRevealEditor: (field: ViewInstance | null, actions: ViewInstance | null, keyboardHeight: number) => void;
+  onOfflineTap: () => void;
 }
 
-export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null {
+export function CpfField({
+  editing,
+  onOpen,
+  onClose,
+  onRevealEditor,
+  onOfflineTap,
+}: CpfFieldProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { confirm, alert } = useDialog();
   const { profile, cached, loading, offline } = useProfile();
   const { saving, error, saveCpf, setError } = useUpdatePersonalData();
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  useRevealOnKeyboard(editing, onRevealEditor);
+  const keyboardHeight = useKeyboardHeight();
+  const fieldRef = useRef<ViewInstance | null>(null);
+  const actionsRef = useRef<ViewInstance | null>(null);
+
+  useEffect(() => {
+    if (editing && keyboardHeight > 0) onRevealEditor(fieldRef.current, actionsRef.current, keyboardHeight);
+  }, [editing, keyboardHeight, onRevealEditor]);
 
   if (!profile) return null;
 
@@ -51,16 +67,14 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
   }
 
   if (cached) {
-    return (
-      <ListRow title="CPF" subtitle={cachedFieldLabel(loading, offline)} divider />
-    );
+    return <ListRow title="CPF" subtitle={cachedFieldLabel(loading, offline)} divider onPress={onOfflineTap} />;
   }
 
   const start = (): void => {
     setError(null);
     setInvalid(null);
     setDraft('');
-    setEditing(true);
+    onOpen();
   };
 
   const submit = (): void => {
@@ -82,9 +96,9 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
       setPending(false);
       if (!confirmed) return;
       void saveCpf(digits).then((result) => {
-        if (result === 'saved') setEditing(false);
+        if (result === 'saved') onClose();
         if (result === 'cpf_locked') {
-          setEditing(false);
+          onClose();
           void alert({ title: lockedNotice });
         }
       });
@@ -106,7 +120,7 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
   const busy = saving || pending;
 
   return (
-    <View style={styles.container}>
+    <View ref={fieldRef} style={styles.container}>
       <Input
         label="CPF"
         placeholder="000.000.000-00"
@@ -124,14 +138,12 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
         onSubmitEditing={submit}
       />
       <InlineError message={invalid ?? error} />
-      <View style={styles.actions}>
+      <View ref={actionsRef} style={styles.actions}>
         <Button
           variant="text"
           label="Cancelar"
           disabled={busy}
-          onPress={() => {
-            setEditing(false);
-          }}
+          onPress={onClose}
           style={styles.touch}
         />
         <Button label={saving ? 'Salvando...' : 'Salvar'} disabled={busy} onPress={submit} style={styles.save} />

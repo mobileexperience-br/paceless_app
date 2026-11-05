@@ -13,13 +13,15 @@ const minTouchTarget = 44;
 
 interface NameFieldProps {
   name: string | null;
+  editing: boolean;
+  onStart: () => void;
+  onClose: () => void;
 }
 
-export function NameField({ name }: NameFieldProps): ReactElement {
+export function NameField({ name, editing, onStart, onClose }: NameFieldProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { saving, error, save, clearError } = useUpdateName();
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -27,18 +29,18 @@ export function NameField({ name }: NameFieldProps): ReactElement {
     clearError();
     setNotice(null);
     setDraft(name ?? '');
-    setEditing(true);
+    onStart();
   };
 
   const cancel = (): void => {
     clearError();
-    setEditing(false);
+    onClose();
   };
 
   const submit = (): void => {
     void save(draft).then((saved) => {
       if (saved) {
-        setEditing(false);
+        onClose();
         setNotice('Nome atualizado');
       }
     });

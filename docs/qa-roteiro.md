@@ -2624,3 +2624,18 @@ Frentes A (aparelho, OTA 01a1a9c9), B (backend) e C (código) deduplicadas. Sem 
 | R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT | minor | aberto |
 | R7-ACCOUNT-MULTIPLE-EDITORS | minor | aberto (teclado sem campo focado não reproduzível; cobre só editores simultâneos) |
 | B20-WEIGHT-SERVER-ROUNDING-HALF-UP | — | descartado (só escrita direta; a máscara do cliente limita a uma casa) |
+
+## Rodada 7: correções de dados pessoais e Minha conta (implementador)
+
+Corrigido no código, com `tsc`, `eslint` e `npm test` (171/171) limpos. Confirmação no aparelho (print antes e depois) ainda pendente nesta rodada.
+
+| id | status | observação |
+|---|---|---|
+| R7-ACCOUNT-KB-SCROLLTOEND-HIDES-FIELD | corrigido no código | rolagem medida por campo e botões (DP-145); também cobre R6-ACCOUNT-KB-INPUT-CLIPPED-TOP |
+| R7-APPLYLOCAL-ROW-FROM-OTHER-INSTANCE | corrigido no código | `applyLocal` mescla o campo no estado de cada instância (DP-149) |
+| R7-PROFILE-INITIAL-LOAD-NO-REVISION-CHECK | corrigido no código | leitura inicial refaz a busca se a revisão mudou (DP-149) |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | corrigido | cliente e banco; migração `20261105040000` aplicada e testada como `authenticated` com rollback (DP-148) |
+| R7-ACCOUNT-NO-REFETCH-ON-RECONNECT | corrigido no código | sem NetInfo: atualiza ao ganhar foco e por "Tentar novamente" (DP-147) |
+| R7-ACCOUNT-OFFLINE-ROWS-DEAD-NO-FEEDBACK | corrigido no código | toque mostra aviso com "Tentar novamente" (DP-146) |
+| R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT | corrigido no código | sexo e altura saem do cache (DP-146) |
+| R7-ACCOUNT-MULTIPLE-EDITORS | corrigido no código | um editor aberto por vez (DP-144) |

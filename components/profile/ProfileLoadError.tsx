@@ -9,18 +9,19 @@ import { createStyles, layout, sizes, spacing } from '@/theme';
 interface ProfileLoadErrorProps {
   refreshing: boolean;
   offline: boolean;
+  message?: string;
   onRetry: () => void;
 }
 
 const genericMessage = 'Não foi possível carregar seus dados.';
 
-export function ProfileLoadError({ refreshing, offline, onRetry }: ProfileLoadErrorProps): ReactElement {
+export function ProfileLoadError({ refreshing, offline, message, onRetry }: ProfileLoadErrorProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
       <Text variant="caption" color={colors.danger}>
-        {offline ? OFFLINE_MESSAGE : genericMessage}
+        {message ?? (offline ? OFFLINE_MESSAGE : genericMessage)}
       </Text>
       <Button
         variant="text"

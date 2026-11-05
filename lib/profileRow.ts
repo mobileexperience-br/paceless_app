@@ -64,7 +64,7 @@ export function parseProfileRow(raw: unknown): ProfileRow | null {
   };
 }
 
-const sensitiveFields = { cpf: null, birth_date: null, weight_kg: null } as const;
+const sensitiveFields = { cpf: null, birth_date: null, sex: null, height_cm: null, weight_kg: null } as const;
 
 export function withoutSensitiveFields(row: ProfileRow): ProfileRow {
   return { ...row, ...sensitiveFields };

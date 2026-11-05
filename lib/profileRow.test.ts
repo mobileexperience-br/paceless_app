@@ -26,17 +26,19 @@ const row: ProfileRow = {
 };
 
 describe('withoutSensitiveFields', () => {
-  it('remove cpf, data de nascimento e peso do cache', () => {
+  it('remove cpf, data de nascimento, sexo, altura e peso do cache', () => {
     const cached = withoutSensitiveFields(row);
     assert.equal(cached.cpf, null);
     assert.equal(cached.birth_date, null);
+    assert.equal(cached.sex, null);
+    assert.equal(cached.height_cm, null);
     assert.equal(cached.weight_kg, null);
   });
 
   it('mantém o restante do perfil', () => {
     const cached = withoutSensitiveFields(row);
     assert.equal(cached.name, 'Ana');
-    assert.equal(cached.height_cm, 170);
-    assert.equal(cached.sex, 'female');
+    assert.equal(cached.id, 'user-1');
+    assert.equal(cached.onboarding_completed_at, null);
   });
 });

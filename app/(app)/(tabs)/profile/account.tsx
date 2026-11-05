@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ComponentRef, type ReactElement } from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Keyboard, StyleSheet, View, type ScrollView } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
@@ -11,26 +11,49 @@ import { PersonalDataCard } from '@/components/profile/PersonalDataCard';
 import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useDialog } from '@/hooks/useDialog';
+import { useEditorReveal } from '@/hooks/useEditorReveal';
 import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
+
+type EditorKind = 'name' | 'personal' | 'cpf';
+
+const offlineRetryMessage = 'Sem conexão. Tente novamente quando estiver online.';
 
 export default function AccountScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
   const { confirm, alert } = useDialog();
-  const { name, email, profile, loading, failed, offline, refreshing, refresh } = useProfile();
+  const { name, email, profile, cached, loading, failed, offline, refreshing, refresh } = useProfile();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
+  const [openEditor, setOpenEditor] = useState<EditorKind | null>(null);
+  const [offlineNotice, setOfflineNotice] = useState<boolean>(false);
   const empty = name === null && email === null;
   const profileFailed = profile === null && failed;
+  const { onScroll, revealEditor } = useEditorReveal(scrollRef);
 
-  const revealEditor = useCallback((): void => {
-    scrollRef.current?.scrollToEnd({ animated: true });
+  const openEditorKind = (kind: EditorKind): void => {
+    if (openEditor !== kind) Keyboard.dismiss();
+    setOpenEditor(kind);
+  };
+
+  const closeEditor = useCallback((): void => {
+    setOpenEditor(null);
   }, []);
+
+  const showOfflineNotice = useCallback((): void => {
+    setOfflineNotice(true);
+  }, []);
+
+  useFocusEffect(
+    useCallback((): void => {
+      if (cached || profileFailed) void refresh();
+    }, [cached, profileFailed, refresh]),
+  );
 
   const retryLoad = (): void => {
     void refresh().then(setRetryResult);
@@ -67,6 +90,7 @@ export default function AccountScreen(): ReactElement {
       flush
       edges={['top', 'left', 'right']}
       scrollRef={scrollRef}
+      onScroll={onScroll}
       keyboardOffset={insets.top + spacing.xl}
     >
       <ScreenHeader showBack title="Minha conta" />
@@ -81,7 +105,14 @@ export default function AccountScreen(): ReactElement {
           <>
           <AvatarEditor />
           <Card flush>
-            <NameField name={name} />
+            <NameField
+              name={name}
+              editing={openEditor === 'name'}
+              onStart={() => {
+                openEditorKind('name');
+              }}
+              onClose={closeEditor}
+            />
             <ListRow
               title="E-mail"
               subtitle={email ?? 'Não informado'}
@@ -102,8 +133,34 @@ export default function AccountScreen(): ReactElement {
                 onRetry={retryLoad}
               />
             ) : null}
-            <CpfField onRevealEditor={revealEditor} />
-            <PersonalDataCard onRevealEditor={revealEditor} />
+            <CpfField
+              editing={openEditor === 'cpf'}
+              onOpen={() => {
+                openEditorKind('cpf');
+              }}
+              onClose={closeEditor}
+              onRevealEditor={revealEditor}
+              onOfflineTap={showOfflineNotice}
+            />
+            <PersonalDataCard
+              editing={openEditor === 'personal'}
+              onOpen={() => {
+                openEditorKind('personal');
+              }}
+              onClose={closeEditor}
+              onRevealEditor={revealEditor}
+              onOfflineTap={showOfflineNotice}
+            />
+            {offlineNotice && cached ? (
+              <ProfileLoadError
+                refreshing={refreshing}
+                offline
+                message={offlineRetryMessage}
+                onRetry={() => {
+                  void refresh();
+                }}
+              />
+            ) : null}
           </Card>
           </>
         )}

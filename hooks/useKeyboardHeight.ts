@@ -1,0 +1,19 @@
+import { useEffect, useState } from 'react';
+import { Keyboard } from 'react-native';
+
+export function useKeyboardHeight(): number {
+  const [height, setHeight] = useState<number>(0);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', (event) => {
+      setHeight(event.endCoordinates.height);
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      setHeight(0);
+    });
+    return (): void => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return height;
+}
