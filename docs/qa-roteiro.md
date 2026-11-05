@@ -2639,3 +2639,22 @@ Corrigido no código, com `tsc`, `eslint` e `npm test` (171/171) limpos. Confirm
 | R7-ACCOUNT-OFFLINE-ROWS-DEAD-NO-FEEDBACK | corrigido no código | toque mostra aviso com "Tentar novamente" (DP-146) |
 | R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT | corrigido no código | sexo e altura saem do cache (DP-146) |
 | R7-ACCOUNT-MULTIPLE-EDITORS | corrigido no código | um editor aberto por vez (DP-144) |
+
+## Ciclo dados pessoais e CPF, rodada 8: consolidação (orquestrador, 05/11)
+
+Frentes A (aparelho, OTA "QA rodada 7"), B (backend remoto) e C (código) deduplicadas. Sem blocker nem major; nenhum item corrigido voltou. Conferido no código: `set_own_cpf` levanta `cpf_locked` sem comparar com `p_cpf` (não idempotente) e `select('*')` em `PreferencesProvider.tsx:39` e `useCompleteOnboarding.ts:31`.
+
+| id | severidade | status |
+|---|---|---|
+| C6-CPF-RETRY-AFTER-TIMEOUT-NOT-IDEMPOTENT | minor | aberto |
+| B21-USER-LOCAL-TODAY-ANY-USER | minor | aberto |
+| B21-IS-VALID-CPF-PUBLIC-ORACLE | minor | aberto |
+| B21-NAME-NOT-TRIMMED | minor | aberto |
+| C6-PROFILE-SELECT-STAR-FETCHES-CPF | minor | aberto |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN | minor | aberto (residual de R5-ACCOUNT-KEYBOARD-COVERS-SAVE e R7-ACCOUNT-KB-SCROLLTOEND-HIDES-FIELD) |
+| R8-ACCOUNT-EDITOR-SWITCH-DROPS-DRAFT | minor | aberto (efeito colateral de R7-ACCOUNT-MULTIPLE-EDITORS) |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | minor | aberto (residual de R7-ACCOUNT-NO-REFETCH-ON-RECONNECT) |
+| R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT | minor | aberto (intermitente) |
+| R8-HOME-OFFLINE-GREETING-NO-NAME | — | descartado (consequência aceita de C5-PII-IN-ASYNCSTORAGE-CACHE) |
+| R1A-FONT-CHANGE-NAV | minor | já registrado, reconfirmado |
+| B21-MIGRATION-HISTORY-GAPS | — | descartado (schema correto; drift de histórico no MVP aceito, banco será resetado antes de produção) |
