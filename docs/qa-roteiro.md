@@ -2791,3 +2791,47 @@ Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remot
 | R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH, R11-WEIGHT-MASK-DOUBLE-COMMA | — | duplicados: corrigidos no HEAD, falta OTA |
 | R8-ACCOUNT-EDITOR-AUTOFOCUS-INCONSISTENT, R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER, R5-ACCOUNT-KEYBOARD-COVERS-SAVE | — | duplicados (OTA antiga) |
 | B24-NAME-RESIDUAL-INVISIBLE-INNER | — | duplicado: ZWJ/VS16 internos ainda aceitos (decisão de produto pendente) |
+
+## Fechamento do ciclo dados pessoais e CPF (orquestrador, 05/11)
+
+### Veredito
+
+**Pronto para testadores internos no fluxo principal (corrida, gravação, plano, salvamento); não pronto para testadores externos.** O fluxo de corrida foi validado no aparelho até a rodada 9 do QA anterior (play central em todas as abas, sessão guiada, corrida livre, pausa/retomada, GPS negado, offline com fila, resumo e totais batendo com o banco) e nenhuma rodada deste ciclo mexeu nele. Dados pessoais e CPF passaram no aparelho no essencial (validações do onboarding, CPF inválido/duplicado/cadeado, e-mail com cadeado). O que falta:
+
+1. **OTA `preview` do HEAD (659424d).** O aparelho ainda roda "QA rodada 8 review"; as correções das rodadas 9 a 12 só foram validadas no código e no banco. O fingerprint android do HEAD agora bate (`c339f499...`), então a publicação não está mais bloqueada. Depois dela, uma passada curta no aparelho (editores de Minha conta, teclado sobre o Salvar, toque duplo no CPF, máscara de peso, voltar durante o save do onboarding).
+2. **Infra:** SMTP próprio (K-03), provider Apple (K-02), proteção de senha vazada e segredos das Edge Functions.
+3. **Decisões:** prova de posse do CPF (DP-119) e caracteres ZWJ/VS16 no nome (B24 residual).
+4. **Build nativo** para NR4-CONFIG-CHANGE-DROPS-WORKOUT e R11-FONTSCALE-RESETS-NAVIGATION (configChanges muda fingerprint).
+
+### Status final dos achados do ciclo
+
+| id | severidade | status final |
+|---|---|---|
+| K-01 play central | blocker | corrigido e confirmado no aparelho (QA anterior, rodada 9) |
+| R10-OTA-STALE-VS-BRANCH | major (processo) | pendente: fingerprint já bate, falta publicar e revalidar |
+| R9-ACCOUNT-LATE-SAVE-CLOSES-OTHER-EDITOR | major | corrigido no código (600bdf3), sem validação no aparelho |
+| K-02 Apple / K-03 SMTP 429 | major (infra) | pendentes, fora do código |
+| R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH, R9-NAME-TIMEOUT-NOT-RECONCILED, R9-DIRTY-ON-ERROR-ONLY | minor | corrigidos no código, sem validação no aparelho |
+| B20/B22/B23/B25 (regras de nome), C9-* (nome e editores) | minor | corrigidos no código e no banco (função única `profile_name_clean`, exige letra) |
+| B24-NAME-HELPERS-EXPOSED-VIA-RPC | minor | corrigido (`20261105080000`) |
+| B24-NAME-RESIDUAL-INVISIBLE-INNER | minor | parcial: ZWJ/VS16 internos aceitos, decisão de produto pendente |
+| R11-ONB-BACK-DURING-SAVE-STALE-STEP, R12-ONB-PERSONAL-SAVE-BACK-NOT-GUARDED, R11-WEIGHT-MASK-DOUBLE-COMMA, R11-NAME-ALNUM-CLASS-MISMATCH, R12-AVATAR-TIMEOUT-ORPHAN-FILE | minor | corrigidos no código (9a4f9bf, 659424d), sem validação no aparelho |
+| R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN / R5-ACCOUNT-KEYBOARD-COVERS-SAVE | minor | corrigido no código, reconfirmado aberto na OTA antiga; revalidar após a OTA |
+| R8-ACCOUNT-ONLINE-NO-AUTO-RECOVER | minor | aceito (sem NetInfo, decisão da R8) |
+| B18-WEIGHT-ROUNDING | minor | aberto |
+| B15-CPF-CLAIMABLE-AND-ENUMERABLE | minor | mensagem genérica feita; prova de posse depende de DP-119 |
+| B18-MIGRATIONS-NOT-APPLIED-REMOTE (drift de histórico) | minor | aberto, aceito no MVP; reconciliar antes de `db push` e do merge com a `main` |
+| B16-USER-LOCAL-TODAY-CROSS-USER, NR4-DB-FANOUT | minor | pendentes (do QA anterior) |
+
+### Cobertura
+
+- **Aparelho:** onboarding passo 5/5 (pular, completo, parcial, data impossível, altura fora da faixa), plano gerado nos três casos, Minha conta (e-mail com cadeado, CPF inválido, duplicado, confirmação e cadeado), fonte 1.3 parcial. Tudo na OTA da rodada 8.
+- **Backend:** RLS e triggers de `profiles` como `authenticated` (CPF bloqueado após salvo, regras de nome, `handle_new_user`), grants das funções auxiliares, tudo em transações revertidas.
+- **Código:** tsc, eslint `--max-warnings 0` e testes (185/185 na rodada 12) limpos; fingerprint android do HEAD = `c339f499...`.
+- **Não coberto:** correções das rodadas 9 a 12 no aparelho (OTA), cadastro real (429), Apple/Google completos, tema claro sistemático, matar app no meio do salvar, offline em Minha conta, iOS, TalkBack, paywall/RevenueCat.
+
+### Publicado neste ciclo
+
+- Migrations no remoto: `20261105070000_profiles_name_single_rule`, `20261105080000_profiles_name_inner_and_helper_grants`, `20261105090000_profiles_name_validation_in_trigger`, `20261105100000_profile_name_requires_letter` (mais as de CPF/perfil das rodadas 1 a 8). `20261105060000` nunca aplicada (substituída).
+- Edge Functions: nenhuma nova neste ciclo.
+- OTA `preview`: última é "QA rodada 8 review"; nenhuma OTA depois dela.
