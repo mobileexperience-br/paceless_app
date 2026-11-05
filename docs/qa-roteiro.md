@@ -2608,3 +2608,19 @@ Sem blocker nem major. B18-WEIGHT-ROUNDING, R5-ONB-BACK-LOSES-PERSONAL-DRAFT e B
 | R6-HOME-OFFLINE-GREETING-GAP | minor | aberto |
 | R6-ACCOUNT-KB-INPUT-CLIPPED-TOP | minor | aberto |
 | R6-ONB-PERSONAL-DRAFT-LOST-ON-KILL | minor | aceito como limitação (rascunho só em memória; o passo é retomado) |
+
+## Ciclo dados pessoais e CPF, rodada 7: consolidação (orquestrador, 05/11)
+
+Frentes A (aparelho, OTA 01a1a9c9), B (backend) e C (código) deduplicadas. Sem blocker nem major. Achados de código conferidos em `hooks/useProfile.ts` (carga inicial sem guarda de revisão; `applyLocal` monta a linha a partir do `loadedRef` de quem chama) e `account.tsx` (`revealEditor` usa `scrollToEnd`). Confirmados fechados: C5-PII-IN-ASYNCSTORAGE-CACHE (parcial, ver R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT), B19, C5-WEIGHT-TRAILING-SEPARATOR-MSG, C5-CPF-REJECTED-MSG, C-RESIDUAL-CPF-LOCKED-NO-NOTICE, R6-HOME-OFFLINE-GREETING-GAP, R6-ACCOUNT-OFFLINE-BLANK-WAIT.
+
+| id | severidade | status |
+|---|---|---|
+| R7-ACCOUNT-KB-SCROLLTOEND-HIDES-FIELD | minor | aberto (junta R7-ACCOUNT-SAVE-HIDDEN-WHILE-EDITING-BIRTH e o residual de R6-ACCOUNT-KB-INPUT-CLIPPED-TOP) |
+| R7-APPLYLOCAL-ROW-FROM-OTHER-INSTANCE | minor | aberto |
+| R7-PROFILE-INITIAL-LOAD-NO-REVISION-CHECK | minor | aberto |
+| B20-NAME-INVISIBLE-CHARS-ACCEPTED | minor | aberto (junta R7-NAME-ZERO-WIDTH-SPACE-ACCEPTED e R7-NAME-ZWSP-ACCEPTED) |
+| R7-ACCOUNT-NO-REFETCH-ON-RECONNECT | minor | aberto |
+| R7-ACCOUNT-OFFLINE-ROWS-DEAD-NO-FEEDBACK | minor | aberto |
+| R7-ACCOUNT-CACHED-SEX-HEIGHT-INCONSISTENT | minor | aberto |
+| R7-ACCOUNT-MULTIPLE-EDITORS | minor | aberto (teclado sem campo focado não reproduzível; cobre só editores simultâneos) |
+| B20-WEIGHT-SERVER-ROUNDING-HALF-UP | — | descartado (só escrita direta; a máscara do cliente limita a uma casa) |
