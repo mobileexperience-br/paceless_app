@@ -2758,3 +2758,20 @@ Descartados: oráculo de CPF residual (= P1-CPF-ENUMERATION, depende de DP-119);
 Validado como `authenticated` (transação revertida no nome do qa1): `E'\U000E0041'` recusado; `E'ㅤAnaㅤ'` grava `Ana`; `Ana` + U+2028 + `Silva` grava `Ana Silva`; `A` + U+200B + `B` recusado. Cadastro com metadata só de invisíveis cria o perfil com `name` nulo (usuário de teste apagado).
 
 Migrações: no remoto, `user_local_today` já estava com a regra self-only (equivale a `20261105050100`); `20261105060000` nunca foi aplicada e foi substituída pela `20261105070000`. A B18 (drift de histórico) segue aberta.
+
+## Ciclo dados pessoais e CPF — Rodada 11: consolidação do orquestrador (A + B + C)
+
+Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remoto), C (código, HEAD a68d279; tsc, eslint e 182/182 testes limpos). Achados C conferidos no código (`lib/personalData.ts` linhas 88-92, `hooks/useOnboarding.ts` linha 77, `app/(app)/onboarding/index.tsx` BackHandler/ScreenHeader, `components/onboarding/PersonalStep.tsx` linha 92, `hooks/validateAuth.ts` linha 29, `signup.tsx` linha 49).
+
+| id | severidade | status |
+|---|---|---|
+| B24-NAME-RESIDUAL-INVISIBLE-INNER | minor | aberto: recusar U+2060-206F, U+FEFF, U+061C, PUA e U+180E em qualquer posição |
+| B24-NAME-HELPERS-EXPOSED-VIA-RPC | minor | aberto: revoke execute de profile_name_clean/profile_name_valid para public, anon, authenticated |
+| R11-ONB-BACK-DURING-SAVE-STALE-STEP | minor | aberto: voltar não bloqueado durante save; next() usa stepIndex do closure; PersonalStep chama onDone após desmontar |
+| R11-WEIGHT-MASK-DOUBLE-COMMA | minor | aberto: maskWeightKg mantém segunda vírgula ('6,,') e descarta o dígito |
+| R11-NAME-ALNUM-CLASS-MISMATCH-CLIENT-SERVER | minor | aberto: cliente \p{N} x servidor [[:alnum:]]; signup envia name.trim() |
+| R11-OTA-STILL-STALE | — | duplicado de R10-OTA-STALE-VS-BRANCH (segue aberto, fingerprint e217665f ≠ c339f499) |
+| R11-CPF-SUCCESS-STRAY-DISCARD-DIALOG | — | duplicado de R9-CPF-CONFIRM-DOUBLETAP-PASSTHROUGH (corrigido no HEAD, falta OTA) |
+| R11-ACCOUNT-KB-COVERS-SAVE-REPRO | — | duplicado de R8-ACCOUNT-BIRTH-KB-SAVE-HIDDEN (OTA antiga) |
+| R11-FONTSCALE-RESETS-NAVIGATION | — | descartado: recriação da activity por mudança de font_scale é comportamento nativo; corrigir exige configChanges (muda fingerprint) |
+| R11-ONB-DRAFT-LOST-ON-KILL | — | descartado: rascunho só em memória por decisão, mesma família de R5-ONB-BACK-LOSES-PERSONAL-DRAFT |
