@@ -2492,3 +2492,19 @@ A frente A rodou na OTA "QA rodada 1" (dc4748c). O commit cbcc1c6 ainda não tem
 | K-01 | blocker | Play central já inicia corrida de qualquer aba (DP-133); barra sem Nutrição | confirmado no código, aguarda aparelho |
 
 Pendências: OTA para o canal preview não publicada porque o hash do fingerprint Android/iOS (`e217665f...`/`8d988d10...`) não bate com os esperados (`c339f499...`/`f15be2bb...`). Nenhum arquivo nativo mudou; a divergência vem de `node_modules` resolvido por symlink para `paceless_app`.
+
+## Ciclo dados pessoais e CPF, rodada 4: consolidação (orquestrador, 04/11)
+
+A frente A rodou de novo na OTA "QA rodada 1" (dc4748c). Nenhuma correção das rodadas 2 e 3 (cbcc1c6, b2dcb0e) chegou ao aparelho, porque o fingerprint não bate. Nessa OTA, salvar CPF falha sempre: o banco remoto já revogou UPDATE(cpf) e expõe a RPC set_own_cpf, e o cliente antigo ainda faz PATCH direto (403). HEAD já usa a RPC. A correção é só publicar a OTA de HEAD com o fingerprint certo, sem mudar código. P1-LOCK-NO-FEEDBACK e P1-OFFLINE-GENERIC-ERROR aparecem corrigidos no aparelho. No backend, P1-CPF-ENUMERATION está fechado na API e B16-CPF-INSERT-GRANT-RESIDUAL está corrigido.
+
+| id | severidade | status |
+|---|---|---|
+| R4-CPF-SAVE-403-OTA-CLIENT-OLD (inclui R4-STALE-OTA-ROUND2-3-NOT-DEPLOYED e R4-CPF-ERROR-MESSAGE-AMBIGUOUS) | blocker (processo) | novo, confirmado; sem mudança de código: publicar OTA de HEAD com fingerprint conferido |
+| C3-CACHE-REWRITE-AFTER-LOGOUT | minor | novo, confirmado (useProfile.ts:66 e :129 gravam o cache sem checar a sessão) |
+| C3-REFRESH-STALE-OVERWRITE | minor | novo, confirmado (o refresh em useProfile.ts:110 não tem versão) |
+| C3-RETRY-NO-FEEDBACK | minor | novo, confirmado (o erro de carga aparece em dobro em account.tsx e a nova tentativa falha em silêncio) |
+| C3-PROFILE-NULL-ROW-BLANK | minor | novo, confirmado (useProfile.ts:62-68) |
+| B17-BIRTH-UPPER-BOUND-DRIFT | minor | novo, confirmado (o trigger usa 101 anos e o cliente usa 100) |
+| P1-ONB-PERSONAL-WIPES-DATA, R2P-ONB-WEIGHT-BELOW-FOLD, R2P-ACCOUNT-DEAD-BAND, P1-KEYBOARD-COVERS-SAVE, C-PROFILE-FETCH-FANOUT | — | reproduzidos na OTA antiga; corrigidos em HEAD, falta validar após a OTA nova |
+| B17-NUMERIC-TYPE-ERRORS-UNMAPPED | descartado | só acontece burlando a validação do cliente |
+| B17-INFRA-LEAKED-PASSWORD-PROTECTION | infra | anotado: ligar antes de produção (configuração do Auth) |
