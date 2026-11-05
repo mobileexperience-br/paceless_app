@@ -8,7 +8,7 @@ import type { ProfileRow } from '@/types/database';
 
 const messages: Record<Exclude<PersonalSaveResult, 'saved' | FieldRejection>, string> = {
   sex_invalid: 'Escolha uma das opções de sexo.',
-  cpf_rejected: 'Não foi possível validar este CPF. Confira os números ou fale com o suporte.',
+  cpf_rejected: 'Não foi possível salvar este CPF. Confira o número.',
   cpf_locked: 'O CPF já foi informado e não pode ser alterado.',
   offline: OFFLINE_MESSAGE,
   failed: 'Não foi possível salvar. Tente novamente.',

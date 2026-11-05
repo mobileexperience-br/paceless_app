@@ -74,6 +74,8 @@ export function parseBirthDate(masked: string, today: Date = new Date()): string
 
 export type MeasureCheck<T> = { status: 'valid'; value: T } | { status: 'format' | 'out_of_range' };
 
+export type WeightCheck = { status: 'valid'; value: number } | { status: 'format' | 'malformed' | 'out_of_range' };
+
 export function checkHeightCm(text: string): MeasureCheck<number> {
   const trimmed = text.trim();
   if (!/^\d{3}$/.test(trimmed)) return { status: 'format' };
@@ -91,8 +93,13 @@ export function maskWeightKg(value: string): string {
   return `${whole},${fraction}`;
 }
 
-export function checkWeightKg(text: string): MeasureCheck<number> {
-  const normalized = text.trim().replace(',', '.');
+const leadingSeparator = /^[.,]/;
+const trailingSeparator = /[.,]$/;
+
+export function checkWeightKg(text: string): WeightCheck {
+  const trimmed = text.trim();
+  if (leadingSeparator.test(trimmed)) return { status: 'malformed' };
+  const normalized = trimmed.replace(trailingSeparator, '').replace(',', '.');
   const decimals = /^\d+\.(\d+)$/.exec(normalized)?.[1];
   if (decimals !== undefined && decimals.length > 1) return { status: 'format' };
   if (!/^\d+(\.\d)?$/.test(normalized)) return { status: 'format' };

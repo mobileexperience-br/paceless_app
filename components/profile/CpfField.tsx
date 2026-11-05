@@ -10,11 +10,12 @@ import { useProfile } from '@/hooks/useProfile';
 import { useRevealOnKeyboard } from '@/hooks/useRevealOnKeyboard';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
+import { cachedFieldLabel } from '@/lib/cachedFieldLabel';
 import { isValidCpf, maskCpf, onlyDigits } from '@/lib/personalData';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
 const minTouchTarget = 44;
-const lockedNotice = 'O CPF não pode ser alterado.';
+const lockedNotice = 'O CPF já foi informado e não pode ser alterado.';
 
 interface CpfFieldProps {
   onRevealEditor: () => void;
@@ -24,7 +25,7 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { confirm, alert } = useDialog();
-  const { profile } = useProfile();
+  const { profile, cached, loading, offline } = useProfile();
   const { saving, error, saveCpf, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -46,6 +47,12 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
         }}
         trailing={<Lock size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
       />
+    );
+  }
+
+  if (cached) {
+    return (
+      <ListRow title="CPF" subtitle={cachedFieldLabel(loading, offline)} divider />
     );
   }
 
@@ -76,6 +83,10 @@ export function CpfField({ onRevealEditor }: CpfFieldProps): ReactElement | null
       if (!confirmed) return;
       void saveCpf(digits).then((result) => {
         if (result === 'saved') setEditing(false);
+        if (result === 'cpf_locked') {
+          setEditing(false);
+          void alert({ title: lockedNotice });
+        }
       });
     });
   };

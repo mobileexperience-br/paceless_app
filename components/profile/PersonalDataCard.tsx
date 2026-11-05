@@ -9,6 +9,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useRevealOnKeyboard } from '@/hooks/useRevealOnKeyboard';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
+import { cachedFieldLabel } from '@/lib/cachedFieldLabel';
 import { ageFromBirthDate, formatBirthDate, formatWeightKg } from '@/lib/personalData';
 import {
   buildPatch,
@@ -33,7 +34,7 @@ interface PersonalDataCardProps {
 export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { profile } = useProfile();
+  const { profile, cached, loading, offline } = useProfile();
   const { saving, error, save, setError } = useUpdatePersonalData();
   const [editing, setEditing] = useState(false);
   const [baseline, setBaseline] = useState<PersonalDraft>(draftFromProfile(null));
@@ -101,36 +102,35 @@ export function PersonalDataCard({ onRevealEditor }: PersonalDataCardProps): Rea
   }
 
   const age = profile.birth_date === null ? null : ageFromBirthDate(profile.birth_date);
-  const birthSubtitle =
-    profile.birth_date === null
+  const birthSubtitle = cached
+    ? cachedFieldLabel(loading, offline)
+    : profile.birth_date === null
       ? notInformed
       : `${age === null ? '' : `${String(age)} anos · `}${formatBirthDate(profile.birth_date)}`;
   const pencil = <Pencil size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />;
+  const editProps = cached ? {} : { onPress: start, trailing: pencil };
+  const weightSubtitle = cached
+    ? cachedFieldLabel(loading, offline)
+    : profile.weight_kg === null
+      ? notInformed
+      : `${formatWeightKg(profile.weight_kg)} kg`;
 
   return (
     <>
-      <ListRow title="Data de nascimento" subtitle={birthSubtitle} divider onPress={start} trailing={pencil} />
+      <ListRow title="Data de nascimento" subtitle={birthSubtitle} divider {...editProps} />
       <ListRow
         title="Sexo"
         subtitle={profile.sex === null ? notInformed : sexLabels[profile.sex]}
         divider
-        onPress={start}
-        trailing={pencil}
+        {...editProps}
       />
       <ListRow
         title="Altura"
         subtitle={profile.height_cm === null ? notInformed : `${String(profile.height_cm)} cm`}
         divider
-        onPress={start}
-        trailing={pencil}
+        {...editProps}
       />
-      <ListRow
-        title="Peso"
-        subtitle={profile.weight_kg === null ? notInformed : `${formatWeightKg(profile.weight_kg)} kg`}
-        divider
-        onPress={start}
-        trailing={pencil}
-      />
+      <ListRow title="Peso" subtitle={weightSubtitle} divider {...editProps} />
     </>
   );
 }

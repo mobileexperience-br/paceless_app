@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type ComponentRef, type ReactElement } f
 import { StyleSheet, View, type ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { CpfField } from '@/components/profile/CpfField';
@@ -11,14 +12,15 @@ import { ProfileLoadError } from '@/components/profile/ProfileLoadError';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useDialog } from '@/hooks/useDialog';
 import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
-import { layout, sizes } from '@/theme';
+import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 export default function AccountScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
   const { confirm, alert } = useDialog();
-  const { name, email, profile, failed, offline, refreshing, refresh } = useProfile();
+  const { name, email, profile, loading, failed, offline, refreshing, refresh } = useProfile();
+  const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -60,7 +62,13 @@ export default function AccountScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush edges={['top', 'left', 'right']} scrollRef={scrollRef}>
+    <Screen
+      scroll
+      flush
+      edges={['top', 'left', 'right']}
+      scrollRef={scrollRef}
+      keyboardOffset={insets.top + spacing.xl}
+    >
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>
         {empty ? (
@@ -84,6 +92,9 @@ export default function AccountScreen(): ReactElement {
               }}
               trailing={<Lock size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />}
             />
+            {loading && profile === null ? (
+              <ListRow title="Carregando seus dados" loading divider />
+            ) : null}
             {profileFailed ? (
               <ProfileLoadError
                 refreshing={refreshing}

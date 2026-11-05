@@ -94,8 +94,17 @@ describe('altura e peso', () => {
   it('aceita no máximo uma casa decimal no peso', () => {
     assert.deepEqual(checkWeightKg('65,50'), { status: 'format' });
     assert.deepEqual(checkWeightKg('72,55'), { status: 'format' });
-    assert.deepEqual(checkWeightKg('65,'), { status: 'format' });
     assert.deepEqual(checkWeightKg('65,5'), { status: 'valid', value: 65.5 });
+  });
+
+  it('aceita separador final como peso inteiro', () => {
+    assert.deepEqual(checkWeightKg('70,'), { status: 'valid', value: 70 });
+    assert.deepEqual(checkWeightKg('70.'), { status: 'valid', value: 70 });
+  });
+
+  it('recusa peso que começa com separador', () => {
+    assert.deepEqual(checkWeightKg(',5'), { status: 'malformed' });
+    assert.deepEqual(checkWeightKg('.5'), { status: 'malformed' });
   });
 
   it('separa faixa de peso de formato', () => {

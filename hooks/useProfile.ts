@@ -23,6 +23,7 @@ interface Profile {
   avatarUrl: string | null;
   profile: ProfileRow | null;
   loading: boolean;
+  cached: boolean;
   failed: boolean;
   offline: boolean;
   refreshing: boolean;
@@ -39,6 +40,7 @@ interface LoadedRow {
 
 interface Loaded extends LoadedRow {
   userId: string;
+  seeded: boolean;
 }
 
 type Listener = Dispatch<SetStateAction<Loaded | null>>;
@@ -121,8 +123,16 @@ export function useProfile(): Profile {
   useEffect(() => {
     if (!userId) return;
     let active = true;
+    void readProfileCache(userId).then((cached) => {
+      if (!active || cached === null) return;
+      setLoaded((previous) =>
+        previous?.userId === userId
+          ? previous
+          : { userId, row: cached, failed: false, fromCache: true, offline: false, seeded: true },
+      );
+    });
     void loadProfileOnce(userId).then((loadedRow) => {
-      if (active) setLoaded({ userId, ...loadedRow });
+      if (active) setLoaded({ userId, ...loadedRow, seeded: false });
     });
     return (): void => {
       active = false;
@@ -138,7 +148,7 @@ export function useProfile(): Profile {
       if (loadedRow.failed || loadedRow.fromCache) return loadedRow.offline ? 'offline' : 'failed';
       if (currentUserId.current !== userId || !isActiveProfileUser(userId)) return 'failed';
       if (currentProfileRevision() !== since) return 'ok';
-      const next: Loaded = { userId, ...loadedRow };
+      const next: Loaded = { userId, ...loadedRow, seeded: false };
       listeners.forEach((listener) => {
         listener(next);
       });
@@ -160,7 +170,13 @@ export function useProfile(): Profile {
     if (isActiveProfileUser(userId)) void storeProfileCache(userId, row);
     const apply = (state: Loaded | null): Loaded | null =>
       state?.userId === userId && state.row !== null
-        ? { ...state, row, failed: false, fromCache: false, offline: false }
+        ? {
+            ...state,
+            row,
+            failed: false,
+            fromCache: state.seeded ? state.fromCache : false,
+            offline: false,
+          }
         : state;
     listeners.forEach((listener) => {
       listener(apply);
@@ -173,7 +189,8 @@ export function useProfile(): Profile {
     email: nonEmpty(user?.email),
     avatarUrl: avatarPublicUrl(profile?.avatar_path ?? null),
     profile,
-    loading: userId !== null && current === null,
+    loading: userId !== null && (current === null || current.seeded),
+    cached: current?.fromCache ?? false,
     failed: current?.failed ?? false,
     offline: current?.offline ?? false,
     refreshing,

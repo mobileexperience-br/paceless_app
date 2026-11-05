@@ -21,14 +21,14 @@ import { localToday } from '@/lib/planDates';
 import { isEligibleLevel } from '@/lib/onboardingProgress';
 import { currentWeekNumber, currentWeekRunCounts, planStartsOn, startableRunToday } from '@/lib/planProgress';
 import { withRunCounts } from '@/lib/planWeekStatusParser';
-import { createStyles, layout, opacity, sizes, spacing } from '@/theme';
+import { createStyles, layout, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 export default function HomeScreen(): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const { name, avatarUrl, loading: profileLoading, profile } = useProfile();
+  const { name, avatarUrl, profile } = useProfile();
   const firstName = name?.split(/\s+/)[0];
   const { activities, load, loading: activitiesLoading, failed: activitiesFailed } = useActivities();
   const retryHome = (): void => {
@@ -92,7 +92,7 @@ export default function HomeScreen(): ReactElement {
         </View>
 
         <View style={styles.greeting}>
-          <Text variant="title2" numberOfLines={2} ellipsizeMode="tail" style={profileLoading ? styles.hidden : undefined}>
+          <Text variant="title2" numberOfLines={2} ellipsizeMode="tail">
             {firstName ? `Olá, ${firstName}!` : 'Olá!'}
           </Text>
           <Text variant="body" color={colors.textSecondary}>
@@ -165,9 +165,6 @@ const makeStyles = createStyles(() =>
       gap: spacing.xs,
       marginTop: spacing.sm,
       marginBottom: spacing.xs,
-    },
-    hidden: {
-      opacity: opacity.hidden,
     },
   }),
 );

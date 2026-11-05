@@ -56,6 +56,8 @@ describe('buildPatch', () => {
     const { errors } = buildPatch({ birth: '', sex: null, height: '99', weight: '65,55' }, blank, today);
     assert.match(errors.height ?? '', /três dígitos/);
     assert.match(errors.weight ?? '', /uma casa decimal/);
+    const leading = buildPatch({ birth: '', sex: null, height: '', weight: ',5' }, blank, today);
+    assert.equal(leading.errors.weight, 'Informe o peso em kg, ex.: 65,5');
     const range = buildPatch({ birth: '', sex: null, height: '251', weight: '301' }, blank, today);
     assert.match(range.errors.height ?? '', /entre 100 e 250/);
     assert.match(range.errors.weight ?? '', /entre 30 e 300/);
