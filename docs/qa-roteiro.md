@@ -3042,3 +3042,19 @@ Commit `d39a11c`, OTA preview "QA rodada 5": Android `915f3c30-d076-451c-86d4-cc
 | B-29 | fora do código | Investigação de infra. |
 
 Pendente de aparelho: reproduzir cada item antes e depois com print (regra do ciclo).
+
+## Rodada 6 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 08/11)
+
+Sem blocker nem major. K-01 (play central inicia corrida em todas as abas) confirmado no A12, junto de R4A-03, retomada após force-stop e finalização offline. Os 29 achados já registrados não voltaram. B-28 segue aberto por decisão (DP-154).
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| C-I01 | minor | aberto | `settings_hash` usa `training_days`, não as corridas efetivas de `pickRunDays`: trocar de combinação sem mudar as corridas regera o plano, volta à semana 1 e consome uma troca do limite |
+| C-I02 | minor | aberto | `finishTrack` soma o resíduo âncora→último ponto sem o limiar `max(5, accuracy)`: aparelho parado termina com até 20 m; rota e parciais não batem com a distância (reabre parte do R4A-01) |
+| C-I03 | minor | aberto | Ritmo atual segue "--" em caminhada lenta com precisão ruim: dois pontos aceitos ficam a mais de 30 s (`WINDOW_MS`) e a janela fica vazia (resto do C-H04) |
+| B-30 | minor | aberto | O cliente consegue gravar `onboarding_completed_at = null` no próprio perfil e desligar a checagem de dias x frequência; `generate-plan` ainda barra com 422 |
+| R6A-02 | minor | aberto | Atividades offline: o resumo fica em skeleton por ~20 s antes do erro com "Tentar novamente" |
+| B-31 | — | decisão de produto | Hoje domingo com domingo escolhido: o plano começa na segunda seguinte e a primeira corrida de domingo fica a 7 dias; força cai no mesmo dia de corrida. Levar ao Pedro |
+| R6A-INFO-01 | — | infra (K-03) | Cadastro: domínio .test recusado pelo servidor, depois 429. Toque duplo em Criar conta mandou mais de uma requisição |
+
+Falta cobrir: matriz de níveis, tema escuro, fonte 1.3, TalkBack, CPF e dados pessoais no aparelho, GPS negado, A16 a A23, logs do Supabase e a conferência no aparelho dos itens corrigidos na rodada 5.
