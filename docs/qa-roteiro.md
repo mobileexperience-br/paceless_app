@@ -2835,3 +2835,14 @@ Frentes: A (aparelho, parcial, OTA ainda "QA rodada 8 review"), B (backend remot
 - Migrations no remoto: `20261105070000_profiles_name_single_rule`, `20261105080000_profiles_name_inner_and_helper_grants`, `20261105090000_profiles_name_validation_in_trigger`, `20261105100000_profile_name_requires_letter` (mais as de CPF/perfil das rodadas 1 a 8). `20261105060000` nunca aplicada (substituída).
 - Edge Functions: nenhuma nova neste ciclo.
 - OTA `preview`: última é "QA rodada 8 review"; nenhuma OTA depois dela.
+
+## Próximo ciclo — dias por semana livres (pedido do Pedro, 07/11)
+
+O Pedro pediu, em áudio, que a pessoa possa escolher mais de 2 ou 3 dias por semana ("a semana tem sete dias"). Isso revoga a DP-79. Mudança já aplicada nesta branch: opções "4 dias" e "5 dias ou mais", combinação nova "Todos os dias" (`seven_every_day`) e aviso nas opções 4 e 5+ de que, para iniciante, o plano tem até 3 corridas e os outros dias ficam para descanso. Provisório até o Pedro dizer quantas corridas quer para iniciante: registrar como DP nova, que substitui a DP-79.
+
+Testar no aparelho, com prints:
+- Onboarding: escolher 2, 3, 4 e 5+; ver as combinações de cada grupo, incluindo "Todos os dias". O plano precisa ser gerado em todos os casos, com as corridas só em dias escolhidos.
+- O aviso das 3 corridas aparece só em 4 e 5+, sem corte de texto, com fonte grande e nos temas claro e escuro.
+- Configurações do plano: trocar de 3 para 5+ e de 5+ para 2; a combinação antiga é limpa; o plano é regerado.
+- Início, Plano e lembretes: os dias de lembrete seguem os dias escolhidos; os dias sem corrida não aparecem como treino perdido.
+- Rodar `tsc`, `eslint` e `npm test` antes de qualquer coisa: a mudança ainda não foi verificada.

@@ -52,6 +52,12 @@ export const trainingDayCombos = [
     days: [1, 2, 3, 4, 5, 6],
     label: 'Segunda a sábado',
   },
+  {
+    id: 'seven_every_day',
+    group: 'five_plus',
+    days: [1, 2, 3, 4, 5, 6, 7],
+    label: 'Todos os dias',
+  },
 ] as const satisfies readonly TrainingDayCombo[];
 
 export type TrainingDayComboId = (typeof trainingDayCombos)[number]['id'];

@@ -22,6 +22,8 @@ export const onboardingLabels: OnboardingLabels = {
   daysPerWeek: {
     two: '2 dias',
     three: '3 dias',
+    four: '4 dias',
+    five_plus: '5 dias ou mais',
   },
   strength: {
     yes: 'Sim, quero',
@@ -35,6 +37,13 @@ export const levelDescriptions: Record<OnboardingAnswers['level'], string> = {
   beginner: 'Corro trechos curtos, mas ainda não 5 km sem parar',
   intermediate: 'Já corro 5 km sem parar',
   advanced: 'Treino corrida com regularidade há bastante tempo',
+};
+
+const runCapNote = 'Para quem está começando, o plano tem até 3 corridas. Os outros dias ficam para descanso.';
+
+export const daysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerWeek'], string>> = {
+  four: runCapNote,
+  five_plus: runCapNote,
 };
 
 export interface OnboardingOption {
@@ -76,6 +85,7 @@ export const onboardingSteps: readonly OnboardingStepConfig[] = [
     'Quantos dias por semana você pode treinar?',
     'Mínimo de 2 dias. Você pode ajustar depois.',
     onboardingLabels.daysPerWeek,
+    daysPerWeekDescriptions,
   ),
   {
     key: 'trainingDays',
