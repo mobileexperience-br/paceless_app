@@ -6,8 +6,9 @@ import { Card, EmptyState, InlineError, ListRow, Screen, ScreenHeader, Text } fr
 import { PermissionNotice } from '@/components/notifications/PermissionNotice';
 import { ReminderTimeStepper } from '@/components/notifications/ReminderTimeStepper';
 import { useNotificationSettings } from '@/hooks/useNotificationSettings';
+import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
-import { trainingDaysLabel } from '@/lib/reminderCopy';
+import { reminderDaysNote, trainingDaysLabel } from '@/lib/reminderCopy';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
 export default function NotificationsScreen(): ReactElement {
@@ -15,6 +16,8 @@ export default function NotificationsScreen(): ReactElement {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const state = useNotificationSettings();
+  const { profile } = useProfile();
+  const daysNote = reminderDaysNote(profile?.training_days ?? [], state.days);
 
   const renderBody = (): ReactElement => {
     if (state.loading) {
@@ -76,6 +79,11 @@ export default function NotificationsScreen(): ReactElement {
             onPress={(): void => { router.push('/plan/settings'); }}
           />
         </Card>
+        {daysNote ? (
+          <Text variant="caption" color={colors.textSecondary}>
+            {daysNote}
+          </Text>
+        ) : null}
         <InlineError message={state.error} />
       </View>
     );

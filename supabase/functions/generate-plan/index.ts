@@ -65,7 +65,7 @@ function countSessions(plan: GeneratedPlan): number {
 async function loadProfile(admin: SupabaseClient, userId: string): Promise<ProfileSettings | null> {
   const result = await admin
     .from('profiles')
-    .select('goal, level, training_days, strength')
+    .select('goal, level, days_per_week, training_days, strength')
     .eq('id', userId)
     .maybeSingle();
   return parseProfile(unwrap(result));

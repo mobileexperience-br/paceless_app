@@ -123,7 +123,7 @@ test('strength no não gera nenhum treino de força', () => {
   }
 });
 
-test('settingsHash tem o formato v3 e muda quando cada entrada muda', () => {
+test('settingsHash tem o formato v4 e muda quando cada entrada muda', () => {
   const hashes = new Set([
     settingsHash(base),
     settingsHash({ ...base, goal: 'race' }),
@@ -133,11 +133,11 @@ test('settingsHash tem o formato v3 e muda quando cada entrada muda', () => {
     settingsHash({ ...base, tier: 'free' }),
   ]);
   assert.equal(hashes.size, 6);
-  assert.equal(settingsHash(base), 'v3|complete_5k|beginner|2,4,6|no|full');
+  assert.equal(settingsHash(base), 'v4|complete_5k|beginner|2,4,6|no|full');
 });
 
-test('plano gerado informa generator_version 3', () => {
-  assert.equal(buildPlan(base).generator_version, 3);
+test('plano gerado informa generator_version 4', () => {
+  assert.equal(buildPlan(base).generator_version, 4);
 });
 
 test('treinos caem só nos dias escolhidos e nunca antes do início', () => {

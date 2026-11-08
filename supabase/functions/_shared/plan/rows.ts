@@ -27,6 +27,14 @@ function isDay(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 7;
 }
 
+const exactDaysPerWeek: Partial<Record<string, number>> = { two: 2, three: 3, four: 4 };
+
+export function frequencyMatches(daysPerWeek: unknown, count: number): boolean {
+  if (daysPerWeek === 'five_plus') return count >= 5;
+  const expected = typeof daysPerWeek === 'string' ? exactDaysPerWeek[daysPerWeek] : undefined;
+  return expected === undefined || count === expected;
+}
+
 export function parseProfile(raw: unknown): ProfileSettings | null {
   const fields = fieldsOf(raw);
   const goal = oneOf(goals, fields.get('goal'));
@@ -36,6 +44,7 @@ export function parseProfile(raw: unknown): ProfileSettings | null {
   const trainingDays = list.filter(isDay);
   const strength = oneOf(strengths, fields.get('strength')) ?? 'no';
   if (goal === null || level === null || trainingDays.length === 0) return null;
+  if (!frequencyMatches(fields.get('days_per_week'), trainingDays.length)) return null;
   return { goal, level, trainingDays, strength };
 }
 

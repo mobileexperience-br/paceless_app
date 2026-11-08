@@ -2934,3 +2934,11 @@ Frente A não rodou: o A12 ficou no build de 03/11 02:28 durante 45 min (build 2
 | C-E03 | minor | aberto | tela de Notificações mostra só os dias de corrida como se fossem a escolha da pessoa, sem aviso |
 | B-24 | info | descartado | `training_days` aceita ordem não canônica; app ordena na leitura |
 | R2-A-BUILD-NOT-INSTALLED | processo | pendente | build preview não instalado no aparelho |
+
+## Rodada 2 do ciclo de dias livres: correções (08/11)
+
+- **C-E01:** `GENERATOR_VERSION` sobe para 4 (novo algoritmo de `pickRunDays` da 6691118). Planos v3 voltam como `generated` no `generate-plan` sem `force`; verificado com qa2 (`generated`, depois `unchanged`).
+- **C-E02:** a migration `20261108010253` voltou à versão commitada. A checagem `training_days` x `days_per_week` (drop if exists, NOT VALID, bloco DO e VALIDATE) foi para `20261108020000_profiles_training_days_match_recheck.sql`.
+- **B-22:** `parseProfile` recusa contagem de `training_days` que não bate com `days_per_week` (422 `profile_incomplete`). Não exige `onboarding_completed_at`, porque o onboarding gera o plano antes de marcar a conclusão.
+- **B-23:** `replace_generated_plan` aplica limite de 10 trocas de plano por hora também no caminho sem `force`, só quando o hash muda (`20261108020100_replace_plan_regeneration_limit.sql`). O cooldown de 60 s do `force` continua. Um 429 em salvar configurações mostra a mensagem de `useGeneratePlan` ("A configuração foi salva; aguarde...").
+- **C-E03:** `app/(app)/notifications.tsx` mostra "Avisamos nos dias de corrida do seu plano" quando `training_days` tem mais dias que os lembretes (`reminderDaysNote` em `lib/reminderCopy.ts`).

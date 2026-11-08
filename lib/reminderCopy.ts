@@ -8,6 +8,8 @@ const reminderBodies = [
   'Seu plano está pronto para hoje. Quando der, é só começar.',
 ];
 
+const runDaysNote = 'Avisamos nos dias de corrida do seu plano';
+
 const dayNames = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
 export function reminderMessage(day: Weekday): { title: string; body: string } {
@@ -28,4 +30,8 @@ export function trainingDaysLabel(days: readonly Weekday[]): string {
   const comboId = comboIdForDays(days);
   const label = trainingDayCombos.find((combo) => combo.id === comboId)?.label;
   return label ?? joinDayNames(days);
+}
+
+export function reminderDaysNote(trainingDays: readonly number[], reminderDays: readonly number[]): string | null {
+  return trainingDays.length > reminderDays.length ? runDaysNote : null;
 }
