@@ -2846,3 +2846,37 @@ Testar no aparelho, com prints:
 - Configurações do plano: trocar de 3 para 5+ e de 5+ para 2; a combinação antiga é limpa; o plano é regerado.
 - Início, Plano e lembretes: os dias de lembrete seguem os dias escolhidos; os dias sem corrida não aparecem como treino perdido.
 - Rodar `tsc`, `eslint` e `npm test` antes de qualquer coisa: a mudança ainda não foi verificada.
+
+## QA noturno 07/11 — ciclo dias livres + estabilização (orquestrador)
+
+Vale tudo da seção "QA noturno — modo estabilização": as três lentes (bugs, estilo, usabilidade) em todas as telas, regras de mensagem de erro, matriz de onboarding, logs de produção a cada rodada e print antes/depois para aceitar correção. Fora de escopo: barra de navegação do Android.
+
+### Pré-condições
+- Build preview `264a3ac7` instalado: `adb -s RX8T10EZ26E shell dumpsys package com.paceless.app | grep lastUpdateTime` >= 2026-11-07 21:40. Se for antigo, checar a cada 2 min por até 45 min; não instalar nem desinstalar. Se a sessão eltlamati estiver usando o A12, esperar.
+- Contas qa1 a qa4@paceless.app (`PacelessQA#2026`), reset por SQL via `supabase db query --linked` (nunca DELETE/UPDATE pelo MCP).
+- Cadastro pelo app: uma tentativa por rodada; 429 é achado de infra (K-03).
+- Fingerprint antes de OTA: android `c339f4994b2c7d05b771d7958aebe51ee3caaf4d`, iOS `f15be2bbe348c47d157f80fa3d85576dd829c563`.
+
+### Foco
+1. Seção "Próximo ciclo — dias por semana livres": 2, 3, 4, 5+ e "Todos os dias", aviso das 3 corridas, troca nas configurações, lembretes e treino perdido.
+2. Matriz de onboarding completa: cada nível (iniciante total, iniciante, intermediário, avançado) × cada objetivo ao menos uma vez, combinada com os dias livres; conferir `profiles` por SQL e a tela (plano gerado ou mensagem clara de nível sem plano).
+3. Conta antiga (dias salvos, `goal`/`level` nulos) e conta com treino interrompido salvo no aparelho (K-06).
+4. Regressão de dados pessoais e CPF (itens do ciclo fechado em 05/11).
+5. Tentar quebrar: toque duplo em salvar, voltar no meio de gravação, rede desligada, fonte 1.3, tema claro e escuro, TalkBack.
+
+### Achados conhecidos a revalidar nesta rodada
+K-01 (play central inicia corrida de qualquer aba; barra Início, Plano, play, Atividades, Perfil; Nutrição pelo acesso rápido, em `docs/decisoes-provisorias-prd.md`) e K-06 são blocker: reproduzir antes e confirmar depois no A12. K-02, K-03 (infra) e K-04a a K-04e (tela de treino em andamento, print 19:52) entram no registro com print atual.
+
+### Registro da rodada
+
+| id | tela | lente | severidade | antes (print) | depois (print) | status |
+|---|---|---|---|---|---|---|
+| K-01 | abas | usabilidade | blocker | | | revalidar |
+| K-02 | login | bug (infra) | major | | | fora do código |
+| K-03 | cadastro | bug (infra) | major | | | fora do código |
+| K-04a | treino | estilo | major | | | aberto |
+| K-04b | treino | usabilidade | major | | | aberto |
+| K-04c | treino | estilo | minor | | | aberto |
+| K-04d | treino | estilo | minor | | | aberto |
+| K-04e | treino | usabilidade | minor | | | aberto |
+| K-06 | onboarding | bug | blocker | | | aberto |
