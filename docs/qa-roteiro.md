@@ -3024,3 +3024,21 @@ Sem blocker nem major. Os 21 achados já registrados seguem corrigidos (código,
 | B-29 | — | infra, a investigar | O bucket avatars recusa image/png (415); falta conferir os mimes permitidos e o que o app envia |
 
 Falta cobrir: A01, A05, A14 a A19, A21 a A25, treino guiado com a sessão de hoje, regressão de CPF e dados pessoais no aparelho, e os logs do Supabase.
+
+## Rodada 5 (implementação, 08/11): correções dos itens minor
+
+Commit `d39a11c`, OTA preview "QA rodada 5": Android `915f3c30-d076-451c-86d4-cc74ad9dacf3` (update `01a1bb3e-b8aa-7cae-9484-ce85ad14d540`), iOS `01f083f0-f6b7-4896-8a8b-3c8c5ac374df`. Fingerprints conferidos antes: Android `c339f499…`, iOS `f15be2bb…`.
+
+| id | situação | observação |
+|---|---|---|
+| R5A-01 | corrigido | `writePlanSettings` devolve `saved`, `offline` ou `failed`; `isNetworkFailure` aceita `Network request failed`, `Failed to fetch` e TypeError. Teste no A12 pendente. |
+| C-H01 | corrigido | Alternância e troca de horário ficam bloqueadas enquanto `useActivePlan` tem erro. |
+| C-H03 | corrigido | Lembretes seguem as corridas da semana corrente do plano ativo. Ver DP-155. |
+| B-28 | não alterado | Sessão concluída sem correspondente no plano novo não é religada. Ver DP-154. |
+| C-H02 | corrigido | Sem plano: switch desabilitado e texto "Gere seu plano para receber lembretes."; com plano, rótulo "Dias de corrida". |
+| B-27 | corrigido | Migration `20261108030000_transition_session_not_found_4xx.sql`, aplicada no remoto. Cliente não reenvia `session_not_found`. |
+| C-H04 | corrigido | Frescor do ritmo passa a 40 s (precisão 20 m / 0,5 m/s). Resíduo final somado em `finishTrack`. |
+| R5A-02 | adiado | Precisa de `configChanges` com `fontScale`, muda o fingerprint. |
+| B-29 | fora do código | Investigação de infra. |
+
+Pendente de aparelho: reproduzir cada item antes e depois com print (regra do ciclo).
