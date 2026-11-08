@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { templateVersionLabel } from '@/lib/analyticsRules';
 import { isRecord } from '@/lib/activities';
-import { errorCodeOf } from '@/lib/functionErrorCode';
+import { errorCodeOf, isNetworkFailure } from '@/lib/functionErrorCode';
 import { localToday } from '@/lib/planDates';
 import { fetchActivePlan } from '@/lib/planQueries';
 import { supabase } from '@/lib/supabase';
@@ -37,13 +37,14 @@ export interface UseGeneratePlan {
 }
 
 const regenerationError = 'Não foi possível atualizar seu plano. Tente novamente.';
-const connectionError = 'Sem conexão. Verifique sua internet e tente novamente.';
+const connectionError = 'Sem conexão. Verifique a internet e tente novamente.';
 const incompleteProfileError = 'Complete as configurações do plano para gerar seus treinos.';
 const rateLimitedError = 'Você mudou o plano há pouco. A configuração foi salva; aguarde alguns minutos e tente de novo.';
 const levelNotSupportedError = 'Seu plano ainda não está disponível para o seu nível.';
 const downgradeConfirmError = 'Confirme a redução do plano para continuar.';
 
 const failedResult: GeneratePlanResult = { error: regenerationError, code: 'failed', summary: null };
+const connectionResult: GeneratePlanResult = { error: connectionError, code: 'failed', summary: null };
 
 function resultFor(code: string | null): GeneratePlanResult {
   if (code === 'level_not_supported') return { error: levelNotSupportedError, code: 'level_not_supported', summary: null };
@@ -122,6 +123,9 @@ async function invokeGenerate(force: boolean, previous: PreviousPlan): Promise<G
       }),
       GENERATE_TIMEOUT_MS,
     );
+    if (response.error && isNetworkFailure(response.error)) {
+      return (await replacedPlanAfterTimeout(previous)) ?? connectionResult;
+    }
     if (!response.error) {
       const body: unknown = response.data;
       const summary = generatedSummary(body);
@@ -132,6 +136,6 @@ async function invokeGenerate(force: boolean, previous: PreviousPlan): Promise<G
     }
     return resultFor(await errorCodeOf(response.error));
   } catch {
-    return (await replacedPlanAfterTimeout(previous)) ?? { error: connectionError, code: 'failed', summary: null };
+    return (await replacedPlanAfterTimeout(previous)) ?? connectionResult;
   }
 }

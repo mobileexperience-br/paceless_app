@@ -63,6 +63,11 @@ export function PersonalDataCard({
   }, [editing, keyboardHeight, onRevealEditor]);
 
   useEffect(() => {
+    if (!editing || keyboardHeight === 0 || (error === null && !hasErrors(errors))) return;
+    onRevealEditor(focusedField.current ?? actionsRef.current, actionsRef.current, keyboardHeight);
+  }, [editing, errors, error, keyboardHeight, onRevealEditor]);
+
+  useEffect(() => {
     const changed =
       draft.birth !== baseline.birth ||
       draft.sex !== baseline.sex ||

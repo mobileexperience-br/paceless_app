@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useActivePlan } from '@/hooks/useActivePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import {
@@ -44,7 +45,8 @@ export function useNotificationSettings(): UseNotificationSettings {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const { profile, loading: profileLoading } = useProfile();
-  const days = useMemo(() => reminderDaysFor(profile?.training_days ?? []), [profile]);
+  const { plan, loading: planLoading } = useActivePlan();
+  const days = useMemo(() => reminderDaysFor({ level: profile?.level ?? null, trainingDays: profile?.training_days ?? [], hasActivePlan: plan !== null }), [profile, plan]);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSettings>(defaultSettings);
   const [enabled, setEnabled] = useState(false);
@@ -178,7 +180,7 @@ export function useNotificationSettings(): UseNotificationSettings {
   );
 
   return {
-    loading: profileLoading || (userId !== null && loadedFor !== userId),
+    loading: profileLoading || planLoading || (userId !== null && loadedFor !== userId),
     enabled: isReminderActive(enabled, permission),
     time,
     days,

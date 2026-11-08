@@ -46,6 +46,13 @@ export const daysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerW
   five_plus: runCapNote,
 };
 
+const onboardingDaysNote = 'No início, o plano usa até 3 desses dias para correr.';
+
+export const onboardingDaysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerWeek'], string>> = {
+  four: onboardingDaysNote,
+  five_plus: onboardingDaysNote,
+};
+
 export interface OnboardingOption {
   id: string;
   label: string;
@@ -85,7 +92,7 @@ export const onboardingSteps: readonly OnboardingStepConfig[] = [
     'Quantos dias por semana você pode treinar?',
     'Mínimo de 2 dias. Você pode ajustar depois.',
     onboardingLabels.daysPerWeek,
-    daysPerWeekDescriptions,
+    onboardingDaysPerWeekDescriptions,
   ),
   {
     key: 'trainingDays',

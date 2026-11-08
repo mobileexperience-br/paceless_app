@@ -69,6 +69,7 @@ export function parseJson(stored: string | null): unknown {
 function parseTrack(value: unknown, route: RoutePoint[]): TrackState | null {
   if (!isRecord(value)) return null;
   const { distanceMeters, movingMs, jumps, splitStartMs, splitMeters, last } = value;
+  const storedAnchor = value['anchor'];
   const samples = listOf(value['samples'], isSample);
   const splits = listOf(value['splits'], isSplit);
   if (
@@ -84,7 +85,8 @@ function parseTrack(value: unknown, route: RoutePoint[]): TrackState | null {
     return null;
   }
   const elapsedMs = isNumber(value['elapsedMs']) ? value['elapsedMs'] : movingMs;
-  return { distanceMeters, movingMs, elapsedMs, last, jumps, route, samples, splits, splitStartMs, splitMeters };
+  const anchor = isPoint(storedAnchor) ? storedAnchor : last;
+  return { distanceMeters, movingMs, elapsedMs, last, anchor, jumps, route, samples, splits, splitStartMs, splitMeters };
 }
 
 function parseStopwatch(value: unknown): StopwatchSnapshot | null {

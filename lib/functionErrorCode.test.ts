@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { errorCodeOf } from './functionErrorCode.ts';
+import { errorCodeOf, isNetworkFailure } from './functionErrorCode.ts';
 
 function httpError(context: unknown): { context: unknown } {
   return { context };
@@ -34,5 +34,20 @@ describe('errorCodeOf', () => {
     assert.equal(await errorCodeOf(null), null);
     const context = { json: () => Promise.resolve({ message: 'x' }) };
     assert.equal(await errorCodeOf(httpError(context)), null);
+  });
+});
+
+describe('isNetworkFailure', () => {
+  it('reconhece a falha de rede do cliente de funções', () => {
+    const fetchError = new Error('Failed to send a request to the Edge Function');
+    fetchError.name = 'FunctionsFetchError';
+    assert.equal(isNetworkFailure(fetchError), true);
+  });
+
+  it('não confunde erro HTTP do servidor com falha de rede', () => {
+    const httpFailure = new Error('Edge Function returned a non-2xx status code');
+    httpFailure.name = 'FunctionsHttpError';
+    assert.equal(isNetworkFailure(httpFailure), false);
+    assert.equal(isNetworkFailure(undefined), false);
   });
 });

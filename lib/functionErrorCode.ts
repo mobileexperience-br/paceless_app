@@ -34,3 +34,9 @@ export async function errorCodeOf(error: unknown): Promise<string | null> {
   if (typeof context !== 'object' || context === null || !hasJsonBody(context)) return null;
   return errorFieldOf(await readJson(context));
 }
+
+const FETCH_ERROR_NAME = 'FunctionsFetchError';
+
+export function isNetworkFailure(error: unknown): boolean {
+  return error instanceof Error && error.name === FETCH_ERROR_NAME;
+}

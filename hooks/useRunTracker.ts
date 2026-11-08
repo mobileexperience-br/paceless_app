@@ -114,7 +114,7 @@ export function useRunTracker({
     const rebase = rebaseRef.current;
     rebaseRef.current = false;
     const prev = trackRef.current;
-    const start: TrackState = rebase ? { ...prev, last: null, jumps: 0 } : prev;
+    const start: TrackState = rebase ? { ...prev, last: null, anchor: null, jumps: 0 } : prev;
     const next = fixes.reduce((state, fix) => applyFix(state, fix, activeRef.current), start);
     trackRef.current = next;
     setTrack(next);

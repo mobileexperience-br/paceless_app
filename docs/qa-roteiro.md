@@ -2987,3 +2987,20 @@ Sem blocker nem major novo. Revalidados e fechados no aparelho e no banco: C-D01
 | C-G02 | minor | Lembretes sem plano ativo / teto fixo de iniciante | aberto |
 
 Descartados: B4-INFO-REGEN-LIMIT-LOCKOUT (comportamento aceito do B-23); I-R4A-07 (infra: concorrência entre agentes nas contas qa, não é bug do app; cada frente deve usar contas próprias).
+
+## Rodada 4 (ciclo dias livres): correções do implementador (08/11)
+
+Código corrigido nesta rodada, sem prints do aparelho ainda (a confirmação no A12 fica para a próxima frente A). Testes: `tsc` e `eslint` sem saída; `npm test` 220 de 220.
+
+| id | correção | status |
+|---|---|---|
+| C-G01 | `save()` em `hooks/usePlanSettings.ts` só atualiza o perfil local depois que a regeneração dá certo (`lib/planSaveFlow.ts`, teste em `lib/planSaveFlow.test.ts`). Falha de regeneração ou redução pendente não move os lembretes. | corrigido, aparelho pendente |
+| C-G02 | `reminderDaysFor` recebe o nível e se há plano ativo (`hooks/useReminderSync.ts`, `hooks/useNotificationSettings.ts`, `hooks/useCompleteOnboarding.ts`). Sem plano ativo ou fora de iniciante, cancela. O teto de corridas vem do nível do perfil. Testes em `lib/reminderDays.test.ts`. | corrigido |
+| R4A-01 | GPS: a distância é medida a partir da última posição aceita, e só entra quando o afastamento passa do máximo entre 5 m e a precisão (`lib/trackProcessor.ts`). Ruído parado não soma. Testes em `lib/trackProcessor.test.ts`. A divisão de km ficou com resolução de 2 s, e os valores do teste de parada mudaram em 1 s. | corrigido |
+| R4A-02 | "Esta semana" usa a semana calendário (segunda a domingo) quando a janela do plano ainda não começou (`lib/activityStats.ts`). Teste em `lib/activityStats.test.ts`. | corrigido |
+| R4A-03 | Onboarding passo 2 usa texto neutro ("No início, o plano usa até 3 desses dias para correr."). Configurações mantém o aviso atual (`lib/onboardingSteps.ts`). | corrigido |
+| R4A-04 | Falha de rede do cliente de funções (`FunctionsFetchError`) mostra "Sem conexão. Verifique a internet e tente novamente." e checa se o plano foi gerado mesmo assim (`hooks/useGeneratePlan.ts`, `isNetworkFailure` em `lib/functionErrorCode.ts`). | corrigido |
+| R4A-05 | Minha conta: erro de validação com teclado aberto revela Cancelar e Salvar (`components/profile/PersonalDataCard.tsx`). | corrigido, aparelho pendente |
+| R4A-06 | Aviso de GPS sem altura fixa (`components/workout/WorkoutStatsBlock.tsx`). O botão "Abrir configurações" já existia em `components/workout/GpsNotice.tsx`. | corrigido, aparelho pendente |
+
+Ponto aberto: a regeneração que falha deixa `user_plans` antigo e perfil novo no banco, como já era com a redução pendente. Os lembretes só seguem o perfil no próximo carregamento do perfil, quando o usuário tenta de novo.

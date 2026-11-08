@@ -49,8 +49,9 @@ function startOfWeek(now: Date): Date {
 }
 
 export function summarizeWeek(activities: readonly Activity[], now: Date, window?: WeekWindow): WeeklySummary {
-  const start = (window?.start ?? startOfWeek(now)).getTime();
-  const end = window?.endExclusive.getTime() ?? Number.POSITIVE_INFINITY;
+  const planWindow = window && window.start.getTime() <= now.getTime() ? window : undefined;
+  const start = (planWindow?.start ?? startOfWeek(now)).getTime();
+  const end = planWindow?.endExclusive.getTime() ?? Number.POSITIVE_INFINITY;
   return activities
     .filter((a) => a.startedAt.getTime() >= start && a.startedAt.getTime() < end)
     .reduce<WeeklySummary>(

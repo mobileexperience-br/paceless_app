@@ -18,6 +18,7 @@ export interface TrackState {
   movingMs: number;
   elapsedMs: number;
   last: RoutePoint | null;
+  anchor: RoutePoint | null;
   jumps: number;
   route: RoutePoint[];
   samples: Sample[];
@@ -27,12 +28,12 @@ export interface TrackState {
 }
 
 export const MAX_ACCURACY_METERS = 20;
-export const MIN_STEP_METERS = 2;
+export const MIN_SEGMENT_METERS = 5;
 export const MIN_AVERAGE_PACE_METERS = 100;
 export const MIN_STORABLE_PACE_SECONDS_PER_KM = 60;
 export const MAX_STORABLE_PACE_SECONDS_PER_KM = 3600;
-const STATIONARY_SPEED_METERS_PER_SECOND = 0.5;
 const MAX_SPEED_METERS_PER_SECOND = 12;
+const MIN_MOVING_SPEED_METERS_PER_SECOND = 0.5;
 const MAX_CONSECUTIVE_JUMPS = 3;
 const MS_PER_SECOND = 1000;
 const METERS_PER_KM = 1000;
@@ -64,6 +65,7 @@ export function createTrack(splitMeters: number): TrackState {
     movingMs: 0,
     elapsedMs: 0,
     last: null,
+    anchor: null,
     jumps: 0,
     route: [],
     samples: [],
@@ -77,8 +79,8 @@ function trimSamples(samples: Sample[], latest: number): Sample[] {
   return samples.filter((sample) => latest - sample.timestamp <= SAMPLE_RETENTION_MS);
 }
 
-function isStationaryDrift(meters: number, seconds: number, accuracy: number): boolean {
-  return meters < accuracy && meters / seconds < STATIONARY_SPEED_METERS_PER_SECOND;
+function segmentThreshold(accuracy: number): number {
+  return Math.max(MIN_SEGMENT_METERS, accuracy);
 }
 
 export function isFreshFix(fix: RawFix, activatedAtMs: number): boolean {
@@ -94,10 +96,11 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   };
   const previous = state.last;
   if (!previous) {
-    if (!active) return { ...state, last: point };
+    if (!active) return { ...state, last: point, anchor: point };
     return {
       ...state,
       last: point,
+      anchor: point,
       route: [...state.route, point],
       samples: [{ timestamp: point.timestamp, meters: state.distanceMeters }],
     };
@@ -108,20 +111,27 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   const isJump = seconds <= 0 || meters / seconds > MAX_SPEED_METERS_PER_SECOND;
   if (isJump && state.jumps < MAX_CONSECUTIVE_JUMPS) return { ...state, jumps: state.jumps + 1 };
   const base: TrackState = { ...state, jumps: 0, last: point };
-  if (!active) return { ...base, samples: [] };
+  if (!active) return { ...base, samples: [], anchor: point };
   const elapsedMs = state.elapsedMs + Math.max(0, seconds) * MS_PER_SECOND;
   const timed: TrackState = { ...base, elapsedMs };
   if (isJump) {
     return {
       ...timed,
+      anchor: point,
       route: [...state.route, point],
       samples: [{ timestamp: point.timestamp, meters: state.distanceMeters }],
     };
   }
-  if (meters < MIN_STEP_METERS || isStationaryDrift(meters, seconds, fix.accuracy)) return timed;
 
-  const distanceMeters = state.distanceMeters + meters;
-  const movingMs = state.movingMs + seconds * MS_PER_SECOND;
+  const anchor = state.anchor ?? previous;
+  const anchorMeters = haversineMeters(anchor, point);
+  if (anchorMeters < segmentThreshold(fix.accuracy)) return timed;
+  const anchorSeconds = Math.max(0, point.timestamp - anchor.timestamp) / MS_PER_SECOND;
+  const movingSeconds = anchorSeconds > 0 && anchorMeters / anchorSeconds >= MIN_MOVING_SPEED_METERS_PER_SECOND
+    ? anchorSeconds
+    : seconds;
+  const distanceMeters = state.distanceMeters + anchorMeters;
+  const movingMs = state.movingMs + movingSeconds * MS_PER_SECOND;
   const progress = advanceSplits(
     { splits: state.splits, splitStartMs: state.splitStartMs },
     state.distanceMeters,
@@ -132,6 +142,7 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   );
   return {
     ...timed,
+    anchor: point,
     distanceMeters,
     movingMs,
     route: [...state.route, point],

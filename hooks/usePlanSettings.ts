@@ -7,10 +7,11 @@ import { draftFromProfile, draftsDiffer, emptyPlanDraft, isPlanDraftComplete, is
 import { localToday } from '@/lib/planDates';
 import { firstSessionDate } from '@/lib/planCalendar';
 import { planStartsOn } from '@/lib/planProgress';
+import { runPlanSave, type SaveOutcome } from '@/lib/planSaveFlow';
 import { settingsFromDraft, settingsFromProfile, writePlanSettings } from '@/lib/planSettingsSave';
 import { comboGroup, trainingDaysFor, type TrainingDayComboId } from '@/lib/trainingDayCombos';
-import { offerReminderPermission, syncReminders } from '@/lib/notificationSettings';
-import { registerPushToken } from '@/lib/pushTokens';
+import { applyReminderSettings } from '@/lib/notificationSettings';
+import type { ReminderContext } from '@/lib/reminderDays';
 import { supabase } from '@/lib/supabase';
 import type { ProfileRow } from '@/types/database';
 import type { OnboardingAnswers } from '@/types/onboarding';
@@ -36,16 +37,8 @@ export interface UsePlanSettings {
   confirmDowngrade: () => Promise<SaveOutcome>;
 }
 
-export type SaveOutcome = 'saved' | 'regeneration_failed' | 'downgrade_pending' | 'failed';
-
 const saveError = 'Não foi possível salvar as configurações. Tente novamente.';
 const revertError = 'Não foi possível salvar as configurações. Elas podem não ter sido revertidas: confira antes de tentar de novo.';
-
-async function applyReminderSettings(userId: string, reminderDays: readonly number[]): Promise<void> {
-  const permission = await offerReminderPermission(userId, reminderDays);
-  if (permission === 'granted') void registerPushToken(userId);
-  await syncReminders(userId, reminderDays).catch(() => undefined);
-}
 
 export function usePlanSettings(): UsePlanSettings {
   const { user } = useSession();
@@ -60,7 +53,7 @@ export function usePlanSettings(): UsePlanSettings {
   const [needsRegeneration, setNeedsRegeneration] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const previousProfile = useRef<ProfileRow | null>(null);
-  const pendingReminderDays = useRef<readonly number[] | null>(null);
+  const pendingReminders = useRef<ReminderContext | null>(null);
   const missingPlan = !planLoading && plan === null;
   const today = localToday();
   const restartsPlan = plan !== null && planStartsOn(plan, today) === null;
@@ -118,7 +111,7 @@ export function usePlanSettings(): UsePlanSettings {
       return 'downgrade_pending';
     }
     if (regeneration.code === 'level_not_supported') {
-      pendingReminderDays.current = null;
+      pendingReminders.current = null;
       const reverted = await rollback();
       setNeedsRegeneration(false);
       setError(reverted ? regeneration.error : revertError);
@@ -130,9 +123,9 @@ export function usePlanSettings(): UsePlanSettings {
       return 'regeneration_failed';
     }
     setNeedsRegeneration(false);
-    const reminderDays = pendingReminderDays.current;
-    pendingReminderDays.current = null;
-    if (reminderDays !== null && userId) await applyReminderSettings(userId, reminderDays);
+    const reminders = pendingReminders.current;
+    pendingReminders.current = null;
+    if (reminders !== null && userId) await applyReminderSettings(userId, reminders);
     await reload();
     return 'saved';
   }, [generate, reload, rollback, userId]);
@@ -153,29 +146,35 @@ export function usePlanSettings(): UsePlanSettings {
       setError('Serviço não configurado.');
       return 'failed';
     }
+    const reminders: ReminderContext = { level: draft.level, trainingDays: trainingDaysFor(days), hasActivePlan: true };
     if (!dirty) {
       previousProfile.current = null;
-      pendingReminderDays.current = trainingDaysFor(days);
+      pendingReminders.current = reminders;
       return regenerate(false);
     }
     setSaving(true);
     setError(null);
     previousProfile.current = profile;
     try {
-      if (!(await writePlanSettings(userId, settingsFromDraft(draft, days)))) {
-        setError(saveError);
-        return 'failed';
-      }
-      setInitial(draft);
-      await refresh();
-      pendingReminderDays.current = trainingDaysFor(days);
-      return await regenerate(false);
+      return await runPlanSave({
+        persist: async (): Promise<boolean> => {
+          if (!(await writePlanSettings(userId, settingsFromDraft(draft, days)))) {
+            setError(saveError);
+            return false;
+          }
+          setInitial(draft);
+          pendingReminders.current = reminders;
+          return true;
+        },
+        regenerate: () => regenerate(false),
+        refresh,
+      });
     } finally {
       setSaving(false);
     }
   }, [draft, complete, dirty, userId, profile, refresh, regenerate]);
 
-  const confirmDowngrade = useCallback((): Promise<SaveOutcome> => regenerate(true), [regenerate]);
+  const confirmDowngrade = useCallback((): Promise<SaveOutcome> => runPlanSave({ regenerate: () => regenerate(true), refresh }), [regenerate, refresh]);
 
   return {
     loading: profileLoading || draft === null,

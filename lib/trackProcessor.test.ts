@@ -47,8 +47,8 @@ describe('trackSplits', () => {
     const splits = trackSplits(track);
 
     assert.equal(splits.length, 2);
-    assert.deepEqual(splits[0], { index: 1, meters: SPLIT_METERS, seconds: 453 });
-    assert.deepEqual(splits[1], { index: 2, meters: 500, seconds: 167 });
+    assert.deepEqual(splits[0], { index: 1, meters: SPLIT_METERS, seconds: 454 });
+    assert.deepEqual(splits[1], { index: 2, meters: 500, seconds: 166 });
   });
 });
 
@@ -73,9 +73,42 @@ describe('fixes antigos antes do inicio', () => {
     }));
     const kept = [stale, ...fresh].filter((fix) => isFreshFix(fix, ACTIVATED_MS));
     const track = kept.reduce((state, fix) => applyFix(state, fix, true), createTrack(SPLIT_METERS));
-    assert.equal(track.route.length, 3);
+    assert.equal(track.route.length, 2);
     assert.ok(track.distanceMeters < 10);
     assert.ok(track.elapsedMs < 3000);
+  });
+});
+
+function stillFixes(seconds: number, wobbleMeters: number): RawFix[] {
+  return Array.from({ length: seconds + 1 }, (_, second) =>
+    fixAt(second, second % 2 === 0 ? 0 : wobbleMeters),
+  );
+}
+
+describe('GPS parado', () => {
+  it('ruído de posição dentro da precisão não soma distância nem rota', () => {
+    const track = stillFixes(100, 1.5).reduce(
+      (state, fix) => applyFix(state, fix, true),
+      createTrack(SPLIT_METERS),
+    );
+    assert.equal(track.distanceMeters, 0);
+    assert.equal(track.route.length, 1);
+    assert.ok(track.elapsedMs >= 99_000);
+  });
+
+  it('ignora fix com precisão acima de 20 m', () => {
+    const noisy: RawFix = { ...fixAt(1, 30), accuracy: 35 };
+    const track = [fixAt(0, 0), noisy].reduce((state, fix) => applyFix(state, fix, true), createTrack(SPLIT_METERS));
+    assert.equal(track.distanceMeters, 0);
+  });
+});
+
+describe('movimento contínuo', () => {
+  it('corrida a 3 m/s soma a distância real com fixes de 1 Hz', () => {
+    const fixes = Array.from({ length: 61 }, (_, second) => fixAt(second, second * STEP_METERS));
+    const track = fixes.reduce((state, fix) => applyFix(state, fix, true), createTrack(SPLIT_METERS));
+    assert.ok(Math.abs(track.distanceMeters - 180) <= STEP_METERS * 2, String(track.distanceMeters));
+    assert.ok(Math.abs(track.movingMs / 1000 - 60) <= 2, String(track.movingMs));
   });
 });
 

@@ -3,7 +3,8 @@ import {
   requestReminderPermission,
   scheduleReminders,
 } from '@/lib/platform/reminders';
-import { reminderDaysFor } from '@/lib/reminderDays';
+import { reminderDaysFor, type ReminderContext } from '@/lib/reminderDays';
+import { registerPushToken } from '@/lib/pushTokens';
 import { deviceTimezone, formatReminderTime, isoDaysFrom, parseReminderTime } from '@/lib/reminderTime';
 import { supabase } from '@/lib/supabase';
 import type { NotificationSettingsRow, ReminderPermission } from '@/types/notifications';
@@ -96,7 +97,7 @@ export async function upsertDeviceTimezone(userId: string): Promise<void> {
 
 export async function offerReminderPermission(
   userId: string,
-  profileDays: readonly number[],
+  context: ReminderContext,
 ): Promise<ReminderPermission | null> {
   if (!supabase) return null;
   try {
@@ -106,7 +107,7 @@ export async function offerReminderPermission(
       await upsertNotificationSettings(userId, {
         training_reminders: permission === 'granted',
         reminder_time: '07:00',
-        training_days: reminderDaysFor(profileDays),
+        training_days: reminderDaysFor(context),
       });
     }
     return permission;
@@ -123,7 +124,7 @@ function timezoneIsStale(row: NotificationSettingsRow): boolean {
   return row.timezone !== deviceTimezone();
 }
 
-export async function syncReminders(userId: string, profileDays: readonly number[]): Promise<void> {
+export async function syncReminders(userId: string, context: ReminderContext): Promise<void> {
   const lookup = await lookupNotificationSettings(userId);
   if (!lookup.ok) return;
   const row = lookup.row;
@@ -133,7 +134,7 @@ export async function syncReminders(userId: string, profileDays: readonly number
     return;
   }
   const time = parseReminderTime(row.reminder_time);
-  const days = reminderDaysFor(profileDays);
+  const days = reminderDaysFor(context);
   await scheduleReminders({ enabled: true, time, days });
   if (!sameDays(row.training_days, days) || timezoneIsStale(row)) {
     await upsertNotificationSettings(userId, {
@@ -142,4 +143,10 @@ export async function syncReminders(userId: string, profileDays: readonly number
       training_days: days,
     });
   }
+}
+
+export async function applyReminderSettings(userId: string, context: ReminderContext): Promise<void> {
+  const permission = await offerReminderPermission(userId, context);
+  if (permission === 'granted') void registerPushToken(userId);
+  await syncReminders(userId, context).catch(() => undefined);
 }
