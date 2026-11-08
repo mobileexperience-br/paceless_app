@@ -2888,3 +2888,16 @@ K-01 (play central inicia corrida de qualquer aba; barra Início, Plano, play, A
 | B-20 | banco | bug | minor | | | aberto (training_days vazio aceito) |
 
 Rodada 1: frente A (aparelho) não rodou, porque o build `264a3ac7` não foi instalado no A12 (lastUpdateTime continuou 2026-11-03 02:28). K-01 já está no código (`components/navigation/PlayTabBar.tsx`, DP-46/DP-47/DP-73), mas falta confirmar no aparelho. As contas qa1 a qa4 ficaram alteradas pela matriz do backend e precisam de reset antes da frente A.
+
+### Correções da rodada 2 (ciclo de dias livres, 07/11)
+
+Código e banco corrigidos nesta rodada, sem prints do aparelho ainda (a OTA é publicada depois dos testes; a confirmação no A12 fica para a próxima frente A).
+
+| id | correção | status |
+|---|---|---|
+| C-D01 | Lembretes em `lib/reminderDays.ts`, usados por `lib/notificationSettings.ts` e `hooks/useNotificationSettings.ts`: só dias de corrida (até 3). Teste em `lib/reminderDays.test.ts`. | corrigido em código, aparelho pendente |
+| C-D02 | Configurações do plano mostram o aviso das 3 corridas em 4 e 5+ (`daysPerWeekDescriptions`). | corrigido em código, aparelho pendente |
+| C-D03 + B-21 | `pickRunDays` evita dias seguidos e longão logo depois de corrida (DP-151). Edge function `generate-plan` publicada. Exceção: terça, quarta, sexta e sábado. | corrigido, função publicada |
+| C-D04 | Testes de 4 a 7 dias, todos os dias, roundtrip de combos e âncora de segunda em `supabase/functions/_shared/plan/days.test.ts` e `lib/reminderDays.test.ts`. | corrigido |
+| B-20 | Check `profiles_training_days_match_frequency_check` (DP-152): concluído exige pelo menos 1 dia. A mensagem `profile_incomplete` já existe em `hooks/useGeneratePlan.ts`. | corrigido no banco |
+| B-18b | Mesmo check (DP-152): `days_per_week` x `training_days` reconciliados. | corrigido no banco, regra pendente do Pedro |

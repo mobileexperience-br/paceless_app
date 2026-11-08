@@ -177,3 +177,12 @@ significa revisar a spec da fase correspondente.
 | DP-149 | Carregamento inicial do perfil ignora resposta antiga: se a versão do perfil mudou durante a leitura, refaz a leitura em vez de sobrescrever. `applyLocal` só mescla o campo alterado no estado de cada instância, para não apagar CPF, nascimento e peso de quem já tinha a linha completa. | QA r7, R7-PROFILE-INITIAL-LOAD-NO-REVISION-CHECK, R7-APPLYLOCAL-ROW-FROM-OTHER-INSTANCE |
 
 | DP-149 | Regra única do nome: `profile_name_clean` (bordas, U+2028/2029 internos viram espaço) e `profile_name_valid` (exige letra ou número, recusa controles, bidi, ZWSP e tag chars em qualquer posição) usadas por trigger, CHECK e `handle_new_user`; no cliente, `lib/nameClean.ts` e `validateName`. Nome inválido no cadastro vira `null` em vez de abortar (QA r10, B23/B20/C9). | QA r10 |
+
+## Rodada 1 do ciclo de dias livres (correções, QA da frente de dias)
+
+| id | decisão | origem |
+|---|---|---|
+| DP-150 | Lembretes só nos dias de corrida do plano. Os lembretes usam `reminderDaysFor` (mesma regra do gerador: até 3 dias, `pickRunDays` com `maxRunSessions`), não todos os dias de treino. Com 4, 5+ ou "Todos os dias", a pessoa não recebe "Hoje é dia de treino" em dia de descanso. Contas com plano gerado antes desta rodada mantêm os dias antigos até regenerar o plano (o hash de configurações não muda). | QA ciclo dias livres, C-D01 |
+| DP-151 | Corridas sem dias seguidos quando a combinação permite (contando a volta de domingo para segunda) e longão nunca logo depois de outra corrida. Desempate: menos pares seguidos, depois longão sem corrida antes, depois a ordem dos dias. Força de dia não mudou (depende do Pedro). Combinação "Terça, quarta, sexta e sábado" não tem como evitar um par seguido com 3 corridas; fica Terça e quarta. | QA ciclo dias livres, C-D03 |
+| DP-152 | Regra de consistência no banco (B-18b e B-20): com onboarding concluído, `training_days` tem pelo menos 1 dia e bate com `days_per_week` (two = 2, three = 3, four = 4, five_plus >= 5); `days_per_week` nulo continua aceito. Migração `20261108010253_profiles_training_days_match_frequency.sql`, aplicada no remoto. Pedro precisa confirmar a regra. | QA ciclo dias livres, B-18b, B-20 |
+| DP-153 | Configurações do plano mostram o aviso de 3 corridas também em 4 e 5+ dias (mesmo texto do onboarding, `daysPerWeekDescriptions`). | QA ciclo dias livres, C-D02 |

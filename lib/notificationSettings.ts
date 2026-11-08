@@ -3,6 +3,7 @@ import {
   requestReminderPermission,
   scheduleReminders,
 } from '@/lib/platform/reminders';
+import { reminderDaysFor } from '@/lib/reminderDays';
 import { deviceTimezone, formatReminderTime, isoDaysFrom, parseReminderTime } from '@/lib/reminderTime';
 import { supabase } from '@/lib/supabase';
 import type { NotificationSettingsRow, ReminderPermission } from '@/types/notifications';
@@ -105,7 +106,7 @@ export async function offerReminderPermission(
       await upsertNotificationSettings(userId, {
         training_reminders: permission === 'granted',
         reminder_time: '07:00',
-        training_days: isoDaysFrom(profileDays),
+        training_days: reminderDaysFor(profileDays),
       });
     }
     return permission;
@@ -132,7 +133,7 @@ export async function syncReminders(userId: string, profileDays: readonly number
     return;
   }
   const time = parseReminderTime(row.reminder_time);
-  const days = isoDaysFrom(profileDays);
+  const days = reminderDaysFor(profileDays);
   await scheduleReminders({ enabled: true, time, days });
   if (!sameDays(row.training_days, days) || timezoneIsStale(row)) {
     await upsertNotificationSettings(userId, {

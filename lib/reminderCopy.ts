@@ -14,9 +14,18 @@ export function reminderMessage(day: Weekday): { title: string; body: string } {
   return { title: reminderTitle, body: reminderBodies[day % reminderBodies.length] ?? '' };
 }
 
+function joinDayNames(days: readonly Weekday[]): string {
+  const names = days.map((day, index) => {
+    const name = dayNames[day - 1] ?? '';
+    return index === 0 ? name : name.toLowerCase();
+  });
+  const last = names.pop() ?? '';
+  return names.length === 0 ? last : `${names.join(', ')} e ${last}`;
+}
+
 export function trainingDaysLabel(days: readonly Weekday[]): string {
   if (days.length === 0) return 'Nenhum dia definido';
   const comboId = comboIdForDays(days);
   const label = trainingDayCombos.find((combo) => combo.id === comboId)?.label;
-  return label ?? days.map((day) => dayNames[day - 1] ?? '').join(', ');
+  return label ?? joinDayNames(days);
 }

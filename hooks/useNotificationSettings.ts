@@ -14,7 +14,8 @@ import {
   requestReminderPermission,
   scheduleReminders,
 } from '@/lib/platform/reminders';
-import { formatReminderTime, isoDaysFrom, parseReminderTime } from '@/lib/reminderTime';
+import { reminderDaysFor } from '@/lib/reminderDays';
+import { formatReminderTime, parseReminderTime } from '@/lib/reminderTime';
 import type { Weekday } from '@/lib/trainingDayCombos';
 import type { ReminderPermission, ReminderTime } from '@/types/notifications';
 
@@ -43,7 +44,7 @@ export function useNotificationSettings(): UseNotificationSettings {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const { profile, loading: profileLoading } = useProfile();
-  const days = useMemo(() => isoDaysFrom(profile?.training_days ?? []), [profile]);
+  const days = useMemo(() => reminderDaysFor(profile?.training_days ?? []), [profile]);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSettings>(defaultSettings);
   const [enabled, setEnabled] = useState(false);

@@ -9,7 +9,7 @@ import { usePlanSettings } from '@/hooks/usePlanSettings';
 import { useTheme } from '@/hooks/useTheme';
 import { downgradeConfirmOptions, restartConfirmOptions } from '@/lib/planSettingsCopy';
 import { isEligibleLevel } from '@/lib/onboardingProgress';
-import { levelDescriptions, onboardingLabels } from '@/lib/onboardingSteps';
+import { daysPerWeekDescriptions, levelDescriptions, onboardingLabels } from '@/lib/onboardingSteps';
 import { trainingDayCombos } from '@/lib/trainingDayCombos';
 import { onboardingOptions } from '@/types/onboarding';
 import { layout, sizes, spacing } from '@/theme';
@@ -18,7 +18,11 @@ const goalOptions = onboardingOptions.goal.map((id) => ({ id, label: onboardingL
 const levelOptions = onboardingOptions.level
   .filter(isEligibleLevel)
   .map((id) => ({ id, label: onboardingLabels.level[id], description: levelDescriptions[id] }));
-const daysOptions = onboardingOptions.daysPerWeek.map((id) => ({ id, label: onboardingLabels.daysPerWeek[id] }));
+const daysOptions = onboardingOptions.daysPerWeek.map((id) => {
+  const description = daysPerWeekDescriptions[id];
+  const label = onboardingLabels.daysPerWeek[id];
+  return description === undefined ? { id, label } : { id, label, description };
+});
 const strengthOptions = onboardingOptions.strength.map((id) => ({ id, label: onboardingLabels.strength[id] }));
 
 export default function PlanSettingsScreen(): ReactElement {
