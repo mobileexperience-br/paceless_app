@@ -41,6 +41,12 @@ export type SaveOutcome = 'saved' | 'regeneration_failed' | 'downgrade_pending' 
 const saveError = 'Não foi possível salvar as configurações. Tente novamente.';
 const revertError = 'Não foi possível salvar as configurações. Elas podem não ter sido revertidas: confira antes de tentar de novo.';
 
+async function applyReminderSettings(userId: string, reminderDays: readonly number[]): Promise<void> {
+  const permission = await offerReminderPermission(userId, reminderDays);
+  if (permission === 'granted') void registerPushToken(userId);
+  await syncReminders(userId, reminderDays).catch(() => undefined);
+}
+
 export function usePlanSettings(): UsePlanSettings {
   const { user } = useSession();
   const userId = user?.id ?? null;
@@ -54,6 +60,7 @@ export function usePlanSettings(): UsePlanSettings {
   const [needsRegeneration, setNeedsRegeneration] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const previousProfile = useRef<ProfileRow | null>(null);
+  const pendingReminderDays = useRef<readonly number[] | null>(null);
   const missingPlan = !planLoading && plan === null;
   const today = localToday();
   const restartsPlan = plan !== null && planStartsOn(plan, today) === null;
@@ -111,6 +118,7 @@ export function usePlanSettings(): UsePlanSettings {
       return 'downgrade_pending';
     }
     if (regeneration.code === 'level_not_supported') {
+      pendingReminderDays.current = null;
       const reverted = await rollback();
       setNeedsRegeneration(false);
       setError(reverted ? regeneration.error : revertError);
@@ -122,9 +130,12 @@ export function usePlanSettings(): UsePlanSettings {
       return 'regeneration_failed';
     }
     setNeedsRegeneration(false);
+    const reminderDays = pendingReminderDays.current;
+    pendingReminderDays.current = null;
+    if (reminderDays !== null && userId) await applyReminderSettings(userId, reminderDays);
     await reload();
     return 'saved';
-  }, [generate, reload, rollback]);
+  }, [generate, reload, rollback, userId]);
 
   const regenerate = useCallback(async (force: boolean): Promise<SaveOutcome> => {
     setSaving(true);
@@ -144,6 +155,7 @@ export function usePlanSettings(): UsePlanSettings {
     }
     if (!dirty) {
       previousProfile.current = null;
+      pendingReminderDays.current = trainingDaysFor(days);
       return regenerate(false);
     }
     setSaving(true);
@@ -156,10 +168,7 @@ export function usePlanSettings(): UsePlanSettings {
       }
       setInitial(draft);
       await refresh();
-      const reminderDays = trainingDaysFor(days);
-      const permission = await offerReminderPermission(userId, reminderDays);
-      if (permission === 'granted') void registerPushToken(userId);
-      await syncReminders(userId, reminderDays).catch(() => undefined);
+      pendingReminderDays.current = trainingDaysFor(days);
       return await regenerate(false);
     } finally {
       setSaving(false);

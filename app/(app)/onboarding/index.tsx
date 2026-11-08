@@ -78,7 +78,9 @@ export default function OnboardingScreen(): ReactElement {
   return (
     <Screen flush>
       <ScreenHeader showBack={!isFirst} onBack={onHeaderBack} centerLabel={`${stepIndex + 1} / ${stepCount}`} />
-      <ProgressBar progress={(stepIndex + 1) / stepCount} style={styles.progress} />
+      <View style={styles.progressArea}>
+        <ProgressBar progress={(stepIndex + 1) / stepCount} style={styles.progress} />
+      </View>
 
       {stepKey === 'personal' ? (
         <PersonalStep
@@ -140,8 +142,12 @@ export default function OnboardingScreen(): ReactElement {
   );
 }
 
-const makeStyles = createStyles(() =>
+const makeStyles = createStyles((palette) =>
   StyleSheet.create({
+    progressArea: {
+      paddingBottom: spacing.md,
+      backgroundColor: palette.background,
+    },
     progress: {
       marginHorizontal: layout.screenPadding,
     },
