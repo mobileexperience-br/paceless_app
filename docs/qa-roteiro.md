@@ -2942,3 +2942,19 @@ Frente A não rodou: o A12 ficou no build de 03/11 02:28 durante 45 min (build 2
 - **B-22:** `parseProfile` recusa contagem de `training_days` que não bate com `days_per_week` (422 `profile_incomplete`). Não exige `onboarding_completed_at`, porque o onboarding gera o plano antes de marcar a conclusão.
 - **B-23:** `replace_generated_plan` aplica limite de 10 trocas de plano por hora também no caminho sem `force`, só quando o hash muda (`20261108020100_replace_plan_regeneration_limit.sql`). O cooldown de 60 s do `force` continua. Um 429 em salvar configurações mostra a mensagem de `useGeneratePlan` ("A configuração foi salva; aguarde...").
 - **C-E03:** `app/(app)/notifications.tsx` mostra "Avisamos nos dias de corrida do seu plano" quando `training_days` tem mais dias que os lembretes (`reminderDaysNote` em `lib/reminderCopy.ts`).
+
+## Rodada 3 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 08/11)
+
+Frente A (A12, OTA 01a1bac2) cobriu o foco de dias livres; K-01, C-D01, C-D02 e C-E03 seguem corrigidos no aparelho. Frente B reconfirmou C-E01, B-18b, B-20, B-22 e B-23 no remoto. Frente C: tsc, eslint e 203 testes passando. Nenhum blocker ou major novo.
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R3A-01 | minor | aberto | Onboarding 5/5 e Configurações do plano: o conteúdo rolado encosta e passa sob a barra de progresso, sem respiro nem fundo opaco (screenshot 19-step5-scroll) |
+| C-F01 | minor | aberto | `usePlanSettings.save` grava perfil e reagenda lembretes antes de regenerar; num 429 os lembretes ficam nos dias novos e o plano nos antigos até salvar de novo |
+| R3A-02 | — | descartado (pergunta) | Pré-auth/onboarding em tema claro fixo e tema por conta; comportamento coerente com o tema salvo em `profiles.theme`. Fica como pergunta de produto |
+| R3A-03 | — | descartado (processo) | Falta de prints antes/depois de K-04a-e e K-06; vai para a cobertura da próxima rodada |
+| B-25 | — | infra | `revenuecat-webhook` e `push` sem segredos no remoto respondem 500; configurar antes do go-live |
+| B-26 | — | aceito | Versões das migrations de 08/11 no remoto diferem dos arquivos; drift de MVP aceito, alinhar com `migration repair` antes de produção |
+| C-F02 | — | decisão | Planos v3 só migram para v4 quando `generate-plan` é chamado; afeta só contas de QA no MVP |
+
+Pendências de cobertura no aparelho: matriz de níveis, treino guiado, GPS e modo avião, conquistas, histórico, tema escuro, TalkBack, regressão de CPF e dados pessoais, exclusão de conta.
