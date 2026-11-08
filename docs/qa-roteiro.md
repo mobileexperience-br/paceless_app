@@ -2880,3 +2880,11 @@ K-01 (play central inicia corrida de qualquer aba; barra Início, Plano, play, A
 | K-04d | treino | estilo | minor | | | aberto |
 | K-04e | treino | usabilidade | minor | | | aberto |
 | K-06 | onboarding | bug | blocker | | | aberto |
+| C-D01 | lembretes | bug | major | | | aberto (lembrete em dia sem corrida com 5+/Todos os dias) |
+| C-D02 | plano/configurações | usabilidade | minor | | | aberto (sem aviso das 3 corridas em 4 e 5+) |
+| C-D03 | geração do plano | bug | minor | | | aberto (corridas em dias seguidos; inclui B-21) |
+| C-D04 | testes | bug | minor | | | aberto (sem teste para 4 a 7 dias) |
+| B-18b | banco | bug | minor | | | aberto (days_per_week não reconcilia com training_days; regra pro Pedro) |
+| B-20 | banco | bug | minor | | | aberto (training_days vazio aceito) |
+
+Rodada 1: frente A (aparelho) não rodou, porque o build `264a3ac7` não foi instalado no A12 (lastUpdateTime continuou 2026-11-03 02:28). K-01 já está no código (`components/navigation/PlayTabBar.tsx`, DP-46/DP-47/DP-73), mas falta confirmar no aparelho. As contas qa1 a qa4 ficaram alteradas pela matriz do backend e precisam de reset antes da frente A.
