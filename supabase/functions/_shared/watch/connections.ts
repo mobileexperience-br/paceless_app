@@ -1,0 +1,127 @@
+import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { getProvider } from './registry.ts';
+import { ProviderError, type Connection, type TokenSet, type WatchProviderId } from './types.ts';
+
+const REFRESH_MARGIN_MS = 600000;
+
+interface ConnectionRow {
+  id: string;
+  user_id: string;
+  provider: WatchProviderId;
+  external_user_id: string;
+  access_token: string;
+  refresh_token: string | null;
+  access_expires_at: string | null;
+  status: 'active' | 'reconnect_required';
+}
+
+const COLUMNS = 'id,user_id,provider,external_user_id,access_token,refresh_token,access_expires_at,status';
+
+function toConnection(row: ConnectionRow): Connection {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    provider: row.provider,
+    externalUserId: row.external_user_id,
+    accessToken: row.access_token,
+    refreshToken: row.refresh_token,
+    accessExpiresAt: row.access_expires_at,
+    status: row.status,
+  };
+}
+
+export async function findByUser(
+  admin: SupabaseClient,
+  userId: string,
+  provider: WatchProviderId,
+): Promise<Connection | null> {
+  const { data } = await admin
+    .from('watch_connections')
+    .select(COLUMNS)
+    .eq('user_id', userId)
+    .eq('provider', provider)
+    .maybeSingle<ConnectionRow>();
+  return data ? toConnection(data) : null;
+}
+
+export async function findByExternal(
+  admin: SupabaseClient,
+  provider: WatchProviderId,
+  externalUserId: string,
+): Promise<Connection | null> {
+  const { data } = await admin
+    .from('watch_connections')
+    .select(COLUMNS)
+    .eq('provider', provider)
+    .eq('external_user_id', externalUserId)
+    .maybeSingle<ConnectionRow>();
+  return data ? toConnection(data) : null;
+}
+
+export async function saveConnection(
+  admin: SupabaseClient,
+  userId: string,
+  provider: WatchProviderId,
+  externalUserId: string,
+  tokens: TokenSet,
+): Promise<boolean> {
+  await admin.from('watch_connections').delete().eq('provider', provider).eq('external_user_id', externalUserId).neq('user_id', userId);
+  const { error } = await admin.from('watch_connections').upsert(
+    {
+      user_id: userId,
+      provider,
+      external_user_id: externalUserId,
+      access_token: tokens.accessToken,
+      refresh_token: tokens.refreshToken,
+      access_expires_at: tokens.expiresAt,
+      status: 'active',
+      connected_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id,provider' },
+  );
+  return error === null;
+}
+
+export async function deleteConnection(admin: SupabaseClient, connection: Connection): Promise<void> {
+  await admin.from('watch_connections').delete().eq('id', connection.id);
+}
+
+export async function markReconnect(admin: SupabaseClient, connection: Connection): Promise<void> {
+  await admin.from('watch_connections').update({ status: 'reconnect_required' }).eq('id', connection.id);
+}
+
+export async function touchLastSync(admin: SupabaseClient, connection: Connection): Promise<void> {
+  await admin.from('watch_connections').update({ last_sync_at: new Date().toISOString() }).eq('id', connection.id);
+}
+
+function needsRefresh(connection: Connection): boolean {
+  if (connection.accessExpiresAt === null) return false;
+  return new Date(connection.accessExpiresAt).getTime() - Date.now() < REFRESH_MARGIN_MS;
+}
+
+export async function usableConnection(admin: SupabaseClient, connection: Connection): Promise<Connection> {
+  if (connection.status === 'reconnect_required') throw new ProviderError('reconnect_required', 'reconnect');
+  if (!needsRefresh(connection)) return connection;
+  try {
+    const tokens = await getProvider(connection.provider).refresh(connection);
+    if (tokens === null) return connection;
+    const next: Connection = {
+      ...connection,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken ?? connection.refreshToken,
+      accessExpiresAt: tokens.expiresAt,
+    };
+    await admin
+      .from('watch_connections')
+      .update({
+        access_token: next.accessToken,
+        refresh_token: next.refreshToken,
+        access_expires_at: next.accessExpiresAt,
+      })
+      .eq('id', connection.id);
+    return next;
+  } catch (error) {
+    if (error instanceof ProviderError && error.code === 'reconnect_required') await markReconnect(admin, connection);
+    throw error;
+  }
+}

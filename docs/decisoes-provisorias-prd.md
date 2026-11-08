@@ -177,3 +177,9 @@ significa revisar a spec da fase correspondente.
 | DP-149 | Carregamento inicial do perfil ignora resposta antiga: se a versão do perfil mudou durante a leitura, refaz a leitura em vez de sobrescrever. `applyLocal` só mescla o campo alterado no estado de cada instância, para não apagar CPF, nascimento e peso de quem já tinha a linha completa. | QA r7, R7-PROFILE-INITIAL-LOAD-NO-REVISION-CHECK, R7-APPLYLOCAL-ROW-FROM-OTHER-INSTANCE |
 
 | DP-149 | Regra única do nome: `profile_name_clean` (bordas, U+2028/2029 internos viram espaço) e `profile_name_valid` (exige letra ou número, recusa controles, bidi, ZWSP e tag chars em qualquer posição) usadas por trigger, CHECK e `handle_new_user`; no cliente, `lib/nameClean.ts` e `validateName`. Nome inválido no cadastro vira `null` em vez de abortar (QA r10, B23/B20/C9). | QA r10 |
+
+## Integrações de relógio pela nuvem
+
+| id | decisão | origem |
+|---|---|---|
+| DP-150 | Garmin, Polar e COROS pela nuvem (branch `feat/watch-integrations`). Tokens em `watch_connections` (texto puro, tabela sem acesso do app: RLS sem policy e `revoke`), criptografia fica pendente antes de produção. Uma Edge Function por papel (`watch-oauth-start`, `watch-oauth-callback`, `watch-webhook`, `watch-send-workout`, `watch-disconnect`) com a marca como parâmetro. Tudo atrás da flag `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED` (desligada) e de secrets ausentes (503 `integration_not_configured`). OAuth pelo navegador do sistema com `Linking.openURL` e retorno por `paceless://watches`, sem `expo-web-browser` para não mudar o runtime nativo. Importação só do resumo; a primeira fonte que chegar fica (dedupe de 50% no servidor e no `healthImport`). Exportar treino só na Garmin; Polar não tem API; COROS fica "a confirmar". Migration `20261108120000_watch_connections.sql` não aplicada. Pedro precisa liberar as credenciais. | Pedido do Pedro (apps das marcas) |

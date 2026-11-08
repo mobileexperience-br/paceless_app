@@ -67,7 +67,14 @@ export function isPerceivedEffort(value: unknown): value is PerceivedEffort {
 }
 
 export function isActivitySource(value: unknown): value is ActivitySource {
-  return value === 'paceless' || value === 'healthkit' || value === 'health_connect';
+  return (
+    value === 'paceless' ||
+    value === 'healthkit' ||
+    value === 'health_connect' ||
+    value === 'garmin' ||
+    value === 'polar' ||
+    value === 'coros'
+  );
 }
 
 function toNumber(value: unknown): number | null {

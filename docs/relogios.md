@@ -136,6 +136,8 @@ Pendências (precisam de teste em aparelho):
 
 ### Fase 3: nuvem das marcas (Garmin e Polar)
 
+- **Status (07/11/2026): código pronto, desligado.** Implementada no branch `feat/watch-integrations` conforme [integracoes-relogios/spec-implementacao.md](./integracoes-relogios/spec-implementacao.md): migration, cinco Edge Functions `watch-*`, tela Perfil > Relógios conectados e envio de treino para a Garmin. Falta: credenciais das marcas, aplicar a migration, `supabase secrets set`, deploy (`watch-oauth-callback` e `watch-webhook` com `--no-verify-jwt`) e ligar a flag `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED`. Testes em aparelho do deep link pendentes.
+
 - Pela regra do projeto, tudo no servidor: Edge Functions para OAuth, recebimento de webhook e
   importação. Segredos das marcas só como secret do Supabase.
 - Garmin: cadastrar no plano Starter (até 1.000 usuários), receber Activity API por push.

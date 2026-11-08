@@ -1,0 +1,171 @@
+import { callbackUrl, providerConfigured, secret } from './config.ts';
+import { garminWorkoutBody } from './garminWorkout.ts';
+import { expiresAtFrom, fetchJson, formBody, isRecord, num, text } from './http.ts';
+import { timingSafeEqual } from '../timingSafeEqual.ts';
+import {
+  ProviderError,
+  type Connection,
+  type ExportResult,
+  type NormalizedActivity,
+  type PlannedWorkout,
+  type TokenSet,
+  type WatchProvider,
+  type WebhookEvent,
+  type WebhookResult,
+} from './types.ts';
+
+const AUTHORIZE_URL = 'https://connect.garmin.com/oauth2Confirm';
+const TOKEN_URL = 'https://diauth.garmin.com/di-oauth2-service/oauth/token';
+const API_BASE = 'https://apis.garmin.com';
+const RUN_TYPES = new Set(['RUNNING', 'TRAIL_RUNNING', 'TREADMILL_RUNNING', 'INDOOR_RUNNING', 'TRACK_RUNNING', 'VIRTUAL_RUN']);
+const WALK_TYPES = new Set(['WALKING', 'CASUAL_WALKING', 'SPEED_WALKING']);
+
+export function garminActivityType(value: unknown): 'run' | 'walk' | null {
+  const type = typeof value === 'string' ? value.toUpperCase() : '';
+  if (RUN_TYPES.has(type)) return 'run';
+  if (WALK_TYPES.has(type)) return 'walk';
+  return null;
+}
+
+export function parseGarminActivity(item: Record<string, unknown>): NormalizedActivity | null {
+  const type = garminActivityType(item['activityType']);
+  const externalId = text(item['activityId']) ?? text(item['summaryId']);
+  const start = num(item['startTimeInSeconds']);
+  if (type === null || externalId === null || start === null) return null;
+  return {
+    externalId,
+    type,
+    startedAt: new Date(start * 1000),
+    durationSeconds: num(item['durationInSeconds']) ?? 0,
+    distanceMeters: num(item['distanceInMeters']) ?? 0,
+    avgHeartRate: num(item['averageHeartRateInBeatsPerMinute']),
+    maxHeartRate: num(item['maxHeartRateInBeatsPerMinute']),
+    sourceName: text(item['deviceName']),
+  };
+}
+
+export function parseGarminPayload(payload: unknown): WebhookEvent[] {
+  if (!isRecord(payload)) return [];
+  const events: WebhookEvent[] = [];
+  const activities = payload['activities'];
+  if (Array.isArray(activities)) {
+    for (const item of activities as unknown[]) {
+      if (!isRecord(item)) continue;
+      const userId = text(item['userId']);
+      if (userId === null) continue;
+      events.push({ externalUserId: userId, activity: parseGarminActivity(item), activityUrl: null, deregistered: false });
+    }
+  }
+  const deregistrations = payload['deregistrations'];
+  if (Array.isArray(deregistrations)) {
+    for (const item of deregistrations as unknown[]) {
+      const userId = isRecord(item) ? text(item['userId']) : null;
+      if (userId !== null) events.push({ externalUserId: userId, activity: null, activityUrl: null, deregistered: true });
+    }
+  }
+  return events;
+}
+
+async function requestToken(values: Record<string, string>): Promise<TokenSet> {
+  const { status, body } = await fetchJson(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: formBody({ ...values, client_id: secret('GARMIN_CLIENT_ID'), client_secret: secret('GARMIN_CLIENT_SECRET') }),
+  });
+  if (!isRecord(body) || status >= 400) {
+    const invalid = isRecord(body) && body['error'] === 'invalid_grant';
+    throw new ProviderError(invalid ? 'reconnect_required' : 'upstream', `garmin token ${String(status)}`);
+  }
+  const accessToken = text(body['access_token']);
+  if (accessToken === null) throw new ProviderError('upstream', 'garmin token missing');
+  return {
+    accessToken,
+    refreshToken: text(body['refresh_token']),
+    expiresAt: expiresAtFrom(body['expires_in']),
+    externalUserId: null,
+  };
+}
+
+async function authorizedFetch(connection: Connection, path: string, init: RequestInit): Promise<{ status: number; body: unknown }> {
+  const result = await fetchJson(`${API_BASE}${path}`, {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${connection.accessToken}`, 'Content-Type': 'application/json' },
+  });
+  if (result.status === 401) throw new ProviderError('reconnect_required', 'garmin 401');
+  if (result.status === 412) throw new ProviderError('permission_missing', 'garmin 412');
+  if (result.status >= 400) throw new ProviderError('upstream', `garmin ${String(result.status)}`);
+  return result;
+}
+
+async function sendWorkout(
+  connection: Connection,
+  workout: PlannedWorkout,
+  previousWorkoutId: string | null,
+): Promise<ExportResult> {
+  if (previousWorkoutId !== null) {
+    await authorizedFetch(connection, `/workoutportal/workout/v2/${previousWorkoutId}`, { method: 'DELETE' }).catch(() => null);
+  }
+  const created = await authorizedFetch(connection, '/workoutportal/workout/v2', {
+    method: 'POST',
+    body: JSON.stringify(garminWorkoutBody(workout)),
+  });
+  const workoutId = isRecord(created.body) ? text(created.body['workoutId']) : null;
+  if (workoutId === null) throw new ProviderError('upstream', 'garmin workout id missing');
+  const scheduled = await authorizedFetch(connection, '/training-api/schedule/', {
+    method: 'POST',
+    body: JSON.stringify({ workoutId: Number(workoutId), date: workout.scheduledDate }),
+  });
+  const scheduleId = isRecord(scheduled.body) ? text(scheduled.body['workoutScheduleId']) : null;
+  return { externalWorkoutId: workoutId, externalScheduleId: scheduleId };
+}
+
+export const garminProvider: WatchProvider = {
+  id: 'garmin',
+  usesPkce: true,
+  isConfigured: () => providerConfigured('garmin'),
+  authorizeUrl(state, codeChallenge) {
+    const params = new URLSearchParams({
+      response_type: 'code',
+      client_id: secret('GARMIN_CLIENT_ID'),
+      redirect_uri: callbackUrl('garmin'),
+      state,
+      code_challenge: codeChallenge ?? '',
+      code_challenge_method: 'S256',
+    });
+    return `${AUTHORIZE_URL}?${params.toString()}`;
+  },
+  exchangeCode: (code, verifier) =>
+    requestToken({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: verifier ?? '',
+      redirect_uri: callbackUrl('garmin'),
+    }),
+  async refresh(connection) {
+    if (connection.refreshToken === null) return null;
+    return requestToken({ grant_type: 'refresh_token', refresh_token: connection.refreshToken });
+  },
+  async fetchUserId(tokens) {
+    const connection = { accessToken: tokens.accessToken } as Connection;
+    const { body } = await authorizedFetch(connection, '/wellness-api/rest/user/id', { method: 'GET' });
+    const userId = isRecord(body) ? text(body['userId']) : null;
+    if (userId === null) throw new ProviderError('upstream', 'garmin user id missing');
+    return userId;
+  },
+  async parseWebhook(req, body): Promise<WebhookResult> {
+    const token = new URL(req.url).searchParams.get('token') ?? '';
+    if (!timingSafeEqual(token, secret('GARMIN_WEBHOOK_TOKEN'))) return { ok: false, status: 401 };
+    let payload: unknown = null;
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      return { ok: false, status: 400 };
+    }
+    return { ok: true, events: parseGarminPayload(payload), reply: null };
+  },
+  fetchActivity: () => Promise.resolve(null),
+  async revoke(connection) {
+    await authorizedFetch(connection, '/wellness-api/rest/user/registration', { method: 'DELETE' });
+  },
+  sendWorkout,
+};
