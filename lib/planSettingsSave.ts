@@ -1,5 +1,6 @@
 import type { PlanDraft } from '@/lib/planDraft';
 import { trainingDaysFor, type TrainingDayComboId } from '@/lib/trainingDayCombos';
+import { isNetworkFailure } from '@/lib/functionErrorCode';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
 import type { ProfileRow } from '@/types/database';
@@ -29,15 +30,18 @@ export function settingsFromProfile(row: ProfileRow): PlanSettingsValues {
   };
 }
 
-export async function writePlanSettings(userId: string, values: PlanSettingsValues): Promise<boolean> {
-  if (!supabase) return false;
+export type PlanSettingsWrite = 'saved' | 'offline' | 'failed';
+
+export async function writePlanSettings(userId: string, values: PlanSettingsValues): Promise<PlanSettingsWrite> {
+  if (!supabase) return 'failed';
   try {
     const result = await withTimeout(
       supabase.from('profiles').update(values).eq('id', userId).select('id'),
     );
+    if (result.error) return isNetworkFailure(result.error) ? 'offline' : 'failed';
     const rows: unknown = result.data;
-    return !result.error && Array.isArray(rows) && rows.length > 0;
-  } catch {
-    return false;
+    return Array.isArray(rows) && rows.length > 0 ? 'saved' : 'failed';
+  } catch (caught: unknown) {
+    return isNetworkFailure(caught) ? 'offline' : 'failed';
   }
 }

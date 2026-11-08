@@ -36,7 +36,16 @@ export async function errorCodeOf(error: unknown): Promise<string | null> {
 }
 
 const FETCH_ERROR_NAME = 'FunctionsFetchError';
+const NETWORK_MESSAGES = ['network request failed', 'failed to fetch'];
+
+function messageOf(error: unknown): string {
+  if (typeof error !== 'object' || error === null || !('message' in error)) return '';
+  return typeof error.message === 'string' ? error.message.toLowerCase() : '';
+}
 
 export function isNetworkFailure(error: unknown): boolean {
-  return error instanceof Error && error.name === FETCH_ERROR_NAME;
+  if (error instanceof TypeError) return true;
+  if (error instanceof Error && error.name === FETCH_ERROR_NAME) return true;
+  const message = messageOf(error);
+  return NETWORK_MESSAGES.some((marker) => message.includes(marker));
 }

@@ -4,9 +4,8 @@ import { useGeneratePlan, type PlanSummary } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { track } from '@/lib/analytics';
-import type { ReminderContext } from '@/lib/reminderDays';
 import { answersFromProfile, pendingStep } from '@/lib/onboardingProgress';
-import { offerReminderPermission, syncReminders } from '@/lib/notificationSettings';
+import { offerReminderPermission, planReminderDays, syncReminders } from '@/lib/notificationSettings';
 import { registerPushToken } from '@/lib/pushTokens';
 import { parseProfileRow } from '@/lib/profileRow';
 import { supabase } from '@/lib/supabase';
@@ -62,11 +61,13 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
   }, [userId]);
 
   const remindIfReady = useCallback(
-    async (context: ReminderContext): Promise<void> => {
+    async (): Promise<void> => {
       if (userId === null) return;
-      const permission = await offerReminderPermission(userId, context).catch(() => null);
+      const days = await planReminderDays();
+      if (days === null) return;
+      const permission = await offerReminderPermission(userId, days).catch(() => null);
       if (permission === 'granted') void registerPushToken(userId);
-      await syncReminders(userId, context).catch(() => undefined);
+      await syncReminders(userId, days).catch(() => undefined);
     },
     [userId],
   );
@@ -101,11 +102,7 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
     }
     if (target === 'ready') {
       await reload();
-      await remindIfReady({
-        level: current?.level ?? null,
-        trainingDays: current?.training_days ?? [],
-        hasActivePlan: true,
-      });
+      await remindIfReady();
     }
     setStatus(target);
   }, [applyLocal, generate, markCompleted, profile, refresh, reload, remindIfReady, userId]);

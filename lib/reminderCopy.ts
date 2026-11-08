@@ -35,3 +35,5 @@ export function trainingDaysLabel(days: readonly Weekday[]): string {
 export function reminderDaysNote(trainingDays: readonly number[], reminderDays: readonly number[]): string | null {
   return trainingDays.length > reminderDays.length ? runDaysNote : null;
 }
+
+export const noPlanReminderMessage = 'Gere seu plano para receber lembretes.';

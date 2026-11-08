@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useActivePlan } from '@/hooks/useActivePlan';
-import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import {
   fetchNotificationSettings,
@@ -15,7 +14,8 @@ import {
   requestReminderPermission,
   scheduleReminders,
 } from '@/lib/platform/reminders';
-import { reminderDaysFor } from '@/lib/reminderDays';
+import { noPlanReminderMessage } from '@/lib/reminderCopy';
+import { reminderDaysFor, runSlotsOf } from '@/lib/reminderDays';
 import { formatReminderTime, parseReminderTime } from '@/lib/reminderTime';
 import type { Weekday } from '@/lib/trainingDayCombos';
 import type { ReminderPermission, ReminderTime } from '@/types/notifications';
@@ -44,9 +44,8 @@ const debounceMs = 600;
 export function useNotificationSettings(): UseNotificationSettings {
   const { user } = useSession();
   const userId = user?.id ?? null;
-  const { profile, loading: profileLoading } = useProfile();
-  const { plan, loading: planLoading } = useActivePlan();
-  const days = useMemo(() => reminderDaysFor({ level: profile?.level ?? null, trainingDays: profile?.training_days ?? [], hasActivePlan: plan !== null }), [profile, plan]);
+  const { plan, loading: planLoading, error: planError } = useActivePlan();
+  const days = useMemo(() => reminderDaysFor(runSlotsOf(plan)), [plan]);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSettings>(defaultSettings);
   const [enabled, setEnabled] = useState(false);
@@ -96,7 +95,7 @@ export function useNotificationSettings(): UseNotificationSettings {
 
   const persistTime = useCallback(
     async (value: ReminderTime): Promise<void> => {
-      if (!userId) return;
+      if (!userId || planError !== null) return;
       setSaving(true);
       const ok = await upsertNotificationSettings(userId, {
         training_reminders: true,
@@ -113,7 +112,7 @@ export function useNotificationSettings(): UseNotificationSettings {
       setSaved({ enabled: true, time: value });
       await scheduleReminders({ enabled: true, time: value, days });
     },
-    [userId, days, saved],
+    [userId, days, saved, planError],
   );
 
   useEffect(() => {
@@ -124,15 +123,18 @@ export function useNotificationSettings(): UseNotificationSettings {
     return (): void => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      const pending = pendingTime.current;
+      if (pendingTime.current) void persistRef.current(pendingTime.current);
       pendingTime.current = null;
-      if (pending) void persistRef.current(pending);
     };
   }, []);
 
   const toggle = useCallback(
     async (next: boolean): Promise<void> => {
       if (saving || !userId) return;
+      if (planError !== null || (next && days.length === 0)) {
+        setError(planError ?? noPlanReminderMessage);
+        return;
+      }
       clearPending();
       setError(null);
       if (next && permission !== 'granted') {
@@ -161,11 +163,15 @@ export function useNotificationSettings(): UseNotificationSettings {
         await cancelReminders();
       }
     },
-    [saving, userId, clearPending, permission, time, days, saved],
+    [saving, userId, clearPending, permission, time, days, saved, planError],
   );
 
   const changeTime = useCallback(
     (next: ReminderTime): void => {
+      if (planError !== null) {
+        setError(planError);
+        return;
+      }
       clearPending();
       setTime(next);
       setError(null);
@@ -176,17 +182,17 @@ export function useNotificationSettings(): UseNotificationSettings {
         if (enabled) void persistTime(next);
       }, debounceMs);
     },
-    [clearPending, enabled, persistTime],
+    [clearPending, enabled, persistTime, planError],
   );
 
   return {
-    loading: profileLoading || planLoading || (userId !== null && loadedFor !== userId),
+    loading: planLoading || (userId !== null && loadedFor !== userId),
     enabled: isReminderActive(enabled, permission),
     time,
     days,
     permission,
     saving,
-    error,
+    error: error ?? planError,
     toggle,
     changeTime,
   };

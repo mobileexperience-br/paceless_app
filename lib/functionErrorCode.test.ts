@@ -50,4 +50,15 @@ describe('isNetworkFailure', () => {
     assert.equal(isNetworkFailure(httpFailure), false);
     assert.equal(isNetworkFailure(undefined), false);
   });
+
+  it('reconhece a falha de fetch do PostgREST (Network request failed e Failed to fetch)', () => {
+    assert.equal(isNetworkFailure({ message: 'Network request failed' }), true);
+    assert.equal(isNetworkFailure({ message: 'TypeError: Failed to fetch' }), true);
+    assert.equal(isNetworkFailure(new TypeError('Network request failed')), true);
+  });
+
+  it('não trata erro de banco comum como falha de rede', () => {
+    assert.equal(isNetworkFailure({ code: '23514', message: 'new row violates check constraint' }), false);
+    assert.equal(isNetworkFailure({ message: 'JWT expired' }), false);
+  });
 });

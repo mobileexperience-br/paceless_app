@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyFix, createTrack, isFreshFix, storablePace, trackSplits, type RawFix } from './trackProcessor.ts';
+import { applyFix, createTrack, currentPace, finishTrack, isFreshFix, storablePace, trackSplits, type RawFix, type TrackState } from './trackProcessor.ts';
 
 const METERS_PER_DEGREE = (6371000 * Math.PI) / 180;
 const ACCURACY_METERS = 5;
@@ -118,5 +118,43 @@ describe('storablePace', () => {
     assert.equal(storablePace(3600), 3600);
     assert.equal(storablePace(3601), null);
     assert.equal(storablePace(null), null);
+  });
+});
+
+function walkWith(seconds: number, metersPerSecond: number, accuracy: number): TrackState {
+  let state = createTrack(SPLIT_METERS);
+  for (let second = 0; second <= seconds; second += 1) {
+    const fix: RawFix = {
+      latitude: (second * metersPerSecond) / METERS_PER_DEGREE,
+      longitude: 0,
+      accuracy,
+      timestamp: second * 1000,
+    };
+    state = applyFix(state, fix, true);
+  }
+  return state;
+}
+
+describe('ritmo atual em caminhada lenta', () => {
+  it('caminhada a 1,5 m/s com precisão 20 m segue com ritmo entre amostras espaçadas', () => {
+    const state = walkWith(120, 1.5, 20);
+    const latest = state.samples[state.samples.length - 1];
+    assert.ok(latest);
+    assert.notEqual(currentPace(state, latest.timestamp + 19000), null);
+    assert.equal(currentPace(state, latest.timestamp + 41000), null);
+  });
+});
+
+describe('resíduo final', () => {
+  it('ao finalizar, soma o trecho desde a última âncora até o último fix aceito', () => {
+    const state = walkWith(101, 3, 5);
+    const finished = finishTrack(state);
+    assert.ok(state.distanceMeters < 303);
+    assert.ok(Math.abs(finished.distanceMeters - 303) < 0.5);
+  });
+
+  it('não altera o estado quando não há resíduo', () => {
+    const state = createTrack(SPLIT_METERS);
+    assert.equal(finishTrack(state), state);
   });
 });

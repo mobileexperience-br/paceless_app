@@ -43,6 +43,7 @@ const WINDOW_METERS = 150;
 const MIN_WINDOW_SECONDS = 5;
 const MIN_WINDOW_METERS = 10;
 const STALE_MS = 15000;
+const PACE_STALE_MS = Math.max(STALE_MS, (MAX_ACCURACY_METERS / MIN_MOVING_SPEED_METERS_PER_SECOND) * MS_PER_SECOND);
 const PACE_MIN_METERS = 100;
 
 export type GpsSignal = 'searching' | 'weak' | 'good';
@@ -89,11 +90,7 @@ export function isFreshFix(fix: RawFix, activatedAtMs: number): boolean {
 
 export function applyFix(state: TrackState, fix: RawFix, active: boolean): TrackState {
   if (fix.accuracy === null || fix.accuracy > MAX_ACCURACY_METERS) return state;
-  const point: RoutePoint = {
-    latitude: fix.latitude,
-    longitude: fix.longitude,
-    timestamp: fix.timestamp,
-  };
+  const point: RoutePoint = { latitude: fix.latitude, longitude: fix.longitude, timestamp: fix.timestamp };
   const previous = state.last;
   if (!previous) {
     if (!active) return { ...state, last: point, anchor: point };
@@ -127,9 +124,7 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   const anchorMeters = haversineMeters(anchor, point);
   if (anchorMeters < segmentThreshold(fix.accuracy)) return timed;
   const anchorSeconds = Math.max(0, point.timestamp - anchor.timestamp) / MS_PER_SECOND;
-  const movingSeconds = anchorSeconds > 0 && anchorMeters / anchorSeconds >= MIN_MOVING_SPEED_METERS_PER_SECOND
-    ? anchorSeconds
-    : seconds;
+  const movingSeconds = anchorSeconds > 0 && anchorMeters / anchorSeconds >= MIN_MOVING_SPEED_METERS_PER_SECOND ? anchorSeconds : seconds;
   const distanceMeters = state.distanceMeters + anchorMeters;
   const movingMs = state.movingMs + movingSeconds * MS_PER_SECOND;
   const progress = advanceSplits(
@@ -164,14 +159,11 @@ export function storablePace(pace: number | null): number | null {
   return pace;
 }
 
-export function currentPace(
-  state: TrackState,
-  nowMs: number,
-): number | null {
+export function currentPace(state: TrackState, nowMs: number): number | null {
   if (state.distanceMeters < PACE_MIN_METERS) return null;
   const { samples } = state;
   const latest = samples[samples.length - 1];
-  if (!latest || nowMs - latest.timestamp > STALE_MS) return null;
+  if (!latest || nowMs - latest.timestamp > PACE_STALE_MS) return null;
   let start = latest;
   for (let i = samples.length - 2; i >= 0; i -= 1) {
     const candidate = samples[i];
@@ -188,6 +180,14 @@ export function currentPace(
   const windowMeters = latest.meters - start.meters;
   if (windowSeconds < MIN_WINDOW_SECONDS || windowMeters < MIN_WINDOW_METERS) return null;
   return windowSeconds / (windowMeters / METERS_PER_KM);
+}
+
+export function finishTrack(state: TrackState): TrackState {
+  const { anchor, last } = state;
+  if (!anchor || !last) return state;
+  const residueMeters = haversineMeters(anchor, last);
+  if (residueMeters === 0) return state;
+  return { ...state, anchor: last, distanceMeters: state.distanceMeters + residueMeters };
 }
 
 export function trackSplits(state: TrackState): Split[] {

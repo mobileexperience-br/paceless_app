@@ -4,7 +4,7 @@ import type { RoutePoint } from '@/lib/geo';
 import type { Split } from '@/lib/splits';
 import { drainFixes, subscribeFixes } from '@/lib/trackBuffer';
 import {
-  applyFix, averagePaceFor, createTrack, currentPace, isFreshFix, signalFor, trackSplits,
+  applyFix, averagePaceFor, createTrack, currentPace, finishTrack, isFreshFix, signalFor, trackSplits,
   type GpsSignal, type LastFix, type TrackState,
 } from '@/lib/trackProcessor';
 import {
@@ -168,7 +168,7 @@ export function useRunTracker({
   const stop = useCallback(async (): Promise<TrackSnapshot> => {
     await stopTracking(sessionRef.current);
     await consume();
-    const latest = trackRef.current;
+    const latest = finishTrack(trackRef.current);
     return {
       distanceMeters: latest.distanceMeters,
       route: latest.route,

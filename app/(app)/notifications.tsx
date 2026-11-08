@@ -8,7 +8,7 @@ import { ReminderTimeStepper } from '@/components/notifications/ReminderTimeStep
 import { useNotificationSettings } from '@/hooks/useNotificationSettings';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
-import { reminderDaysNote, trainingDaysLabel } from '@/lib/reminderCopy';
+import { noPlanReminderMessage, reminderDaysNote, trainingDaysLabel } from '@/lib/reminderCopy';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
 export default function NotificationsScreen(): ReactElement {
@@ -18,6 +18,7 @@ export default function NotificationsScreen(): ReactElement {
   const state = useNotificationSettings();
   const { profile } = useProfile();
   const daysNote = reminderDaysNote(profile?.training_days ?? [], state.days);
+  const hasRunDays = state.days.length > 0;
 
   const renderBody = (): ReactElement => {
     if (state.loading) {
@@ -48,7 +49,7 @@ export default function NotificationsScreen(): ReactElement {
               <Switch
                 value={state.enabled}
                 onValueChange={(value: boolean): void => { void state.toggle(value); }}
-                disabled={state.saving || state.permission === 'denied'}
+                disabled={state.saving || state.permission === 'denied' || (!hasRunDays && !state.enabled)}
                 trackColor={{ true: colors.primary, false: colors.track }}
                 thumbColor={colors.white}
                 accessibilityLabel="Lembretes de treino"
@@ -57,6 +58,11 @@ export default function NotificationsScreen(): ReactElement {
           />
         </Card>
         {state.permission === 'denied' ? <PermissionNotice /> : null}
+        {hasRunDays ? null : (
+          <Text variant="caption" color={colors.textSecondary}>
+            {noPlanReminderMessage}
+          </Text>
+        )}
         {state.permission === 'undetermined' && !state.enabled ? (
           <Text variant="caption" color={colors.textSecondary}>
             Vamos pedir sua permissão para mostrar os lembretes. Você pode desligar quando quiser.
@@ -70,7 +76,7 @@ export default function NotificationsScreen(): ReactElement {
             </Card>
           </>
         ) : null}
-        <Text variant="captionStrong">Dias de treino</Text>
+        <Text variant="captionStrong">{hasRunDays ? 'Dias de corrida' : 'Dias de treino'}</Text>
         <Card flush>
           <ListRow
             title={trainingDaysLabel(state.days)}

@@ -1,21 +1,31 @@
-import { pickRunDays } from '@/supabase/functions/_shared/plan/days';
-import { eligibleLevels, type EligibleLevel } from '@/supabase/functions/_shared/plan/types';
-import { maxRunSessions } from '@/supabase/functions/_shared/plan/tables';
 import { isoDaysFrom } from '@/lib/reminderTime';
 import type { Weekday } from '@/lib/trainingDayCombos';
-import type { OnboardingAnswers } from '@/types/onboarding';
+import type { ActivePlan, UserPlanWorkoutStatus, WorkoutKind } from '@/types/training';
 
-export interface ReminderContext {
-  level: OnboardingAnswers['level'] | null;
-  trainingDays: readonly number[];
-  hasActivePlan: boolean;
+export interface RunSlot {
+  date: string;
+  kind: WorkoutKind;
+  status: UserPlanWorkoutStatus;
 }
 
-function isEligibleLevel(level: OnboardingAnswers['level'] | null): level is EligibleLevel {
-  return level !== null && (eligibleLevels as readonly string[]).includes(level);
+export function isoWeekdayOf(date: string): number {
+  const sundayBased = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return sundayBased === 0 ? 7 : sundayBased;
 }
 
-export function reminderDaysFor({ level, trainingDays, hasActivePlan }: ReminderContext): Weekday[] {
-  if (!hasActivePlan || !isEligibleLevel(level)) return [];
-  return isoDaysFrom(pickRunDays(trainingDays, maxRunSessions[level]));
+export function runSlotsOf(plan: ActivePlan | null): RunSlot[] {
+  if (plan === null) return [];
+  const week = plan.weeks.find((item) => item.weekNumber === plan.currentWeek);
+  return (week?.sessions ?? []).map((session) => ({
+    date: session.date,
+    kind: session.workout.kind,
+    status: session.status,
+  }));
+}
+
+export function reminderDaysFor(slots: readonly RunSlot[]): Weekday[] {
+  const runDays = slots
+    .filter((slot) => slot.kind === 'run' && slot.status !== 'cancelled')
+    .map((slot) => isoWeekdayOf(slot.date));
+  return isoDaysFrom(runDays);
 }

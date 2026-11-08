@@ -9,7 +9,8 @@ type TransitionOutcome = 'sent' | 'permanent' | 'transient';
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 400;
-const PERMANENT_ERROR_CODES = new Set(['28000', 'P0001', 'P0002']);
+const PERMANENT_ERROR_CODES = new Set(['28000', 'P0001']);
+const SESSION_NOT_FOUND = 'session_not_found';
 
 const enqueue = createKeyedQueue();
 
@@ -32,7 +33,8 @@ async function sendTransition(
       }),
     );
     if (!error) return 'sent';
-    return PERMANENT_ERROR_CODES.has(error.code) ? 'permanent' : 'transient';
+    const permanent = PERMANENT_ERROR_CODES.has(error.code) || error.message.includes(SESSION_NOT_FOUND);
+    return permanent ? 'permanent' : 'transient';
   } catch {
     return 'transient';
   }
