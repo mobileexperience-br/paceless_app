@@ -2970,3 +2970,20 @@ Verificação: tsc e eslint sem saída; `npm test` 203 de 203. Hook `usePlanSett
 K-01 (play central): já estava implementado (`components/navigation/PlayTabBar.tsx`, barra Início, Plano, play, Atividades, Perfil; Nutrição fora da barra, DP-47). Não houve mudança nesta rodada.
 
 Pendente: cobertura no aparelho do ciclo "dias por semana livres" ainda não executada nesta rodada.
+
+## Rodada 4 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 08/11)
+
+Sem blocker nem major novo. Revalidados e fechados no aparelho e no banco: C-D01, C-D02, C-D03, C-D04, C-E01, C-E02, C-E03, R3A-01, B-18b, B-20, B-22, B-23, K-01, K-06. C-F01 foi reaberto como C-G01: confirmei no código que `useReminderSync` reage a `profile.training_days` logo após o `refresh()` de `usePlanSettings.save`, antes de regenerar o plano.
+
+| id | severidade | área | status |
+|---|---|---|---|
+| C-G01 | minor | Lembretes x regeração falha (reabre C-F01) | aberto |
+| R4A-06 | minor | Treino sem GPS: aviso cortado e sem ação | aberto |
+| R4A-05 | minor | Minha conta: botões do modal cortados com erro e teclado | aberto |
+| R4A-02 | minor | Atividades: "Esta semana" zerado antes do início do plano | aberto |
+| R4A-01 | minor | GPS: deriva com aparelho parado soma distância | aberto |
+| R4A-04 | minor | Configurações do plano: erro offline genérico | aberto |
+| R4A-03 | minor | Onboarding passo 2: aviso de iniciante antes do nível | aberto |
+| C-G02 | minor | Lembretes sem plano ativo / teto fixo de iniciante | aberto |
+
+Descartados: B4-INFO-REGEN-LIMIT-LOCKOUT (comportamento aceito do B-23); I-R4A-07 (infra: concorrência entre agentes nas contas qa, não é bug do app; cada frente deve usar contas próprias).
