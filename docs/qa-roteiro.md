@@ -3004,3 +3004,5 @@ Código corrigido nesta rodada, sem prints do aparelho ainda (a confirmação no
 | R4A-06 | Aviso de GPS sem altura fixa (`components/workout/WorkoutStatsBlock.tsx`). O botão "Abrir configurações" já existia em `components/workout/GpsNotice.tsx`. | corrigido, aparelho pendente |
 
 Ponto aberto: a regeneração que falha deixa `user_plans` antigo e perfil novo no banco, como já era com a redução pendente. Os lembretes só seguem o perfil no próximo carregamento do perfil, quando o usuário tenta de novo.
+
+OTA "QA rodada 4" no canal preview, commit `6353711`, runtime c339f499 (android) e f15be2bb (ios). Grupos `730d7e51-2bf9-4947-af7d-a4a89368b3dc` (android) e `b177d7c6-440b-4161-b164-14c0af5f0ae9` (ios); updates `01a1bb0f-d0d5-7837-8bd3-2f7babc1e6fc` (android) e `01a1bb0f-d0d5-721b-9303-6403df39f83c` (ios). Build do A12 conferido antes (lastUpdateTime 2026-11-07 23:52). Fingerprints conferidos antes de publicar. Ainda não rodei a verificação no aparelho desta rodada.
