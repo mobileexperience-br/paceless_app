@@ -3006,3 +3006,21 @@ Código corrigido nesta rodada, sem prints do aparelho ainda (a confirmação no
 Ponto aberto: a regeneração que falha deixa `user_plans` antigo e perfil novo no banco, como já era com a redução pendente. Os lembretes só seguem o perfil no próximo carregamento do perfil, quando o usuário tenta de novo.
 
 OTA "QA rodada 4" no canal preview, commit `6353711`, runtime c339f499 (android) e f15be2bb (ios). Grupos `730d7e51-2bf9-4947-af7d-a4a89368b3dc` (android) e `b177d7c6-440b-4161-b164-14c0af5f0ae9` (ios); updates `01a1bb0f-d0d5-7837-8bd3-2f7babc1e6fc` (android) e `01a1bb0f-d0d5-721b-9303-6403df39f83c` (ios). Build do A12 conferido antes (lastUpdateTime 2026-11-07 23:52). Fingerprints conferidos antes de publicar. Ainda não rodei a verificação no aparelho desta rodada.
+
+## Rodada 5 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 08/11)
+
+Sem blocker nem major. Os 21 achados já registrados seguem corrigidos (código, remoto e, onde coberto, aparelho). R4A-04 foi corrigido só em parte e o resto vira R5A-01.
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R5A-01 | minor | aberto | Configurações do plano offline: a falha de rede no update de `profiles` mostra o texto genérico, não "Sem conexão" (continuação do R4A-04) |
+| C-H01 | minor | aberto | `useNotificationSettings` não olha o erro de `useActivePlan`: com o plano falhando, grava `training_days: []` e cancela os lembretes |
+| C-H03 | minor | aberto | Perfil gravado antes da regeneração: depois de 429, falha ou downgrade recusado, os lembretes seguem `profile.training_days` e o plano segue nos dias antigos |
+| B-28 | minor | aberto | `replace_generated_plan` só copia o histórico com a mesma data, posição e tipo: uma corrida concluída em um dia que saiu da nova combinação deixa de contar na semana |
+| C-H02 | minor | aberto | Notificações: o rótulo mostra os dias de corrida como se fossem a escolha da pessoa; sem plano aparece "Nenhum dia definido" junto da nota e o switch continua ativo |
+| B-27 | minor | aberto | `transition_plan_session`: `session_not_found` usa P0002, que vira HTTP 500 |
+| C-H04 | minor | aberto | GPS: o limiar `max(5, accuracy)` deixa o ritmo atual vazio ("--") em caminhada lenta e não soma o resíduo final abaixo do limiar |
+| R5A-02 | minor | adiado (precisa de build nativo) | Mudar o font_scale do sistema recria a activity e as edições não salvas se perdem; corrigir pede `configChanges` com fontScale, o que muda o fingerprint |
+| B-29 | — | infra, a investigar | O bucket avatars recusa image/png (415); falta conferir os mimes permitidos e o que o app envia |
+
+Falta cobrir: A01, A05, A14 a A19, A21 a A25, treino guiado com a sessão de hoje, regressão de CPF e dados pessoais no aparelho, e os logs do Supabase.
