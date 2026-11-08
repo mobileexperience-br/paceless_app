@@ -2958,3 +2958,15 @@ Frente A (A12, OTA 01a1bac2) cobriu o foco de dias livres; K-01, C-D01, C-D02 e 
 | C-F02 | — | decisão | Planos v3 só migram para v4 quando `generate-plan` é chamado; afeta só contas de QA no MVP |
 
 Pendências de cobertura no aparelho: matriz de níveis, treino guiado, GPS e modo avião, conquistas, histórico, tema escuro, TalkBack, regressão de CPF e dados pessoais, exclusão de conta.
+
+## Rodada 3 (ciclo dias por semana livres)
+
+Correções: R3A-01 (espaçador com fundo `colors.background` abaixo da barra de progresso no onboarding; Configurações do plano não tem barra, o cabeçalho rola junto com o conteúdo, então não mudou) e C-F01 (lembretes só são reagendados depois que a regeneração do plano dá certo, inclusive no reenvio com `dirty=false` e na confirmação de redução). Commit `f16364c`.
+
+OTA "QA rodada 3" no canal preview, runtime c339f499 (android) e f15be2bb (ios), grupos `64dbee2c-b0e6-4896-bec2-6eec2b78e0ae` e `a4734684-66a6-4a69-a620-42a8f2b4616f`, updates `01a1badc-4569-71ad-bfe2-a28f4c4798ef` e `01a1badc-4569-7da5-8e7c-caa8d24de60b`.
+
+Verificação: tsc e eslint sem saída; `npm test` 203 de 203. Hook `usePlanSettings` não tem teste unitário (o hook não é coberto pela suíte), então C-F01 ficou sem teste automatizado.
+
+K-01 (play central): já estava implementado (`components/navigation/PlayTabBar.tsx`, barra Início, Plano, play, Atividades, Perfil; Nutrição fora da barra, DP-47). Não houve mudança nesta rodada.
+
+Pendente: cobertura no aparelho do ciclo "dias por semana livres" ainda não executada nesta rodada.
