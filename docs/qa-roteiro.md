@@ -2901,3 +2901,36 @@ Código e banco corrigidos nesta rodada, sem prints do aparelho ainda (a OTA é 
 | C-D04 | Testes de 4 a 7 dias, todos os dias, roundtrip de combos e âncora de segunda em `supabase/functions/_shared/plan/days.test.ts` e `lib/reminderDays.test.ts`. | corrigido |
 | B-20 | Check `profiles_training_days_match_frequency_check` (DP-152): concluído exige pelo menos 1 dia. A mensagem `profile_incomplete` já existe em `hooks/useGeneratePlan.ts`. | corrigido no banco |
 | B-18b | Mesmo check (DP-152): `days_per_week` x `training_days` reconciliados. | corrigido no banco, regra pendente do Pedro |
+
+## Rodada 2 (ciclo dias livres) — Frente B (backend, remoto, 07/11)
+
+Conta de teste: qa5 (qa1 a qa4 intocadas). Matriz via `generate-plan` com `startDate` padrão, sem `force`, perfil trocado por SQL entre chamadas.
+
+Confirmados corrigidos: B-20 (`training_days='{}'` com onboarding concluído recusado por `profiles_training_days_match_frequency_check`), B-18b (two com 3 dias, three com 2, four com 5, five_plus com 4 recusados; four com 4 e five_plus com 7 aceitos), C-D03 (`pickRunDays` espaça corridas: 5+ com 1..5 gera 1/3/5; 3..7 gera 3/5/7; 1..7 gera 1/3/5; dias seguidos só quando inevitável).
+
+Matriz (semana 1, dias `dia:tipo`): two 1,2 = 1:run 2:run (+strength 1); two 6,7 ok; three 1,2,3 = 3 corridas seguidas (escolha do usuário); three 5,6,7 ok; four 1,2,3,4 = 1,2,4; four 4,5,6,7 = 4,5,7; four 2,3,6,7 = 2,3,6; five_plus 1..5 = 1,3,5; five_plus 3..7 = 3,5,7; five_plus 1..7 total_beginner e beginner = 1,3,5. Todas 200, `sessions` coerente (corridas + força).
+
+Novos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| B-22 | minor | `generate-plan` gera plano com onboarding incompleto e `days_per_week` incoerente com `training_days` (check só vale com `onboarding_completed_at` preenchido) | `update profiles set onboarding_completed_at=null, days_per_week='five_plus', training_days='{3,4}' where id=<qa5>;` depois POST generate-plan = 200 `generated`, 6 sessões |
+| B-23 | minor | Sem limite de regeração sem `force`: 11 trocas de dias seguidas geraram 11 `user_plans`; o cooldown de 60 s vale só com `force` | matriz acima, 11 chamadas em ~2 min, todas 200 |
+| B-24 | info | `training_days` aceita ordem não canônica (`{5,2}`); o app ordena na leitura | `update profiles set days_per_week='two', training_days='{5,2}' where id=<qa5>;` aceito |
+
+Regressões ok: RLS cruzada (select/update/delete/insert em profiles, user_plans, user_plan_workouts, notification_settings, activities, achievements, push_tokens), `cpf` e `updated_at` não graváveis, `user_local_today` de outro usuário = `forbidden`, `set_own_cpf` inválido = `cpf_rejected`, generate-plan 401 sem token/anon key, 400 `invalid_body`/`invalid_start_date`, 422 `profile_incomplete` (dias vazios, level nulo, goal nulo), segunda chamada igual = `unchanged`. Advisors iguais (leaked password off, 9 RPCs SECURITY DEFINER intencionais, `device_credentials` sem política). Logs sem 5xx nas últimas 24 h. Não coberto: concorrência real, `delete-account`, push, itens de cliente (C-D01, C-D02, C-D04).
+
+## Rodada 2 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 07/11)
+
+Frente A não rodou: o A12 ficou no build de 03/11 02:28 durante 45 min (build 264a3ac7 não instalado). É problema de processo, não do app; a frente A fica pendente para a próxima rodada (resetar qa1 a qa4 antes).
+
+| id | severidade | status | resumo |
+|----|-----------|--------|--------|
+| C-D01, C-D02, C-D03, C-D04, B-18b, B-20 | — | corrigido (confirmado por B e C) | — |
+| C-E01 | major | aberto | `GENERATOR_VERSION` continua 3 após mudar `pickRunDays` (6691118); planos antigos não regeram e lembretes caem em dias sem corrida |
+| C-E02 | minor | aberto | migration `20261108010253` reescrita sem commit depois de aplicada no remoto; histórico divergente |
+| B-22 | minor | aberto | `generate-plan` gera plano com onboarding incompleto e dias incoerentes |
+| B-23 | minor | aberto | regerar plano sem `force` não tem cooldown |
+| C-E03 | minor | aberto | tela de Notificações mostra só os dias de corrida como se fossem a escolha da pessoa, sem aviso |
+| B-24 | info | descartado | `training_days` aceita ordem não canônica; app ordena na leitura |
+| R2-A-BUILD-NOT-INSTALLED | processo | pendente | build preview não instalado no aparelho |
