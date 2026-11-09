@@ -193,3 +193,14 @@ significa revisar a spec da fase correspondente.
 ## Corrida livre de 0 m sem GPS (R8A-03)
 
 Status: decisão de produto pendente. Hoje, uma corrida livre sem distância e sem GPS por mais de 10 s é salva. Decidir se deve ser descartada ou marcada como sem dados. Registrado na rodada 9 do ciclo de QA.
+
+## Rodada 11 do QA: correções menores (dias livres e regras de lembrete)
+
+| id | decisão | origem |
+|---|---|---|
+| DP-157 | Aviso "Avisamos nos dias de corrida do seu plano" na tela de lembretes aparece só com frequência de 4 ou 5+ dias (`profile.days_per_week`). Não compara contagens. Substitui a comparação por número de dias de `training_days` e `reminderDays`. | QA rodada 11, C-M03 |
+| DP-158 | Card "Próximo treino" do Início mostra quando é: "Hoje", "Amanhã" ou o dia da semana, seguido da meta (ex.: "Hoje • 34 min"). O mesmo helper (`relativeDayLabel`) passa a ser usado no Plano, que agora também mostra "Amanhã". | QA rodada 11, R11A-03 |
+| DP-159 | Tolerância aceita: o "hoje" do servidor (RPCs de dia de treino) vem do fuso horário do próprio usuário. Isso só afeta o plano dele, não expõe dados de outra pessoa. | QA rodada 11, B13-TZ-USER-CONTROLLED-DAY-GATE |
+| DP-160 | Ao trocar a frequência, a combinação de dias volta à original quando ela pertence ao novo grupo e a combinação atual não serve. Assim a edição volta a não ficar "alterada" ao retornar ao grupo original. | QA rodada 11, C-M01 |
+| DP-161 | `notification_settings.training_days` passa a ter a mesma regra de `profiles` (sem duplicatas, valores 1 a 7), via `training_days_are_valid`. Linhas existentes foram normalizadas antes (nenhuma estava inválida). Migração `20261109140000_notification_training_days_valid.sql`, aplicada no remoto. | QA rodada 11, B13-NOTIF-DAYS-UNVALIDATED |
+| DP-162 | Atividade salva sem cota (`quota`) não liquida a sessão do plano. Liquidação só com `saved`, `saved_unlinked` ou `queued`. Na tela de resumo, a liquidação virou fire-and-forget para não travar a UI offline. | QA rodada 11, C-M02 |

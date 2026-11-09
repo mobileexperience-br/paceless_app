@@ -84,3 +84,13 @@ export function comboIdForDays(days: readonly number[]): TrainingDayComboId | nu
   );
   return found?.id ?? null;
 }
+
+export function trainingDaysForGroupChange(
+  current: TrainingDayComboId | null,
+  original: TrainingDayComboId | null,
+  group: TrainingDaysGroup,
+): TrainingDayComboId | null {
+  if (current !== null && comboGroup(current) === group) return current;
+  if (original !== null && comboGroup(original) === group) return original;
+  return null;
+}

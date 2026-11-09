@@ -17,7 +17,7 @@ export default function NotificationsScreen(): ReactElement {
   const router = useRouter();
   const state = useNotificationSettings();
   const { profile } = useProfile();
-  const daysNote = reminderDaysNote(profile?.training_days ?? [], state.days);
+  const daysNote = reminderDaysNote(profile?.days_per_week ?? null);
   const hasRunDays = state.days.length > 0;
 
   const renderBody = (): ReactElement => {

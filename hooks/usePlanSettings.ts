@@ -10,7 +10,7 @@ import { planStartsOn } from '@/lib/planProgress';
 import { runPlanSave, type SaveOutcome } from '@/lib/planSaveFlow';
 import { settingsFromDraft, settingsFromProfile, writePlanSettings } from '@/lib/planSettingsSave';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
-import { comboGroup, trainingDaysFor, type TrainingDayComboId } from '@/lib/trainingDayCombos';
+import { trainingDaysFor, trainingDaysForGroupChange, type TrainingDayComboId } from '@/lib/trainingDayCombos';
 import { applyReminderSettings } from '@/lib/notificationSettings';
 import { supabase } from '@/lib/supabase';
 import type { ProfileRow } from '@/types/database';
@@ -83,10 +83,10 @@ export function usePlanSettings(): UsePlanSettings {
     setError(null);
     setDraft((current) => {
       if (!current) return current;
-      const keep = current.trainingDays !== null && comboGroup(current.trainingDays) === value;
-      return { ...current, daysPerWeek: value, trainingDays: keep ? current.trainingDays : null };
+      const trainingDays = trainingDaysForGroupChange(current.trainingDays, initial?.trainingDays ?? null, value);
+      return { ...current, daysPerWeek: value, trainingDays };
     });
-  }, []);
+  }, [initial]);
 
   const rollback = useCallback(async (): Promise<boolean> => {
     const previous = previousProfile.current;

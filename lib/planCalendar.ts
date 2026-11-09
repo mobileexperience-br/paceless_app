@@ -59,6 +59,12 @@ export function weekdayName(date: string): string {
   return weekdayNames[isoWeekday] ?? '';
 }
 
+export function relativeDayLabel(date: string, today: string): string {
+  if (date === today) return 'Hoje';
+  if (date === addDays(today, 1)) return 'Amanhã';
+  return weekdayName(date);
+}
+
 export function formatDayCaption(date: string): string {
   const { day, month } = dayAndMonth(date);
   return `${day} ${month}`;

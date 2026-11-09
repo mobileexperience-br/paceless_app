@@ -10,6 +10,7 @@ import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useSaveActivity } from '@/hooks/useSaveActivity';
 import { useSummaryExit } from '@/hooks/useSummaryExit';
 import { settlePlanSession } from '@/lib/planSessionRpc';
+import { settlesPlanSession } from '@/lib/planSettlement';
 import { usePlanNotice } from '@/hooks/usePlanNotice';
 import { useQueuedSync } from '@/hooks/useQueuedSync';
 import { formatElapsed } from '@/hooks/useStopwatch';
@@ -62,7 +63,7 @@ function WorkoutSummaryContent(): ReactElement {
     const result = await save(summary.draft, summary.heartRate?.samples ?? []);
     if (result === 'failed') return;
     trackWorkoutCompleted(summary.draft);
-    await settlePlanSession(summary.draft.user_plan_workout_id);
+    if (settlesPlanSession(result)) void settlePlanSession(summary.draft.user_plan_workout_id);
     await summary.discardSession();
     setWorkoutSummary({ ...summary, status: result }); setStatus(result);
   };

@@ -8,7 +8,7 @@ import {
   stateOn,
   todaySessions,
 } from '@/lib/planProgress';
-import { formatDayCaption, formatLongDate, weekdayName } from '@/lib/planCalendar';
+import { formatDayCaption, formatLongDate, relativeDayLabel, weekdayName } from '@/lib/planCalendar';
 import { planStartsCopy } from '@/lib/planStartCopy';
 import type { ActivePlan, PlanSession } from '@/types/training';
 
@@ -117,7 +117,7 @@ export function todayViewOf(
   if (pending) {
     return {
       title: pending.workout.title,
-      detail: sessionTargetLabel(pending.workout) ?? 'Toque para iniciar',
+      detail: [relativeDayLabel(pending.date, today), sessionTargetLabel(pending.workout) ?? 'Toque para iniciar'].join(' • '),
       route: `/plan/session/${pending.id}`,
       icon: sessionIcon(pending),
     };

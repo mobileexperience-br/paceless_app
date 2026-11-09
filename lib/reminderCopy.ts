@@ -1,4 +1,5 @@
 import { comboIdForDays, trainingDayCombos, type Weekday } from '@/lib/trainingDayCombos';
+import type { OnboardingAnswers } from '@/types/onboarding';
 
 const reminderTitle = 'Hoje é dia de treino';
 
@@ -32,8 +33,10 @@ export function trainingDaysLabel(days: readonly Weekday[]): string {
   return label ?? joinDayNames(days);
 }
 
-export function reminderDaysNote(trainingDays: readonly number[], reminderDays: readonly number[]): string | null {
-  return trainingDays.length > reminderDays.length ? runDaysNote : null;
+const multiDayFrequencies: readonly OnboardingAnswers['daysPerWeek'][] = ['four', 'five_plus'];
+
+export function reminderDaysNote(daysPerWeek: OnboardingAnswers['daysPerWeek'] | null): string | null {
+  return daysPerWeek !== null && multiDayFrequencies.includes(daysPerWeek) ? runDaysNote : null;
 }
 
 export const noPlanReminderMessage = 'Gere seu plano para receber lembretes.';

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, daysBetween, firstSessionDate, mondayOf, weekdayName } from './planCalendar.ts';
+import { addDays, daysBetween, firstSessionDate, mondayOf, relativeDayLabel, weekdayName } from './planCalendar.ts';
 import { localToday } from './planDates.ts';
 
 describe('planCalendar', () => {
@@ -38,5 +38,13 @@ describe('planCalendar', () => {
 
   it('sem dias de treino não há primeiro treino', () => {
     assert.equal(firstSessionDate('2026-11-02', []), null);
+  });
+});
+
+describe('relativeDayLabel', () => {
+  it('rotula hoje, amanha e os demais dias pelo nome da semana', () => {
+    assert.equal(relativeDayLabel('2026-11-09', '2026-11-09'), 'Hoje');
+    assert.equal(relativeDayLabel('2026-11-10', '2026-11-09'), 'Amanhã');
+    assert.equal(relativeDayLabel('2026-11-12', '2026-11-09'), weekdayName('2026-11-12'));
   });
 });

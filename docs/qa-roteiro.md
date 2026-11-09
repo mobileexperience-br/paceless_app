@@ -3223,3 +3223,17 @@ Aparelho com OTA "QA rodada 9", então as correções da rodada 10 ainda não pu
 | B13-TZ-USER-CONTROLLED-DAY-GATE | minor | aceito (DP) | "hoje" do servidor vem do timezone gravado pelo usuário; adianta a sessão em até 14 h no próprio plano. Tolerância aceita |
 
 Descartados ou já registrados: R11A-01 (R7A-01/R9A-02; correção 8417f2b ainda não está na OTA, reconferir), R11A-02 (R10A-01; correção fora da OTA), R11-INFO-01 (infra de QA, contas compartilhadas entre frentes, I-R4A-07). Para a próxima rodada: publicar OTA com as correções das rodadas 10 e 11 e separar as contas por frente (A: qa1/qa2, B: qa3/qa4).
+
+## Rodada 11 (correções menores, implementador)
+
+Itens corrigidos no código (decisões em `docs/decisoes-provisorias-prd.md`, DP-157 a DP-162):
+- C-M02: liquidação da sessão do plano só com `saved`, `saved_unlinked` ou `queued` (`lib/planSettlement.ts`), no fim do treino e no "Tentar de novo" do resumo (agora sem `await`).
+- B13-NOTIF-DAYS-UNVALIDATED: migração `20261109140000_notification_training_days_valid.sql` aplicada no remoto via CLI (sem linhas inválidas antes).
+- C-M01: trocar a frequência volta à combinação original quando ela serve ao novo grupo (`trainingDaysForGroupChange`).
+- R11A-03: card "Próximo treino" do Início mostra "Hoje", "Amanhã" ou o dia da semana, com a meta (`relativeDayLabel`).
+- C-M03: aviso de dias de corrida nos lembretes só para 4 e 5+ dias.
+- B13-TZ-USER-CONTROLLED-DAY-GATE: tolerância aceita, registrada como DP-159.
+
+Verificado no código, sem mudança: botão central de play abre a corrida de qualquer aba (`components/navigation/PlayTabBar.tsx`); barra sem Nutrição (DP-133).
+
+Pendente, fora do código: login Apple ("provider not enabled", configuração do Supabase); cadastro por e-mail limitado (429, SMTP próprio pendente). Não executado no aparelho nesta rodada.

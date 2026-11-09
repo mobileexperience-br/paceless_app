@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints } from 'lucide-react-native';
 import { Card, IconBadge, Text } from '@/components';
-import { weekdayName } from '@/lib/planCalendar';
+import { relativeDayLabel } from '@/lib/planCalendar';
 import { localToday } from '@/lib/planDates';
 import { sessionTargetLabel } from '@/lib/planProgress';
 import { createStyles, sizes, spacing } from '@/theme';
@@ -48,7 +48,7 @@ export function NextSessionCard({ session, isToday, locked, advance, canAdvance,
   const router = useRouter();
   const heading = isToday ? 'Treino de hoje' : 'Próximo treino';
   const today = localToday();
-  const dateText = session === null || session.date < today ? null : session.date === today ? 'Hoje' : weekdayName(session.date);
+  const dateText = session === null || session.date < today ? null : relativeDayLabel(session.date, today);
 
   if (!session) {
     const copy = emptyCopyOf(delayed, canAdvance, advance, locked);

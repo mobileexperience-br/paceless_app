@@ -7,6 +7,7 @@ import { trackWorkoutCompleted } from '@/lib/workoutCompletedAnalytics';
 import { reportPlanSession, settlePlanSession } from '@/lib/planSessionRpc';
 import { useSaveActivity, type NewActivity, type SaveResult } from '@/hooks/useSaveActivity';
 import { averagePaceFor, storablePace } from '@/lib/trackProcessor';
+import { settlesPlanSession } from '@/lib/planSettlement';
 import type { WorkoutType } from '@/lib/activities';
 import { setWorkoutSummary } from '@/lib/workoutSummary';
 import type { DistanceUnit } from '@/types/preferences';
@@ -108,7 +109,7 @@ export function useFinishWorkout({
       };
       const status = await save(draft, hr?.samples ?? []);
       if (status !== 'failed') {
-        void settlePlanSession(userPlanWorkoutId);
+        if (settlesPlanSession(status)) void settlePlanSession(userPlanWorkoutId);
         heartRate.finish();
         trackWorkoutCompleted(draft);
         await clearSession();

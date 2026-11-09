@@ -3,15 +3,20 @@ import assert from 'node:assert/strict';
 import { reminderDaysNote } from './reminderCopy.ts';
 
 describe('reminderDaysNote', () => {
-  test('avisa quando o plano tem mais dias de treino que dias de lembrete', () => {
-    assert.equal(reminderDaysNote([1, 2, 4, 6], [1, 4, 6]), 'Avisamos nos dias de corrida do seu plano');
+  test('avisa para frequência de quatro dias', () => {
+    assert.equal(reminderDaysNote('four'), 'Avisamos nos dias de corrida do seu plano');
   });
 
-  test('não mostra o aviso quando os dias batem', () => {
-    assert.equal(reminderDaysNote([2, 5], [2, 5]), null);
+  test('avisa para frequência de cinco dias ou mais', () => {
+    assert.equal(reminderDaysNote('five_plus'), 'Avisamos nos dias de corrida do seu plano');
   });
 
-  test('não mostra o aviso sem dias de treino', () => {
-    assert.equal(reminderDaysNote([], []), null);
+  test('não mostra o aviso para duas ou três vezes por semana', () => {
+    assert.equal(reminderDaysNote('two'), null);
+    assert.equal(reminderDaysNote('three'), null);
+  });
+
+  test('não mostra o aviso sem frequência definida', () => {
+    assert.equal(reminderDaysNote(null), null);
   });
 });
