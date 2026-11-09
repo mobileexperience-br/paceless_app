@@ -3106,3 +3106,37 @@ Itens corrigidos nesta rodada, na ordem do pedido. Nenhum muda o fingerprint nat
 | R7A-01 | corrigido | `components/SegmentedTabs.tsx`: padding horizontal `spacing.sm` nas abas. `components/StatRow.tsx`: o rótulo quebra linha em vez de cortar com reticências. |
 
 Correção de registro: o fingerprint de HEAD foi lido errado na rodada anterior (era o hash do primeiro arquivo-fonte, `.gitignore`). Os hashes de nível superior são `c339f4994b2c7d05b771d7958aebe51ee3caaf4d` (Android) e `f15be2bbe348c47d157f80fa3d85576dd829c563` (iOS), iguais aos esperados.
+
+## Rodada 8 (ciclo dias livres) — Frente B (backend, remoto, 09/11)
+
+Conta de teste: qa5 e um usuário descartável `qa+del1@paceless.test` (apagado pelo `delete-account`). qa1 a qa4 intocadas. Sem DDL.
+
+Confirmados corrigidos (regressão ok): B13-DPW-NULL (`days_per_week=null` com onboarding concluído recusado), B-20, B-18b, B-30 (cliente não zera `onboarding_completed_at`), B-22/B-23 (sem force: 429 `rate_limited` na 11ª troca em 1 h), C-E01/C-J01 (`generatorVersion` 5; segunda chamada `unchanged`), `level_not_supported` 422 (intermediate, advanced), 401 sem token/anon key, 405 GET, 400 `invalid_body`/`invalid_start_date` (passado, 2099, mês 13, force string, array), RPCs com `session_not_found`/`session_not_current`/`invalid_transition`/`invalid_today`/`cannot_*:not_closed` (HTTP 400), RLS cruzada, CPF não gravável direto, `set_own_cpf` com `cpf_rejected`/`cpf_locked`, nome em branco/só dígitos/controle/81 chars recusado, limites de peso/altura/nascimento/FC, `avatar_path` alheio recusado, atividade (id duplicado 409, outro usuário 403, distância negativa, tipo, velocidade, futura). `delete-account`: 401 sem token/anon/JWT inválido, 405 GET, 200 com cascata completa (profiles, activities, user_plans, user_plan_workouts, user_achievements, plans do dono, storage.objects, auth.users), 410 `user_not_found` ao reutilizar o token. Advisors iguais (leaked password off, 9 RPCs SECURITY DEFINER intencionais, `device_credentials` sem política; 4 índices sem uso).
+
+Novos:
+
+| ID | Severidade | Descrição | Reprodução |
+|---|---|---|---|
+| B-33 | minor | `force:true` ignora o limite de 10 trocas por hora; só vale o cooldown de 60 s (até ~60 planos/h) | 10 trocas sem force (429 na 11ª), deslocar `created_at` 3 min com `update user_plans set created_at=created_at-interval '3 minutes' ...` e `POST generate-plan {"force":true}` = 200 `generated` (12 planos na hora) |
+| B-34 | minor | O cliente grava `onboarding_completed_at` com qualquer valor (1900-01-01, 2099-01-01) | como `authenticated`: `update profiles set onboarding_completed_at='2099-01-01' where id=<uid>` = aceito |
+| B-35 | info | Migration `20261109100000_profiles_days_per_week_required_after_onboarding` não consta em `schema_migrations` embora a constraint já esteja no remoto com o novo texto (drift, ver B-26) | `select version,name from supabase_migrations.schema_migrations where version>='20261108'` |
+| B-36 | info | `handle_new_user` grava `raw_user_meta_data.name` sem sanear: `"  <b>Teste</b> "` vira `<b>Teste</b>` em `profiles.name` | insert em auth.users em transação com rollback |
+
+Não coberto: `query_logs` do MCP (nomes de tabela de log não encontrados: `postgres_logs`, `edge_logs`, `function_logs` inexistentes), concorrência real, push, upload de avatar real, RevenueCat real. 43 usuários `qa+*@paceless.test` de rodadas antigas continuam no remoto.
+
+## Rodada 8 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 09/11)
+
+Aparelho: build 07/11 23:52 com OTA "QA rodada 7". K-01 (play central) ok; R7A-02 corrigido no aparelho; R4A-06 segue aberto. Backend: regressões dos itens corrigidos ok. Código: tsc, eslint e 259/259 testes ok. Confirmados no código: C-K01 (`hooks/useStartWorkout.ts`, `discardResumable` antes de validar o destino) e C-K02 (`lib/activeSessionParse.ts:89` restaura `lastAccuracy: null`, e `finishTrack` sai cedo).
+
+| id | severidade | status | resumo |
+|----|-----------|--------|--------|
+| C-K01 | minor | aberto | Treino salvo descartado antes de validar sessão/plano de destino (offline ou sessão indisponível perde o treino) |
+| B-33 | minor | aberto | `force:true` em generate-plan ignora o limite de 10 planos/hora |
+| B-34 | minor | aberto | Cliente grava qualquer valor em `onboarding_completed_at` (futuro, 1900, now()); trigger só bloqueia null |
+| C-K02 | minor | aberto | Retomada restaura `lastAccuracy: null`; finalizar antes do 1º fix perde o resíduo de distância |
+| C-K03 | minor | aberto | Falha na regeneração após salvar perfil zera dirty; nova tentativa regenera sem "Refazer o plano?" |
+| R8A-02 | minor | aberto | Login: erro de credencial/e-mail pinta os dois campos de vermelho |
+| R8A-01 | minor | a confirmar | 1º toque em "Continuar" após fechar teclado com voltar parece perdido; repetir com espera antes de tratar |
+| R8A-03 | — | DP | Corrida livre de 0 m sem GPS (>10 s) é salva; decisão de produto, registrar em decisoes-provisorias-prd.md |
+| B-35 | — | aceito (B-26) | Drift de migrations no remoto; `migration repair` antes de produção |
+| B-36 | info | descartado | HTML em `profiles.name` mantido; RN não renderiza HTML |
