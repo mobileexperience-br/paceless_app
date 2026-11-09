@@ -1,3 +1,5 @@
+update public.profiles set name = null where name is not null and char_length(name) < 2;
+
 alter table public.profiles drop constraint if exists profiles_name_min_length_check;
 
 alter table public.profiles
