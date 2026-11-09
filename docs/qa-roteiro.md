@@ -3237,3 +3237,15 @@ Itens corrigidos no código (decisões em `docs/decisoes-provisorias-prd.md`, DP
 Verificado no código, sem mudança: botão central de play abre a corrida de qualquer aba (`components/navigation/PlayTabBar.tsx`); barra sem Nutrição (DP-133).
 
 Pendente, fora do código: login Apple ("provider not enabled", configuração do Supabase); cadastro por e-mail limitado (429, SMTP próprio pendente). Não executado no aparelho nesta rodada.
+
+## Rodada 12 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 09/11)
+
+Aparelho com OTA "QA rodada 11". K-01 confirmado de todas as abas (play inicia sessão guiada ou corrida livre, barra Início/Plano/play/Atividades/Perfil). C-D01, C-D03, C-M01, C-M02, C-M03 e R11A-03 sem regressão. Backend sem 5xx novo; tsc, eslint e testes verdes (272/272).
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R12A-OFFLINE-CONTRADICTORY-BANNERS | minor | aberto | Resumo offline de treino curto mostra "Treino guardado. Será enviado..." e "Atividade salva. O treino do plano não foi marcado..." juntos (`usePlanNotice` usa NOT_COMPLETED_NOTICE em `queued`); título na fila "Corrida" muda para "Caminhada e corrida" após envio |
+| C-N01 | minor | aberto | Diálogo seguinte da fila herda o `openedAt` do anterior (`visible` não muda em `showNext`); toque residual no fundo o dispensa (R10A-02 ainda possível) |
+| B12-NAME-1CHAR-DB | minor | aberto | `profiles.name` aceita 1 caractere no banco; cliente exige 2 a 60 |
+
+Descartados ou já registrados: R12A-ACT-TABS-WRAP (D-FONT13, reaberto, também em fonte 1.0), R12A-GPS-WARNING-CLIPPED-RECONFIRMED (R6-GPS-WARNING-OVERLAP), R12A-SUMMARY-FOLD-RECONFIRMED (R11-SUMMARY-CONCLUIR-BELOW-FOLD), R12A-SIGNUP-BAD-EMAIL-MESSAGE e R12A-INFRA-SIGNUP-DOMAIN (D-SIGNUP-EMAIL / K-03, infra), R12A-OFFLINE-FINISH-LEAVES-IN_PROGRESS (não reproduzido; reconferir na próxima rodada junto de C11-TRANSITION-RPC-UNORDERED), B12-REMINDER-TIME-24H (cliente cai em 07:00; info), C-N02 (teórico, `saving` renderiza antes do segundo toque), B-03 e B-10 (já registrados, infra).
