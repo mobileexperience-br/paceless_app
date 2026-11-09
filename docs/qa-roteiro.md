@@ -3249,3 +3249,36 @@ Aparelho com OTA "QA rodada 11". K-01 confirmado de todas as abas (play inicia s
 | B12-NAME-1CHAR-DB | minor | aberto | `profiles.name` aceita 1 caractere no banco; cliente exige 2 a 60 |
 
 Descartados ou já registrados: R12A-ACT-TABS-WRAP (D-FONT13, reaberto, também em fonte 1.0), R12A-GPS-WARNING-CLIPPED-RECONFIRMED (R6-GPS-WARNING-OVERLAP), R12A-SUMMARY-FOLD-RECONFIRMED (R11-SUMMARY-CONCLUIR-BELOW-FOLD), R12A-SIGNUP-BAD-EMAIL-MESSAGE e R12A-INFRA-SIGNUP-DOMAIN (D-SIGNUP-EMAIL / K-03, infra), R12A-OFFLINE-FINISH-LEAVES-IN_PROGRESS (não reproduzido; reconferir na próxima rodada junto de C11-TRANSITION-RPC-UNORDERED), B12-REMINDER-TIME-24H (cliente cai em 07:00; info), C-N02 (teórico, `saving` renderiza antes do segundo toque), B-03 e B-10 (já registrados, infra).
+
+## Rodada 12: correções (implementador, 09/11)
+
+Commits `997dce6` e `fee97a1`. R12A-OFFLINE-CONTRADICTORY-BANNERS (aviso único em `queued` curto e título da fila preservado), C-N01 (`openedAt` por diálogo em `providers/DialogProvider.tsx`) e B12-NAME-1CHAR-DB (migration `20261109150000_profiles_name_min_length.sql`, constraint `profiles_name_min_length_check` conferida no remoto; `handle_new_user` zera nome curto do OAuth). `20261109140000` passou a limpar linhas inválidas antes do check. Conferência no A12 pendente: a OTA com estas correções não foi confirmada nesta sessão.
+
+## Fechamento do ciclo dias por semana livres (orquestrador, 09/11)
+
+### Veredito
+
+**Pronto para testadores, com ressalvas.** Corrida (play central de qualquer aba e "Iniciar treino"), gravação (GPS, pausa, retomada após force-stop, finalização offline com fila), plano (2, 3, 4, 5+ e "Todos os dias", troca nas configurações, lembretes nos dias de corrida) e salvamento (atividade, sessão do plano, perfil, CPF) funcionam no A12 e no remoto, sem blocker nem major aberto. O que falta antes de abrir: (1) SMTP próprio no Supabase, senão o cadastro por e-mail para no 429 (K-03); (2) habilitar o provider Apple (K-02, só iOS); (3) segredos de `revenuecat-webhook` e `push` (B-25); (4) publicar e conferir no A12 a OTA com as correções das rodadas 10 a 12; (5) `migration repair` antes de produção (B-26/B-35).
+
+### Status final dos achados
+
+| severidade | corrigido e confirmado (aparelho ou remoto) | corrigido só no código/remoto, sem prova no A12 | aberto / fora do código |
+|---|---|---|---|
+| blocker | K-01 (play central + barra Início, Plano, play, Atividades, Perfil; Nutrição pelo acesso rápido, DP-47/DP-133), K-06 | — | — |
+| major | C-D01, C-E01 | — | K-02 (Apple, config Supabase), K-03 (429, SMTP) |
+| minor | C-D02, C-D03/B-21, C-D04, C-E02, C-E03, B-18b, B-20, B-22, B-23, R3A-01, C-G01, C-G02, R4A-01..05, R5A-01, C-H01..H04, B-27, C-I01..I03, B-30, R6A-02, R7A-02, R7A-03, C-J01, C-J02, B13-DPW-NULL, B-33, B-34, C-L01, R9A-03, C-K01..K03, R8A-02, C-M01..M03, R11A-03, B13-NOTIF-DAYS-UNVALIDATED | R10A-01 (faixa do teclado em Minha conta), R10A-02/C-N01 (toque no fundo do diálogo), R7A-01/R9A-02 (abas em fonte 1.3), R7A-04, R12A-OFFLINE-CONTRADICTORY-BANNERS, B12-NAME-1CHAR-DB (remoto ok) | R4A-06 / R6-GPS-WARNING-OVERLAP (aviso de GPS cortado), R11-SUMMARY-CONCLUIR-BELOW-FOLD, R5A-02 (fonte do sistema recria a tela; precisa build nativo), R8A-01 (a confirmar), B-28 (DP-154) |
+| decisão/infra | — | — | B-31 (domingo escolhido, Pedro), R8A-03 (corrida de 0 m salva, DP), C-L02 (DP-156), B13-TZ (DP-159), B-25, B-26/B-35, B-29 (avatar png 415), B-36 descartado |
+
+### Cobertura
+
+- **Aparelho (A12, build 07/11 23:52, OTAs até "QA rodada 11"):** play central em todas as abas, sessão guiada e corrida livre, retomada, descarte, finalização offline e fila, onboarding com 2/3/4/5+/todos os dias, aviso das 3 corridas, troca nas configurações (3→5+, 5+→2), lembretes, card "Próximo treino", conta intermediária, Minha conta com teclado, fonte 1.3 parcial, tema claro, login.
+- **Backend (remoto):** matriz `generate-plan` por dias e níveis, checks de `profiles` e `notification_settings`, limite de regeração (com e sem `force`), triggers de `onboarding_completed_at`, RPCs de sessão, RLS cruzada, CPF (`set_own_cpf`), validações de perfil e atividade, `delete-account` com cascata, advisors.
+- **Código:** tsc, eslint e 272 testes; paridade cliente/servidor dos dias de corrida.
+- **Não coberto:** matriz completa nível x objetivo no aparelho, tema escuro completo, TalkBack, GPS negado de ponta a ponta, push real, upload real de avatar, RevenueCat/paywall real, iOS (sem aparelho), concorrência real, logs do Supabase via MCP (B-37), cadastro por e-mail além de uma tentativa (429), correções das rodadas 10 a 12 no aparelho.
+
+### Publicado neste ciclo
+
+- Migrations no remoto: `20261108010253`, `20261108020000`, `20261108020100`, `20261108030000`, `20261108040000`, `20261109100000`, `20261109120000`, `20261109120100`, `20261109130000`, `20261109130100`, `20261109140000`, `20261109150000`.
+- Edge Function `generate-plan` (GENERATOR_VERSION 4, depois 5; hash por corridas efetivas).
+- OTAs preview (runtime android `c339f499`, iOS `f15be2bb`): "QA rodada 3", "4", "5", "7", "9", "11". OTA com rodadas 10A/12 não confirmada.
+- Contas: 43+ usuários `qa+*@paceless.test` antigos seguem no remoto; qa1 a qa4 precisam de reset antes do próximo uso.
