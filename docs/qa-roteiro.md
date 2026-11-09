@@ -3208,3 +3208,18 @@ Frente A (A12, OTA "QA rodada 9"): R9A-03 confirmado corrigido no aparelho; R9A-
 Pendências de infraestrutura: o cadastro por e-mail segue sujeito ao 429 do Supabase (SMTP próprio pendente).
 
 Runtime: a fingerprint do Android nesta worktree é `e217665f26c77b61e2873d6d3d264e61a329ad88` com e sem esta mudança (diferente de `c339f499...` esperada). A mudança não toca em nada nativo, mas a OTA não foi publicada enquanto o hash não bater.
+
+## Rodada 11 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 09/11)
+
+Aparelho com OTA "QA rodada 9", então as correções da rodada 10 ainda não puderam ser conferidas no A12. K-01, C-D02 e C-D03 seguem corretos no aparelho. Backend sem 5xx e sem regressão. tsc, eslint e testes verdes (264/264).
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| C-M02 | minor | aberto | settlePlanSession roda também em 'quota' (sessão vira interrupted/too_short sem atividade salva), e o retry do resumo faz `await` e trava a UI por até ~25 s offline |
+| B13-NOTIF-DAYS-UNVALIDATED | minor | aberto | notification_settings.training_days aceita duplicatas ([2,2,2]); profiles recusa |
+| C-M01 | minor | aberto | Configurações do plano: trocar o grupo de dias e voltar não restaura a combinação salva (fica dirty, botão desabilitado, descarte falso) |
+| R11A-03 | minor | aberto | Card "Próximo treino" do Início não diz quando é (Hoje / dia da semana) |
+| C-M03 | minor | aberto | reminderDaysNote compara contagens da semana em vez de usar days_per_week four/five_plus |
+| B13-TZ-USER-CONTROLLED-DAY-GATE | minor | aceito (DP) | "hoje" do servidor vem do timezone gravado pelo usuário; adianta a sessão em até 14 h no próprio plano. Tolerância aceita |
+
+Descartados ou já registrados: R11A-01 (R7A-01/R9A-02; correção 8417f2b ainda não está na OTA, reconferir), R11A-02 (R10A-01; correção fora da OTA), R11-INFO-01 (infra de QA, contas compartilhadas entre frentes, I-R4A-07). Para a próxima rodada: publicar OTA com as correções das rodadas 10 e 11 e separar as contas por frente (A: qa1/qa2, B: qa3/qa4).
