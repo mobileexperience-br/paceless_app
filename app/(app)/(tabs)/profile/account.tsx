@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { StyleSheet, View, type ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Lock, Trash2, UserRound } from 'lucide-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { CpfField } from '@/components/profile/CpfField';
@@ -14,7 +13,7 @@ import { useAccountEditor } from '@/hooks/useAccountEditor';
 import { useDialog } from '@/hooks/useDialog';
 import { useEditorReveal } from '@/hooks/useEditorReveal';
 import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
-import { layout, sizes, spacing } from '@/theme';
+import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 const offlineRetryMessage = 'Sem conexão. Tente novamente quando estiver online.';
@@ -24,7 +23,6 @@ export default function AccountScreen(): ReactElement {
   const router = useRouter();
   const { confirm, alert } = useDialog();
   const { name, email, profile, cached, loading, failed, offline, refreshing, refresh } = useProfile();
-  const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { deleting, deleteAccount } = useDeleteAccount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -86,7 +84,6 @@ export default function AccountScreen(): ReactElement {
       edges={['top', 'left', 'right']}
       scrollRef={scrollRef}
       onScroll={onScroll}
-      keyboardOffset={insets.top + spacing.xl}
     >
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>

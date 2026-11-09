@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ComponentRef, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Modal,
@@ -38,6 +38,7 @@ interface DialogProps {
 
 const maxWidth = 360;
 const messageMaxHeight = 240;
+const scrimIgnoreMs = 400;
 
 export function Dialog({
   visible,
@@ -55,6 +56,16 @@ export function Dialog({
   const insets = useSafeAreaInsets();
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   const isDark = effectiveScheme === 'dark';
+  const openedAt = useRef<number>(0);
+
+  useEffect(() => {
+    if (visible) openedAt.current = Date.now();
+  }, [visible]);
+
+  const dismissFromScrim = (): void => {
+    if (Date.now() - openedAt.current < scrimIgnoreMs) return;
+    onDismiss();
+  };
 
   const focusTitle = (): void => {
     if (titleRef.current && Platform.select({ web: false, default: true })) {
@@ -90,7 +101,7 @@ export function Dialog({
             accessible={false}
             focusable={false}
             style={styles.scrim}
-            onPress={onDismiss}
+            onPress={dismissFromScrim}
           />
           <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
             {icon ? (

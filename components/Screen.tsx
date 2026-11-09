@@ -21,7 +21,6 @@ interface ScreenProps {
   edges?: Edge[];
   style?: ViewStyle;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
-  keyboardOffset?: number;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
@@ -35,7 +34,6 @@ export function Screen({
   edges = defaultEdges,
   style,
   scrollRef,
-  keyboardOffset = 0,
   onScroll,
 }: ScreenProps): ReactElement {
   const { colors } = useTheme();
@@ -47,7 +45,6 @@ export function Screen({
       {scroll ? (
         <KeyboardAvoidingView
           behavior={Platform.OS === 'android' ? 'height' : undefined}
-          keyboardVerticalOffset={keyboardOffset}
           style={styles.content}
         >
           <ScrollView

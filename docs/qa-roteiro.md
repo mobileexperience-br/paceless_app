@@ -3195,3 +3195,16 @@ Frente A (A12, OTA "QA rodada 9"): R9A-03 confirmado corrigido no aparelho; R9A-
 | R10A-02 | minor | confirmado (print + SQL) | Toque duplo em "Salvar alterações" nas Configurações do plano: o 2º toque cai no fundo do diálogo "Refazer o plano?" e o fecha; nada é salvo e não há aviso. |
 | B-35-persist | minor | já registrado (drift aceito) | Migration 20261109100000 sem registro em schema_migrations; repair antes de produção. |
 | B-38 | info | descartado (aviso do linter, intencional) | SECURITY DEFINER executável por authenticated; user_local_today alheio devolve forbidden. |
+
+## Rodada 10A: correções (implementação, 09/11)
+
+| id | severidade | status | correção |
+|---|---|---|---|
+| R10A-01 | minor | corrigido no código, validação no A12 pendente | `keyboardVerticalOffset` (insets.top + xl) encolhia o KeyboardAvoidingView em ~56 dp a mais, deixando a faixa morta acima do teclado. Removido do `Screen` e de Minha conta. |
+| R10A-02 | minor | corrigido no código, validação no A12 pendente | toque no fundo do diálogo ignorado nos primeiros 400 ms após abrir (`components/dialog/Dialog.tsx`). Cancelar, Salvar e voltar continuam funcionando. |
+| K-01 (play central) | blocker | NÃO implementado nesta leva | aprovado, mas fora da lista desta execução; pendente. |
+| Apple login | — | fora do código | "provider not enabled": configuração do Supabase. |
+
+Pendências de infraestrutura: o cadastro por e-mail segue sujeito ao 429 do Supabase (SMTP próprio pendente).
+
+Runtime: a fingerprint do Android nesta worktree é `e217665f26c77b61e2873d6d3d264e61a329ad88` com e sem esta mudança (diferente de `c339f499...` esperada). A mudança não toca em nada nativo, mas a OTA não foi publicada enquanto o hash não bater.
