@@ -106,6 +106,7 @@ export function useFinishWorkout({
         avg_heart_rate: hr?.avg ?? null,
         max_heart_rate: hr?.max ?? null,
         perceived_effort: null,
+        session_title: sessionTitle,
       };
       const status = await save(draft, hr?.samples ?? []);
       if (status !== 'failed') {

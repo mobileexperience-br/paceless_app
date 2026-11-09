@@ -31,6 +31,14 @@ export interface ActivityDraft {
   avg_heart_rate: number | null;
   max_heart_rate: number | null;
   perceived_effort: PerceivedEffort | null;
+  session_title?: string | null;
+}
+
+export type RemoteActivity = Omit<ActivityDraft, 'session_title'>;
+
+export function toRemoteActivity(draft: ActivityDraft): RemoteActivity {
+  const { session_title: _sessionTitle, ...remote } = draft;
+  return remote;
 }
 
 export interface Activity {
@@ -122,7 +130,7 @@ export function draftToActivity(draft: ActivityDraft): Activity {
     distanceMeters: draft.distance_meters,
     source: 'paceless',
     sourceName: null,
-    sessionTitle: null,
+    sessionTitle: draft.session_title ?? null,
     pending: true,
   };
 }

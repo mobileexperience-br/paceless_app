@@ -1,5 +1,5 @@
 import { AppState } from 'react-native';
-import type { ActivityDraft, PerceivedEffort } from '@/lib/activities';
+import { toRemoteActivity, type ActivityDraft, type PerceivedEffort } from '@/lib/activities';
 import { outcomeOf, type InsertOutcome } from '@/lib/activityOutcome';
 import { activityQuotaBlocked, markActivityQuotaExceeded } from '@/lib/activityQuota';
 import { enqueueTransition } from '@/lib/planTransitionQueue';
@@ -82,7 +82,7 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
     try {
       const { error } = await supabase
         .from('activities')
-        .upsert(draft, { onConflict: 'id', ignoreDuplicates: true });
+        .upsert(toRemoteActivity(draft), { onConflict: 'id', ignoreDuplicates: true });
       if (error === null) return 'sent';
       if (error.code === ROW_SECURITY_VIOLATION && (await activityStoredOnServer(draft.id))?.stored === true) return 'sent';
       const linkRejected =
@@ -92,7 +92,7 @@ export async function insertActivity(draft: ActivityDraft): Promise<InsertOutcom
       if (!linkRejected || draft.user_plan_workout_id === null) return outcomeOf(error);
       const retry = await supabase
         .from('activities')
-        .upsert({ ...draft, user_plan_workout_id: null }, { onConflict: 'id', ignoreDuplicates: true });
+        .upsert({ ...toRemoteActivity(draft), user_plan_workout_id: null }, { onConflict: 'id', ignoreDuplicates: true });
       if (retry.error === null) return 'sent_unlinked';
       return outcomeOf(retry.error);
     } catch {

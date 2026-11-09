@@ -4,6 +4,7 @@ import type { SummaryStatus, WorkoutSummary } from '@/lib/workoutSummary';
 
 const QUEUED_NOTICE = 'Será enviado quando a conexão voltar. Se atingir a duração mínima do treino, será marcado no plano';
 const COMPLETED_NOTICE = 'Treino do plano concluído';
+const SHORT_QUEUED_NOTICE = 'Treino curto: não será marcado no plano.';
 const NOT_COMPLETED_NOTICE = 'Atividade salva. O treino do plano não foi marcado como concluído.';
 const MIN_PLAN_SECONDS = 180;
 
@@ -26,7 +27,7 @@ export function usePlanNotice(summary: WorkoutSummary | null, status: SummarySta
 
   if (workoutId === null || status === 'failed' || status === 'saved_unlinked') return null;
   if (status === 'queued' || status === 'quota') {
-    return (summary?.durationSeconds ?? 0) < MIN_PLAN_SECONDS ? NOT_COMPLETED_NOTICE : QUEUED_NOTICE;
+    return (summary?.durationSeconds ?? 0) < MIN_PLAN_SECONDS ? SHORT_QUEUED_NOTICE : QUEUED_NOTICE;
   }
   if (completed === null) return null;
   return completed ? COMPLETED_NOTICE : NOT_COMPLETED_NOTICE;

@@ -35,6 +35,7 @@ export interface DialogContextValue {
 }
 
 interface DialogRequest {
+  id: number;
   title: string;
   message?: string | undefined;
   icon?: ReactNode;
@@ -44,6 +45,8 @@ interface DialogRequest {
   resolve: (result: boolean) => void;
 }
 
+type DialogDraft = Omit<DialogRequest, 'id'>;
+
 export const DialogContext = createContext<DialogContextValue | null>(null);
 
 const HIDE_SETTLE_MS = 350;
@@ -51,6 +54,7 @@ const HIDE_SETTLE_MS = 350;
 export function DialogProvider({ children }: { children: ReactNode }): ReactElement {
   const queue = useRef<DialogRequest[]>([]);
   const active = useRef<DialogRequest | null>(null);
+  const lastRequestId = useRef<number>(0);
   const [shown, setShown] = useState<DialogRequest | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -64,8 +68,9 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
   }, []);
 
   const enqueue = useCallback(
-    (request: DialogRequest): void => {
-      queue.current.push(request);
+    (draft: DialogDraft): void => {
+      lastRequestId.current += 1;
+      queue.current.push({ ...draft, id: lastRequestId.current });
       if (!active.current) {
         showNext();
       }
@@ -138,6 +143,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
       {children}
       <Dialog
         visible={visible}
+        requestId={shown?.id ?? 0}
         title={shown?.title ?? ''}
         message={shown?.message}
         icon={shown?.icon}

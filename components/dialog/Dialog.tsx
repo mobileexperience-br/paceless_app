@@ -28,6 +28,7 @@ export interface DialogAction {
 
 interface DialogProps {
   visible: boolean;
+  requestId?: number | undefined;
   title: string;
   message?: string | undefined;
   icon?: ReactNode;
@@ -42,6 +43,7 @@ const scrimIgnoreMs = 400;
 
 export function Dialog({
   visible,
+  requestId = 0,
   title,
   message,
   icon,
@@ -60,7 +62,7 @@ export function Dialog({
 
   useEffect(() => {
     if (visible) openedAt.current = Date.now();
-  }, [visible]);
+  }, [visible, requestId]);
 
   const dismissFromScrim = (): void => {
     if (Date.now() - openedAt.current < scrimIgnoreMs) return;
