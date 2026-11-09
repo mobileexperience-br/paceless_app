@@ -3155,3 +3155,17 @@ Itens da rodada 8 corrigidos nesta rodada. Nenhum muda o fingerprint nativo (app
 | R8A-02 | corrigido | Login: `validateCredentials` devolve o campo afetado. "Informe um e-mail válido." marca só o e-mail. Erros do servidor ("E-mail ou senha incorretos.") não marcam campo. |
 
 Não implementados nesta rodada, por decisão: R8A-01 depende de repetição controlada no aparelho; R8A-03 é decisão de produto (registrada em `docs/decisoes-provisorias-prd.md`); B-35 é drift aceito (B-26); B-36 descartado.
+
+## Rodada 9 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 09/11)
+
+Build 2026-11-07 23:52 com a OTA 01a1c07a. K-01 (play central) foi confirmado no aparelho. Nenhum achado já registrado voltou. tsc, eslint e testes (264/264) passam.
+
+| id | severidade | status | resumo |
+|----|-----------|--------|--------|
+| C-L01 | minor | confirmado (leitura do trigger) | A janela de ±5 min do B-34 recusa `onboarding_completed_at` quando o relógio do aparelho está desajustado. A pessoa fica presa no onboarding, e a janela não serve para nada, porque o trigger grava `now()` por cima. |
+| R9A-03 | minor | confirmado (SQL + código) | Sessão do plano finalizada com 35 s fica `paused` no banco: `runFinish` chama `pause()`, a atividade salva fica vinculada e a sessão não recebe estado terminal. |
+| R9A-01 | minor | confirmado (prints + uiautomator) | Modal de CPF e nome em Minha conta: com o teclado aberto, Cancelar e Salvar ficam cortados e há uma faixa morta de cerca de 80 px. |
+| R9A-02 | minor | confirmado (print) | Abas de Atividades em fonte 1.3: "Caminhada" e "Musculação" saem menores que "Todas" e "Corrida". |
+| C-L02 | — | descartado como bug | Descarte confirmado sem efeito quando o destino falha. É o tradeoff do C-K01: deve virar uma DP. |
+| B-37 | — | fora de escopo | Ferramenta MCP query_logs, não é o app. |
+| A01 | infra | pendente | O cadastro não foi testado nesta rodada. O 429 já é conhecido (falta SMTP próprio). |
