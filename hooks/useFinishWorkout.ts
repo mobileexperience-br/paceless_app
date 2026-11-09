@@ -107,8 +107,8 @@ export function useFinishWorkout({
         perceived_effort: null,
       };
       const status = await save(draft, hr?.samples ?? []);
-      void settlePlanSession(userPlanWorkoutId, status === 'saved_unlinked');
       if (status !== 'failed') {
+        void settlePlanSession(userPlanWorkoutId);
         heartRate.finish();
         trackWorkoutCompleted(draft);
         await clearSession();

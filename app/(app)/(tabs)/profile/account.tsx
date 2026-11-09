@@ -13,7 +13,6 @@ import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useAccountEditor } from '@/hooks/useAccountEditor';
 import { useDialog } from '@/hooks/useDialog';
 import { useEditorReveal } from '@/hooks/useEditorReveal';
-import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useProfile, type ProfileRefresh } from '@/hooks/useProfile';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -32,8 +31,6 @@ export default function AccountScreen(): ReactElement {
   const [retryResult, setRetryResult] = useState<ProfileRefresh | null>(null);
   const { openEditor, openEditorKind, closeEditor, reportDirty, reportSaving } = useAccountEditor();
   const cpfRegistered = (profile?.cpf ?? null) !== null;
-  const keyboardHeight = useKeyboardHeight();
-  const keyboardPadding = { paddingBottom: keyboardHeight + layout.screenBottom };
   const [offlineNotice, setOfflineNotice] = useState<boolean>(false);
   const empty = name === null && email === null;
   const profileFailed = profile === null && failed;
@@ -90,7 +87,6 @@ export default function AccountScreen(): ReactElement {
       scrollRef={scrollRef}
       onScroll={onScroll}
       keyboardOffset={insets.top + spacing.xl}
-      style={keyboardPadding}
     >
       <ScreenHeader showBack title="Minha conta" />
       <View style={styles.body}>

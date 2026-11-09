@@ -188,6 +188,7 @@ significa revisar a spec da fase correspondente.
 | DP-153 | Configurações do plano mostram o aviso de 3 corridas também em 4 e 5+ dias (mesmo texto do onboarding, `daysPerWeekDescriptions`). | QA ciclo dias livres, C-D02 |
 | DP-154 | Sessão concluída da semana corrente sem correspondente com mesma data, posição e tipo no plano novo (B-28) não é religada à primeira sessão do mesmo tipo ainda `scheduled` da semana. Fica sem contar na semana nova até a regeneração seguinte. Não alterei `replace_generated_plan` nesta rodada: a religação exige decidir a regra de semana e de tipo, e isso é do Pedro. | QA rodada 5, B-28 |
 | DP-155 | Lembretes agora seguem as corridas do plano ativo (`user_plan_workouts`, kind `run`, semana corrente), não `profile.training_days`. Substitui a regra de DP-150. Sem plano ativo, não há lembrete e o switch fica desabilitado com "Gere seu plano para receber lembretes." Se a busca do plano falhar, o sync de lembretes é pulado e não grava dias vazios. | QA rodada 5, C-H03, C-H02, C-H01 |
+| DP-156 | Descarte confirmado do treino salvo só vale quando o novo treino abre (C-L02, QA rodada 10). Em "Retomar treino?", o descarte é confirmado, mas o treino salvo só é apagado logo antes de o destino abrir (corrida livre ou sessão do plano). Se o destino falhar (offline, `unreachable` ou `unavailable`), o treino salvo é mantido. Trade-off do C-K01: o usuário pode ver o treino de novo mesmo após confirmar o descarte. Não é bug. | QA rodada 10, C-L02 |
 
 ## Corrida livre de 0 m sem GPS (R8A-03)
 

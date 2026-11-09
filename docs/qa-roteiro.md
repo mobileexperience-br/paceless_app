@@ -3169,3 +3169,18 @@ Build 2026-11-07 23:52 com a OTA 01a1c07a. K-01 (play central) foi confirmado no
 | C-L02 | — | descartado como bug | Descarte confirmado sem efeito quando o destino falha. É o tradeoff do C-K01: deve virar uma DP. |
 | B-37 | — | fora de escopo | Ferramenta MCP query_logs, não é o app. |
 | A01 | infra | pendente | O cadastro não foi testado nesta rodada. O 429 já é conhecido (falta SMTP próprio). |
+
+## Rodada 10 — correções do implementador (09/11)
+
+Itens da rodada 9 (consolidação acima) tratados nesta rodada. Nenhum muda o fingerprint nativo (`app.json`, `package.json` e plugins intactos).
+
+| id | status | o que mudou |
+|----|--------|-------------|
+| C-L01 | corrigido no remoto | Migration `20261109130000_keep_onboarding_completed_at_first_write.sql`. Valor antigo nulo e novo não nulo: grava sempre `now()`. Sem janela de ±5 min e sem `onboarding_completed_at_out_of_range`. Valor antigo preenchido: não muda. Testado como `authenticated` em transação com rollback: nulo + `2099-01-01` grava `now()`; preenchido + `1900-01-01` fica igual. |
+| B-34 (nota atualizada) | corrigido no remoto (C-L01 incluído) | A janela de ±5 min foi removida. O cliente grava só `now()` e só quando o valor antigo é nulo. Migration acima. |
+| R9A-03 | corrigido | Sessão do plano salva que não concluiu a sessão agora recebe `interrupted` com `too_short` (`hooks/useFinishWorkout.ts`, `settlePlanSession` sem o parâmetro `unlinked`, também no retry de `workout/summary.tsx`). Migration `20261109130100_transition_session_completed_noop.sql`: `interrupted` a partir de `completed` vira no-op, então a sessão concluída pelo trigger não gera erro. Testado como `authenticated` em transação com rollback: `paused`→`interrupted` = `interrupted`; `completed`→`interrupted` = `completed`; `interrupted`→`in_progress` = `in_progress` sem erro (attempt continua 1). |
+| R9A-01 | corrigido no código (sem prova no aparelho) | `app/(app)/(tabs)/profile/account.tsx` aplicava `keyboardHeight` como `paddingBottom` no `Screen`, além do ajuste que o `Screen` já faz (`KeyboardAvoidingView` com `height` no Android, `automaticallyAdjustKeyboardInsets` no iOS). Padding removido; o reveal do campo (`useEditorReveal`) continua. Pendente: print antes e depois no A12 com teclado aberto, com e sem erro de validação. |
+| R9A-02 | corrigido | `components/SegmentedTabs.tsx`: sem `adjustsFontSizeToFit` e sem `numberOfLines`. Todas as abas usam o mesmo token (`caption`/`captionStrong`, 14 pt) e o rótulo quebra em vez de encolher. |
+| C-L02 | registrado como DP (sem mudança de código) | DP-156 em `docs/decisoes-provisorias-prd.md`. |
+
+Verificação: `npx tsc --noEmit` ok, `npx eslint . --max-warnings 0` ok, `npm test` 264/264 ok.
