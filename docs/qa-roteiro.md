@@ -3184,3 +3184,14 @@ Itens da rodada 9 (consolidação acima) tratados nesta rodada. Nenhum muda o fi
 | C-L02 | registrado como DP (sem mudança de código) | DP-156 em `docs/decisoes-provisorias-prd.md`. |
 
 Verificação: `npx tsc --noEmit` ok, `npx eslint . --max-warnings 0` ok, `npm test` 264/264 ok.
+
+## Rodada 10 (ciclo dias livres) — consolidação do orquestrador (A + B + C, 09/11)
+
+Frente A (A12, OTA "QA rodada 9"): R9A-03 confirmado corrigido no aparelho; R9A-01 corrigido em parte (Cancelar e Salvar visíveis no nome, altura e peso); play central, retomada, troca 5+ para 2 dias, offline e conta intermediária ok. Frente B: sem achado novo (B-35 drift de migration e avisos do linter já aceitos). Frente C: tsc, eslint e 264 testes ok, sem achado.
+
+| id | severidade | status | resumo |
+|---|---|---|---|
+| R10A-01 | minor | confirmado (prints + uiautomator) | Resto do R9A-01: com o teclado aberto em Minha conta fica faixa morta de ~80 px entre o conteúdo e o teclado, o card é cortado seco, e no editor de dados pessoais o Salvar fica meio cortado com o teclado sobre a altura. |
+| R10A-02 | minor | confirmado (print + SQL) | Toque duplo em "Salvar alterações" nas Configurações do plano: o 2º toque cai no fundo do diálogo "Refazer o plano?" e o fecha; nada é salvo e não há aviso. |
+| B-35-persist | minor | já registrado (drift aceito) | Migration 20261109100000 sem registro em schema_migrations; repair antes de produção. |
+| B-38 | info | descartado (aviso do linter, intencional) | SECURITY DEFINER executável por authenticated; user_local_today alheio devolve forbidden. |
