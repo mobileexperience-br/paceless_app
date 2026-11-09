@@ -16,7 +16,7 @@ test('iniciante com as mesmas corridas efetivas tem o mesmo hash', () => {
     settingsHash({ ...beginner, trainingDays }),
   );
   assert.deepEqual(new Set(sameRuns).size, 1);
-  assert.equal(sameRuns[0], 'v4|complete_5k|beginner|1,3,5|no|full');
+  assert.equal(sameRuns[0], 'v5|complete_5k|beginner|1,3,5|no|full');
 });
 
 test('mudanças que alteram as corridas efetivas mudam o hash', () => {

@@ -42,7 +42,6 @@ export function StatRow({ stats, dark, style }: StatRowProps): ReactElement {
           <Text
             variant="caption"
             center
-            numberOfLines={1}
             color={dark ? palettes.dark.textSecondary : colors.textSecondary}
           >
             {stat.label}

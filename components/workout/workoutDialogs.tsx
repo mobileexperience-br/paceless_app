@@ -67,7 +67,6 @@ export function useWorkoutDialogs(): WorkoutDialogs {
           confirmLabel: 'Descartar',
           cancelLabel: 'Voltar',
           destructive: true,
-          tone: 'dark',
         });
         return !discard;
       },

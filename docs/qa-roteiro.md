@@ -3090,3 +3090,19 @@ Build no A12: lastUpdateTime 2026-11-07 23:52:23. K-01 (play central) e K-02 (Ap
 | C-J02 | minor | aberto | Sem teste de paridade entre effectiveRunDays (cliente) e pickRunDays (servidor) |
 
 Descartados ou já conhecidos: C-I01 lado cliente (correção aguardando OTA), B-03 (secrets pendentes), B-31 (decisão do Pedro), advisors repetidos, ENV-01/B13-INFRA (contas compartilhadas, já em I-R4A-07, não é bug do app), C-J03 (ramo morto em finishTrack, mantido por segurança; remoção só com pedido).
+
+## Rodada 7 — correções do implementador (09/11)
+
+Itens corrigidos nesta rodada, na ordem do pedido. Nenhum muda o fingerprint nativo (app.json, package.json e plugins intactos).
+
+| id | status | o que mudou |
+|----|--------|-------------|
+| C-J01 | corrigido | `GENERATOR_VERSION` sobe para 5 (`supabase/functions/_shared/plan/hash.ts`). Testes que fixam `v4` ajustados. Edge Function `generate-plan` publicada no remoto. |
+| B13-DPW-NULL | corrigido no remoto | Migration `20261109100000_profiles_days_per_week_required_after_onboarding.sql`. Com `onboarding_completed_at` não nulo, `days_per_week` é obrigatório e coerente com `training_days`. Antes de aplicar, 38 perfis concluídos, todos com `days_per_week` coerente. A regra usa `days_per_week is not null` explícito, porque `NULL` passaria no `CHECK`. |
+| C-J02 | corrigido | `lib/planRunDays.parity.test.ts`: paridade de `effectiveRunDays` (cliente) com `runDaysFor` (servidor) nas 13 combinações, para `total_beginner` e `beginner`. |
+| R7A-03 | corrigido | Checagem de conexão do play central (`hooks/useStartWorkout.ts`) com timeout de 3 s (antes 8 s). |
+| R7A-02 | corrigido | `hooks/useQueuedSync.ts`: quando a sincronização do intervalo envia o treino, o resultado de `flushPendingActivities` (`sent`, `unlinkedIds`) confirma o estado direto, sem depender de uma segunda consulta ao servidor. |
+| R7A-04 | corrigido | `components/workout/workoutDialogs.tsx`: o "Descartar treino?" aberto a partir de "Retomar treino?" usa o tema atual (sem `tone: 'dark'`). |
+| R7A-01 | corrigido | `components/SegmentedTabs.tsx`: padding horizontal `spacing.sm` nas abas. `components/StatRow.tsx`: o rótulo quebra linha em vez de cortar com reticências. |
+
+Correção de registro: o fingerprint de HEAD foi lido errado na rodada anterior (era o hash do primeiro arquivo-fonte, `.gitignore`). Os hashes de nível superior são `c339f4994b2c7d05b771d7958aebe51ee3caaf4d` (Android) e `f15be2bbe348c47d157f80fa3d85576dd829c563` (iOS), iguais aos esperados.

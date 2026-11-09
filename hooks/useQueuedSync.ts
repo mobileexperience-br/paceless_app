@@ -45,6 +45,7 @@ export function useQueuedSync(
       void flushPendingActivities()
         .then((result) => {
           if (result.dropped.includes(queuedId)) report('dropped');
+          else if (result.sent.includes(queuedId)) report(result.unlinkedIds.includes(queuedId) ? 'synced_unlinked' : 'synced');
           else check();
         })
         .catch(() => undefined);

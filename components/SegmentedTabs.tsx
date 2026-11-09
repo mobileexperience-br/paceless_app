@@ -57,6 +57,7 @@ const makeStyles = createStyles((colors) =>
       flex: 1,
       alignItems: 'center',
       paddingVertical: spacing.md,
+      paddingHorizontal: spacing.sm,
       borderBottomWidth: 2,
       borderBottomColor: 'transparent',
       marginBottom: -1,

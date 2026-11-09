@@ -2,7 +2,7 @@ import { normalizeDays, pickRunDays } from './days.ts';
 import { maxRunSessions } from './tables.ts';
 import type { BuildPlanInput } from './types.ts';
 
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 
 export type SettingsInput = Pick<BuildPlanInput, 'goal' | 'level' | 'trainingDays' | 'strength' | 'tier'>;
 

@@ -26,6 +26,7 @@ type PlanLookup = { ok: true; plan: ActivePlan | null } | { ok: false };
 type WorkoutRoute = { pathname: '/workout/[id]'; params: { id: string; session?: string; resume?: string; decided?: string } } | '/workout/atual';
 
 const RESUME_ROUTE = { pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } } as const;
+const PLAN_LOOKUP_TIMEOUT_MS = 3000;
 
 let startInFlight = false;
 let startingNow = false;
@@ -57,7 +58,7 @@ function isStartableSession(plan: ActivePlan | null, sessionId: string, today: s
 
 async function fetchPlanOrFailure(): Promise<PlanLookup> {
   try {
-    return { ok: true, plan: await withTimeout(fetchActivePlan()) };
+    return { ok: true, plan: await withTimeout(fetchActivePlan(), PLAN_LOOKUP_TIMEOUT_MS) };
   } catch {
     return { ok: false };
   }
