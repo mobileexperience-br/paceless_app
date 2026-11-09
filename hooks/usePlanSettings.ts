@@ -186,7 +186,7 @@ export function usePlanSettings(): UsePlanSettings {
     needsRegeneration,
     missingPlan,
     restartsPlan,
-    regeneratesPlan: dirty && draftsRegenerate(initial, draft),
+    regeneratesPlan: needsRegeneration || (dirty && draftsRegenerate(initial, draft)),
     nextStart,
     error,
     setGoal,

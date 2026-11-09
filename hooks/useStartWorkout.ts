@@ -2,14 +2,13 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useDialog } from '@/hooks/useDialog';
-import { discardResumable, loadResumableSession } from '@/lib/activeSession';
-import { canStartSession, findSession, isRunSession, startableRunToday } from '@/lib/planProgress';
+import { discardResumable, loadResumableSession, type ResumableSession } from '@/lib/activeSession';
+import { decideStart, discardsSaved, type PlanLookup, type StartDecision } from '@/lib/startWorkoutDecision';
 import { localToday } from '@/lib/planDates';
 import { fetchActivePlan } from '@/lib/planQueries';
 import { withTimeout } from '@/lib/timeout';
 import { isResumePromptOpen, isResuming } from '@/lib/resumePrompt';
 import { isWorkoutMounted, isWorkoutOpen, reserveWorkoutOpen } from '@/lib/workoutPresence';
-import type { ActivePlan } from '@/types/training';
 
 export interface StartOptions {
   freeRun?: boolean;
@@ -21,9 +20,11 @@ export interface UseStartWorkout {
   startWorkout: (sessionId?: string, options?: StartOptions) => Promise<void>;
 }
 
-type PlanLookup = { ok: true; plan: ActivePlan | null } | { ok: false };
-
 type WorkoutRoute = { pathname: '/workout/[id]'; params: { id: string; session?: string; resume?: string; decided?: string } } | '/workout/atual';
+
+interface OfflineStart {
+  saved: ResumableSession | null;
+}
 
 const RESUME_ROUTE = { pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } } as const;
 const PLAN_LOOKUP_TIMEOUT_MS = 3000;
@@ -50,18 +51,18 @@ function readStarting(): boolean {
   return startingNow;
 }
 
-function isStartableSession(plan: ActivePlan | null, sessionId: string, today: string): boolean {
-  if (plan === null) return false;
-  const session = findSession(plan, sessionId);
-  return session !== null && isRunSession(session) && canStartSession(plan, session, today);
-}
-
 async function fetchPlanOrFailure(): Promise<PlanLookup> {
   try {
     return { ok: true, plan: await withTimeout(fetchActivePlan(), PLAN_LOOKUP_TIMEOUT_MS) };
   } catch {
     return { ok: false };
   }
+}
+
+function routeFor(decision: StartDecision): WorkoutRoute {
+  return decision.kind === 'session'
+    ? { pathname: '/workout/[id]', params: { id: 'atual', session: decision.sessionId } }
+    : '/workout/atual';
 }
 
 export function useStartWorkout(): UseStartWorkout {
@@ -75,10 +76,10 @@ export function useStartWorkout(): UseStartWorkout {
     router.push(target);
   }, [router]);
 
-  const openWorkout = useCallback(async (sessionId: string | undefined, options: StartOptions): Promise<boolean> => {
+  const openWorkout = useCallback(async (sessionId: string | undefined, options: StartOptions): Promise<OfflineStart | null> => {
     if (isWorkoutOpen() || isResumePromptOpen() || isResuming()) {
       if (isWorkoutMounted()) router.navigate(RESUME_ROUTE);
-      return false;
+      return null;
     }
     const saved = await loadResumableSession();
     if (saved !== null) {
@@ -86,72 +87,61 @@ export function useStartWorkout(): UseStartWorkout {
       const resume = (options.directResume === true && samePlanSession) || (await askResume());
       if (resume) {
         open(RESUME_ROUTE);
-        return false;
+        return null;
       }
-      await discardResumable(saved);
     }
 
-    if (options.freeRun === true) {
-      open('/workout/atual');
-      return false;
-    }
+    const decision = options.freeRun === true
+      ? { kind: 'free' } as const
+      : decideStart(sessionId, await fetchPlanOrFailure(), localToday());
 
-    if (sessionId !== undefined) {
-      const planLookup = await fetchPlanOrFailure();
-      if (!planLookup.ok) {
-        await alert({
-          title: 'Sem conexão',
-          message: 'Não foi possível verificar este treino agora. Tente novamente.',
-        });
-        return false;
-      }
-      if (!isStartableSession(planLookup.plan, sessionId, localToday())) {
-        await alert({
-          title: 'Treino indisponível',
-          message: 'Este treino não está mais disponível para iniciar. Confira o plano.',
-        });
-        return false;
-      }
-      open({ pathname: '/workout/[id]', params: { id: 'atual', session: sessionId } });
-      return false;
+    if (decision.kind === 'unreachable') {
+      await alert({
+        title: 'Sem conexão',
+        message: 'Não foi possível verificar este treino agora. Tente novamente.',
+      });
+      return null;
     }
-
-    const lookup = await fetchPlanOrFailure();
-    if (!lookup.ok) return true;
-
-    const session = startableRunToday(lookup.plan, localToday());
-    if (session !== null) {
-      open({ pathname: '/workout/[id]', params: { id: 'atual', session: session.id } });
-      return false;
+    if (decision.kind === 'unavailable') {
+      await alert({
+        title: 'Treino indisponível',
+        message: 'Este treino não está mais disponível para iniciar. Confira o plano.',
+      });
+      return null;
     }
-    open('/workout/atual');
-    return false;
+    if (decision.kind === 'offline') return { saved };
+
+    if (saved !== null && discardsSaved(decision)) await discardResumable(saved);
+    open(routeFor(decision));
+    return null;
   }, [alert, askResume, open, router]);
 
-  const offerOfflineFreeRun = useCallback(async (): Promise<void> => {
+  const offerOfflineFreeRun = useCallback(async (saved: ResumableSession | null): Promise<void> => {
     const freeRun = await confirm({
       title: 'Sem conexão: iniciar corrida livre?',
       message: 'Não foi possível carregar o plano de hoje. Você pode iniciar uma corrida livre agora.',
       confirmLabel: 'Iniciar corrida livre',
       cancelLabel: 'Cancelar',
     });
-    if (freeRun) open('/workout/atual');
+    if (!freeRun) return;
+    if (saved !== null) await discardResumable(saved);
+    open('/workout/atual');
   }, [confirm, open]);
 
   const startWorkout = useCallback(async (sessionId?: string, options: StartOptions = {}): Promise<void> => {
     if (startInFlight) return;
     startInFlight = true;
     publishStarting(true);
-    let offline = false;
+    let pending: OfflineStart | null = null;
     try {
-      offline = await openWorkout(sessionId, options);
+      pending = await openWorkout(sessionId, options);
     } finally {
       publishStarting(false);
-      if (!offline) startInFlight = false;
+      if (pending === null) startInFlight = false;
     }
-    if (offline) {
+    if (pending !== null) {
       try {
-        await offerOfflineFreeRun();
+        await offerOfflineFreeRun(pending.saved);
       } finally {
         startInFlight = false;
       }

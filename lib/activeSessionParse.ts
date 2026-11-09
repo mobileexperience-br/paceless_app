@@ -86,7 +86,8 @@ function parseTrack(value: unknown, route: RoutePoint[]): TrackState | null {
   }
   const elapsedMs = isNumber(value['elapsedMs']) ? value['elapsedMs'] : movingMs;
   const anchor = isPoint(storedAnchor) ? storedAnchor : last;
-  return { distanceMeters, movingMs, elapsedMs, last, lastAccuracy: null, anchor, jumps, route, samples, splits, splitStartMs, splitMeters };
+  const lastAccuracy = isNumber(value['lastAccuracy']) ? value['lastAccuracy'] : null;
+  return { distanceMeters, movingMs, elapsedMs, last, lastAccuracy, anchor, jumps, route, samples, splits, splitStartMs, splitMeters };
 }
 
 function parseStopwatch(value: unknown): StopwatchSnapshot | null {

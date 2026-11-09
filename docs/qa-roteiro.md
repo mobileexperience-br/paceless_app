@@ -3140,3 +3140,18 @@ Aparelho: build 07/11 23:52 com OTA "QA rodada 7". K-01 (play central) ok; R7A-0
 | R8A-03 | — | DP | Corrida livre de 0 m sem GPS (>10 s) é salva; decisão de produto, registrar em decisoes-provisorias-prd.md |
 | B-35 | — | aceito (B-26) | Drift de migrations no remoto; `migration repair` antes de produção |
 | B-36 | info | descartado | HTML em `profiles.name` mantido; RN não renderiza HTML |
+
+## Rodada 9 — correções do implementador (09/11)
+
+Itens da rodada 8 corrigidos nesta rodada. Nenhum muda o fingerprint nativo (app.json, package.json e plugins intactos).
+
+| id | status | o que mudou |
+|----|--------|-------------|
+| C-K01 | corrigido | `hooks/useStartWorkout.ts` usa `decideStart` (`lib/startWorkoutDecision.ts`). O treino salvo só é descartado logo antes do `open` de corrida livre ou sessão do plano. Falha de consulta, sessão indisponível e play central offline não descartam. Offline descarta só se o usuário aceitar a corrida livre. Testes em `lib/startWorkoutDecision.test.ts`. |
+| B-33 | corrigido no remoto | Migration `20261109120000_replace_plan_hourly_limit_applies_to_force.sql`. O limite de 10 planos por hora vale também com `force`. Cooldown de 60 s mantido. |
+| B-34 | corrigido no remoto | Migration `20261109120100_keep_onboarding_completed_at_window.sql`. Com valor antigo, o cliente não altera. Com valor nulo, aceita só valores a até 5 min de `now()` e grava `now()`. Fora da janela, erro `onboarding_completed_at_out_of_range`. O onboarding segue gravando a data. |
+| C-K02 | corrigido | `lib/activeSessionParse.ts` restaura `lastAccuracy` do snapshot (o snapshot já o serializava). `finishTrack` usa o limiar mínimo de 5 m quando `lastAccuracy` é null. Teste em `lib/trackProcessor.test.ts`. |
+| C-K03 | corrigido | `needsRegeneration` mantém a confirmação "Refazer o plano?" no retry após falha da regeneração (`hooks/usePlanSettings.ts`, `regeneratesPlan`; `settings.tsx` deixou de exigir `dirty` para confirmar). Decisão: `draftsRegenerate` não considera o tier, porque o tier não está no rascunho; o servidor já sinaliza downgrade com `downgrade_requires_confirmation`. |
+| R8A-02 | corrigido | Login: `validateCredentials` devolve o campo afetado. "Informe um e-mail válido." marca só o e-mail. Erros do servidor ("E-mail ou senha incorretos.") não marcam campo. |
+
+Não implementados nesta rodada, por decisão: R8A-01 depende de repetição controlada no aparelho; R8A-03 é decisão de produto (registrada em `docs/decisoes-provisorias-prd.md`); B-35 é drift aceito (B-26); B-36 descartado.

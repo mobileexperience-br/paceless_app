@@ -78,7 +78,7 @@ export default function PlanSettingsScreen(): ReactElement {
   const needsLevel = draft.level !== null && !isEligibleLevel(draft.level);
 
   const onSave = async (): Promise<void> => {
-    if (dirty && !missingPlan && regeneratesPlan && !(await confirm(restartConfirmOptions(restartsPlan, nextStart)))) return;
+    if (!missingPlan && regeneratesPlan && !(await confirm(restartConfirmOptions(restartsPlan, nextStart)))) return;
     const first = await save();
     const outcome = first === 'downgrade_pending' && (await confirm(downgradeConfirmOptions)) ? await confirmDowngrade() : first;
     if (outcome !== 'saved') return;

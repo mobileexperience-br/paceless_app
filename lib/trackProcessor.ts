@@ -161,9 +161,9 @@ export function currentPace(state: TrackState, nowMs: number): number | null {
 
 export function finishTrack(state: TrackState): TrackState {
   const { anchor, last, lastAccuracy } = state;
-  if (!anchor || !last || lastAccuracy === null) return state;
+  if (!anchor || !last) return state;
   const residueMeters = haversineMeters(anchor, last);
-  if (residueMeters < segmentThreshold(lastAccuracy)) return state;
+  if (residueMeters < segmentThreshold(lastAccuracy ?? MIN_SEGMENT_METERS)) return state;
   const distanceMeters = state.distanceMeters + residueMeters;
   const progress = advanceSplits(
     { splits: state.splits, splitStartMs: state.splitStartMs },

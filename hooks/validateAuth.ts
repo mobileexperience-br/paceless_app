@@ -9,16 +9,21 @@ export function validateEmail(email: string): string | null {
   return emailPattern.test(email.trim()) ? null : 'Informe um e-mail válido.';
 }
 
-export function validateCredentials(email: string, password: string): string | null {
+export interface CredentialError {
+  field: 'email' | 'password' | null;
+  message: string;
+}
+
+export function validateCredentials(email: string, password: string): CredentialError | null {
   if (email.trim() === '' && password === '') {
-    return 'Informe e-mail e senha.';
+    return { field: null, message: 'Informe e-mail e senha.' };
   }
   const invalidEmail = validateEmail(email);
   if (invalidEmail) {
-    return invalidEmail;
+    return { field: 'email', message: invalidEmail };
   }
   if (password.length < 6) {
-    return 'A senha deve ter pelo menos 6 caracteres.';
+    return { field: 'password', message: 'A senha deve ter pelo menos 6 caracteres.' };
   }
   return null;
 }

@@ -16,7 +16,6 @@ import type { InputRef } from '@/components/Input';
 import { useSession } from '@/hooks/useSession';
 import { useSocialSignIn } from '@/hooks/useSocialSignIn';
 import { validateCredentials } from '@/hooks/validateAuth';
-import { networkErrorMessage } from '@/lib/authErrors';
 import { createStyles, layout, sizes, spacing, typography } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -29,22 +28,22 @@ export default function LoginScreen(): ReactElement {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState(false);
+  const [errorField, setErrorField] = useState<'email' | 'password' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const social = useSocialSignIn();
 
   const clearError = (): void => {
     setError(null);
-    setFieldError(false);
+    setErrorField(null);
   };
 
   const submit = async (): Promise<void> => {
     if (submittingRef.current) return;
     const invalid = validateCredentials(email, password);
     if (invalid) {
-      setError(invalid);
-      setFieldError(true);
+      setError(invalid.message);
+      setErrorField(invalid.field);
       return;
     }
     submittingRef.current = true;
@@ -55,7 +54,7 @@ export default function LoginScreen(): ReactElement {
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
-      setFieldError(result.error !== networkErrorMessage);
+      setErrorField(null);
       return;
     }
     router.replace('/(app)');
@@ -82,7 +81,7 @@ export default function LoginScreen(): ReactElement {
             keyboardType="email-address"
             returnKeyType="next"
             submitBehavior="submit"
-            error={fieldError}
+            error={errorField === 'email'}
             value={email}
             onChangeText={(value: string) => {
               setEmail(value);
@@ -98,7 +97,7 @@ export default function LoginScreen(): ReactElement {
             textContentType="password"
             returnKeyType="go"
             secure
-            error={fieldError}
+            error={errorField === 'password'}
             value={password}
             onChangeText={(value: string) => {
               setPassword(value);

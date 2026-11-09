@@ -159,6 +159,17 @@ describe('resíduo final', () => {
   });
 });
 
+describe('resíduo após retomada sem novo fix', () => {
+  it('soma o resíduo ao finalizar mesmo quando a precisão do último fix não foi restaurada', () => {
+    const fixes: RawFix[] = [fixAt(0, 0), fixAt(1, 3), { ...fixAt(2, 7), accuracy: 20 }];
+    const tracked = fixes.reduce((state, fix) => applyFix(state, fix, true), createTrack(SPLIT_METERS));
+    const resumed: TrackState = { ...tracked, lastAccuracy: null };
+    const finished = finishTrack(resumed);
+    assert.ok(Math.abs(finished.distanceMeters - 7) < 0.1);
+    assert.equal(finished.route.length, tracked.route.length + 1);
+  });
+});
+
 describe('resíduo final com GPS parado', () => {
   it('deriva de 15 m com precisão 20 m não soma distância ao finalizar', () => {
     const drift = Array.from({ length: 61 }, (_, second) => ({
