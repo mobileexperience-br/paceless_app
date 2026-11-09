@@ -146,15 +146,41 @@ describe('ritmo atual em caminhada lenta', () => {
 });
 
 describe('resíduo final', () => {
-  it('ao finalizar, soma o trecho desde a última âncora até o último fix aceito', () => {
+  it('ao finalizar, não soma resíduo abaixo do limiar de segmento', () => {
     const state = walkWith(101, 3, 5);
     const finished = finishTrack(state);
-    assert.ok(state.distanceMeters < 303);
-    assert.ok(Math.abs(finished.distanceMeters - 303) < 0.5);
+    assert.equal(finished.distanceMeters, state.distanceMeters);
+    assert.equal(finished.route.length, state.route.length);
   });
 
   it('não altera o estado quando não há resíduo', () => {
     const state = createTrack(SPLIT_METERS);
     assert.equal(finishTrack(state), state);
+  });
+});
+
+describe('resíduo final com GPS parado', () => {
+  it('deriva de 15 m com precisão 20 m não soma distância ao finalizar', () => {
+    const drift = Array.from({ length: 61 }, (_, second) => ({
+      ...fixAt(second, second * 0.25),
+      accuracy: 20,
+    }));
+    const state = drift.reduce((current, fix) => applyFix(current, fix, true), createTrack(SPLIT_METERS));
+    const finished = finishTrack(state);
+    assert.equal(finished.distanceMeters, 0);
+    assert.equal(finished.route.length, 1);
+  });
+});
+
+describe('ritmo atual com fixes espaçados', () => {
+  it('pontos aceitos a cada 35-40 s com 20 m dão ritmo não nulo', () => {
+    const fixes = Array.from({ length: 8 }, (_, index) => ({
+      ...fixAt(index * 37, index * 20),
+      accuracy: 20,
+    }));
+    const state = fixes.reduce((current, fix) => applyFix(current, fix, true), createTrack(SPLIT_METERS));
+    const latest = state.samples[state.samples.length - 1];
+    assert.ok(latest);
+    assert.notEqual(currentPace(state, latest.timestamp + 1000), null);
   });
 });

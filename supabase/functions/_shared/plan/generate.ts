@@ -1,10 +1,10 @@
 import { anchorMonday, dateFor } from './schedule.ts';
-import { GENERATOR_VERSION, settingsHash } from './hash.ts';
+import { GENERATOR_VERSION, runDaysFor, settingsHash } from './hash.ts';
 import { intervalStageForWeek } from './intervals.ts';
-import { longRunDay, normalizeDays, pickRunDays, strengthDays } from './days.ts';
+import { longRunDay, normalizeDays, strengthDays } from './days.ts';
 import { planDescription, planName, weekTitle } from './copy.ts';
 import { runWorkout, strengthWorkout, type RunSession } from './sessions.ts';
-import { continuousSessionMinutes, FREE_WEEKS, maxRunSessions, PLAN_RACE_METERS, PLAN_WEEKS } from './tables.ts';
+import { continuousSessionMinutes, FREE_WEEKS, PLAN_RACE_METERS, PLAN_WEEKS } from './tables.ts';
 import type { BuildPlanInput, GeneratedPlan, GeneratedWeek, GeneratedWorkout } from './types.ts';
 
 interface PlanSchedule {
@@ -34,7 +34,7 @@ function buildWeek(schedule: PlanSchedule, week: number): GeneratedWeek {
 
 export function buildPlan(input: BuildPlanInput): GeneratedPlan {
   const trainingDays = normalizeDays(input.trainingDays);
-  const runDays = pickRunDays(trainingDays, Math.min(trainingDays.length, maxRunSessions[input.level]));
+  const runDays = runDaysFor(input);
   const firstRunDay = runDays.at(0);
   if (firstRunDay === undefined) throw new Error('Training days are required');
   const schedule: PlanSchedule = {

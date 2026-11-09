@@ -1,4 +1,5 @@
 import { isEligibleLevel } from '@/lib/onboardingProgress';
+import { runsKey } from '@/lib/planRunDays';
 import { comboGroup, comboIdForDays, type TrainingDayComboId } from '@/lib/trainingDayCombos';
 import type { ProfileRow } from '@/types/database';
 import type { OnboardingAnswers } from '@/types/onboarding';
@@ -40,6 +41,16 @@ export function draftsDiffer(a: PlanDraft, b: PlanDraft | null): boolean {
     a.daysPerWeek !== b.daysPerWeek ||
     a.trainingDays !== b.trainingDays ||
     a.strength !== b.strength
+  );
+}
+
+export function draftsRegenerate(a: PlanDraft | null, b: PlanDraft | null): boolean {
+  if (a === null || b === null) return false;
+  return (
+    a.goal !== b.goal ||
+    a.level !== b.level ||
+    a.strength !== b.strength ||
+    runsKey(a.trainingDays) !== runsKey(b.trainingDays)
   );
 }
 

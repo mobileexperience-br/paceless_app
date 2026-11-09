@@ -12,6 +12,7 @@ import {
 } from '@/lib/activityQueue';
 import { activityQuotaBlocked } from '@/lib/activityQuota';
 import { useSession } from '@/hooks/useSession';
+import { isNetworkFailure } from '@/lib/functionErrorCode';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
@@ -76,7 +77,7 @@ export function useActivities(): UseActivities {
       );
       if (!isLatest()) return;
       if (queryError) {
-        setError('Não foi possível carregar suas atividades.');
+        setError(isNetworkFailure(queryError) ? OFFLINE_MESSAGE : 'Não foi possível carregar suas atividades.');
         return;
       }
       setRemote(parseActivities(data));

@@ -1,31 +1,8 @@
 import { haversineMeters, paceSecondsPerKm, type RoutePoint } from '@/lib/geo';
 import { advanceSplits, withPartialSplit, type Split } from '@/lib/splits';
+import type { RawFix, Sample, TrackState } from '@/lib/trackState';
 
-export interface RawFix {
-  latitude: number;
-  longitude: number;
-  accuracy: number | null;
-  timestamp: number;
-}
-
-export interface Sample {
-  timestamp: number;
-  meters: number;
-}
-
-export interface TrackState {
-  distanceMeters: number;
-  movingMs: number;
-  elapsedMs: number;
-  last: RoutePoint | null;
-  anchor: RoutePoint | null;
-  jumps: number;
-  route: RoutePoint[];
-  samples: Sample[];
-  splits: Split[];
-  splitStartMs: number;
-  splitMeters: number;
-}
+export type { RawFix, Sample, TrackState } from '@/lib/trackState';
 
 export const MAX_ACCURACY_METERS = 20;
 export const MIN_SEGMENT_METERS = 5;
@@ -66,6 +43,7 @@ export function createTrack(splitMeters: number): TrackState {
     movingMs: 0,
     elapsedMs: 0,
     last: null,
+    lastAccuracy: null,
     anchor: null,
     jumps: 0,
     route: [],
@@ -93,10 +71,10 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   const point: RoutePoint = { latitude: fix.latitude, longitude: fix.longitude, timestamp: fix.timestamp };
   const previous = state.last;
   if (!previous) {
-    if (!active) return { ...state, last: point, anchor: point };
+    if (!active) return { ...state, last: point, lastAccuracy: fix.accuracy, anchor: point };
     return {
       ...state,
-      last: point,
+      last: point, lastAccuracy: fix.accuracy,
       anchor: point,
       route: [...state.route, point],
       samples: [{ timestamp: point.timestamp, meters: state.distanceMeters }],
@@ -107,7 +85,7 @@ export function applyFix(state: TrackState, fix: RawFix, active: boolean): Track
   const meters = haversineMeters(previous, point);
   const isJump = seconds <= 0 || meters / seconds > MAX_SPEED_METERS_PER_SECOND;
   if (isJump && state.jumps < MAX_CONSECUTIVE_JUMPS) return { ...state, jumps: state.jumps + 1 };
-  const base: TrackState = { ...state, jumps: 0, last: point };
+  const base: TrackState = { ...state, jumps: 0, last: point, lastAccuracy: fix.accuracy };
   if (!active) return { ...base, samples: [], anchor: point };
   const elapsedMs = state.elapsedMs + Math.max(0, seconds) * MS_PER_SECOND;
   const timed: TrackState = { ...base, elapsedMs };
@@ -168,10 +146,9 @@ export function currentPace(state: TrackState, nowMs: number): number | null {
   for (let i = samples.length - 2; i >= 0; i -= 1) {
     const candidate = samples[i];
     if (!candidate) break;
-    if (
-      latest.timestamp - candidate.timestamp > WINDOW_MS ||
-      latest.meters - candidate.meters > WINDOW_METERS
-    ) {
+    if (latest.meters - candidate.meters > WINDOW_METERS) break;
+    if (latest.timestamp - candidate.timestamp > WINDOW_MS) {
+      if (start === latest && latest.timestamp - candidate.timestamp <= PACE_STALE_MS) start = candidate;
       break;
     }
     start = candidate;
@@ -183,11 +160,27 @@ export function currentPace(state: TrackState, nowMs: number): number | null {
 }
 
 export function finishTrack(state: TrackState): TrackState {
-  const { anchor, last } = state;
-  if (!anchor || !last) return state;
+  const { anchor, last, lastAccuracy } = state;
+  if (!anchor || !last || lastAccuracy === null) return state;
   const residueMeters = haversineMeters(anchor, last);
-  if (residueMeters === 0) return state;
-  return { ...state, anchor: last, distanceMeters: state.distanceMeters + residueMeters };
+  if (residueMeters < segmentThreshold(lastAccuracy)) return state;
+  const distanceMeters = state.distanceMeters + residueMeters;
+  const progress = advanceSplits(
+    { splits: state.splits, splitStartMs: state.splitStartMs },
+    state.distanceMeters,
+    distanceMeters,
+    state.elapsedMs,
+    state.elapsedMs,
+    state.splitMeters,
+  );
+  return {
+    ...state,
+    anchor: last,
+    distanceMeters,
+    route: [...state.route, last],
+    splits: progress.splits,
+    splitStartMs: progress.splitStartMs,
+  };
 }
 
 export function trackSplits(state: TrackState): Split[] {

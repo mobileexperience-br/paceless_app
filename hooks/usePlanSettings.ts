@@ -3,7 +3,7 @@ import { useActivePlan } from '@/hooks/useActivePlan';
 import { useGeneratePlan } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
-import { draftFromProfile, draftsDiffer, emptyPlanDraft, isPlanDraftComplete, isPlanDraftEligible, type PlanDraft } from '@/lib/planDraft';
+import { draftFromProfile, draftsDiffer, draftsRegenerate, emptyPlanDraft, isPlanDraftComplete, isPlanDraftEligible, type PlanDraft } from '@/lib/planDraft';
 import { localToday } from '@/lib/planDates';
 import { firstSessionDate } from '@/lib/planCalendar';
 import { planStartsOn } from '@/lib/planProgress';
@@ -26,6 +26,7 @@ export interface UsePlanSettings {
   needsRegeneration: boolean;
   missingPlan: boolean;
   restartsPlan: boolean;
+  regeneratesPlan: boolean;
   nextStart: string | null;
   error: string | null;
   setGoal: (value: OnboardingAnswers['goal']) => void;
@@ -68,7 +69,6 @@ export function usePlanSettings(): UsePlanSettings {
 
   const dirty = draft !== null && draftsDiffer(draft, initial);
   const complete = draft !== null && isPlanDraftComplete(draft) && isPlanDraftEligible(draft);
-
   const patch = useCallback((changes: Partial<PlanDraft>): void => {
     setError(null);
     setDraft((current) => (current ? { ...current, ...changes } : current));
@@ -186,6 +186,7 @@ export function usePlanSettings(): UsePlanSettings {
     needsRegeneration,
     missingPlan,
     restartsPlan,
+    regeneratesPlan: dirty && draftsRegenerate(initial, draft),
     nextStart,
     error,
     setGoal,

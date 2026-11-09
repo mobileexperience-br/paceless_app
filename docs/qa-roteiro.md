@@ -3058,3 +3058,19 @@ Sem blocker nem major. K-01 (play central inicia corrida em todas as abas) confi
 | R6A-INFO-01 | — | infra (K-03) | Cadastro: domínio .test recusado pelo servidor, depois 429. Toque duplo em Criar conta mandou mais de uma requisição |
 
 Falta cobrir: matriz de níveis, tema escuro, fonte 1.3, TalkBack, CPF e dados pessoais no aparelho, GPS negado, A16 a A23, logs do Supabase e a conferência no aparelho dos itens corrigidos na rodada 5.
+
+## Rodada 6 (ciclo dias livres): implementação dos achados minor (09/11)
+
+| id | status | o que mudou |
+|---|---|---|
+| C-I01 | corrigido | `settingsHash` usa as corridas efetivas (`runDaysFor`, com teto do nível). Combinações que dão as mesmas corridas ficam `unchanged`. Função `generate-plan` reimplantada. Testes em `hash.test.ts`. |
+| C-I01 (cliente) | corrigido | `lib/planRunDays.ts` espelha o cálculo. `draftsRegenerate` decide quando salvar regenera o plano. A confirmação "Refazer o plano?" só aparece nesse caso. Desvio: também conta mudança de objetivo, preparo e musculação, porque o servidor regenera o plano nessas mudanças. |
+| C-I02 | corrigido | `finishTrack` soma o resíduo só com `residue >= max(5, accuracy)` do último fix. Quando soma, atualiza rota e parciais. Novo campo `lastAccuracy` em `TrackState` (tipos movidos para `lib/trackState.ts`). |
+| C-I02 (observação) | aberto | Pelo limiar, `applyFix` sempre move a âncora quando o resíduo chega ao limiar, então `finishTrack` nunca soma nada a partir de estados gerados por `applyFix`. O ramo é inalcançável nesses casos. Decidir se remove o ramo ou mantém por segurança. |
+| C-I03 | corrigido | `currentPace` inclui o primeiro ponto anterior fora de `WINDOW_MS` quando está dentro de `PACE_STALE_MS`. |
+| B-30 | corrigido no remoto | Migration `20261108040000_keep_onboarding_completed_at.sql` aplicada em `twfqvvfpnspbdaytrerm`. Trigger mantém o valor antigo quando o papel `authenticated` tenta zerar. Reset via `supabase db query --linked` (postgres) segue funcionando. Nenhum código do cliente zera o campo. |
+| R6A-02 | corrigido | `useActivities` mostra "Sem conexão" quando o erro da consulta é de rede (`isNetworkFailure`). Timeout de 8 s já existia. |
+| B-31 | não alterado | Decisão de produto, levar ao Pedro. |
+| R6A-INFO-01 | não alterado | Infra (K-03). |
+
+Pendente nesta rodada: o botão central de play (decisão aprovada, corrigir na rodada 1) e a remoção de Nutrição da barra com registro em `docs/decisoes-provisorias-prd.md` não foram implementados nesta execução. OTA não publicada: o fingerprint Android em HEAD (sem as mudanças) já é `e217665f26c77b61e2873d6d3d264e61a329ad88`, diferente do esperado `c339f4994b2c7d05b771d7958aebe51ee3caaf4d`. Build no aparelho (lastUpdateTime 2026-11-07 23:52:23) já é o novo.
