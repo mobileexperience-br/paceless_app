@@ -3,6 +3,64 @@
 Diagnóstico atualizado em 2026-10-21, commit `2e1f5ca` (OTA `315fb07c` em production). A versão original é de
 2026-10-19 (commit `6ddcd07`), quando o app era só a camada visual.
 
+## Onde paramos (2026-11-10), leia primeiro
+
+**Código**
+- `main` local em `d913983`, 167 commits à frente de `origin/main`, **sem push**.
+- tsc e eslint limpos, `npm test` 272/272 (é `node --test`, não jest).
+- Runtime igual ao das lojas: Android `c339f49`, iOS `f15be2b`. Antes de cada OTA, conferir com
+  `npx -y @expo/fingerprint fingerprint:generate --platform android|ios`. Script novo no
+  `package.json` ou plugin no `app.json` muda o runtime.
+
+**Publicado**
+- **OTA production de 09/11** (grupos `97b1c361` Android e `4c7dabff` iOS). Leva:
+  - dias por semana livres (2, 3, 4, 5+ ou todos), com iniciante limitado a 3 corridas;
+  - play central na barra;
+  - cerca de 50 correções de QA.
+- **OTA preview**: `ab1c36c3` (Android) e `2639212f` (iOS).
+- **Galaxy A12**: build preview `264a3ac7`, runtime `c339f49`, instalado em 07/11.
+  - As correções das rodadas 10 a 12 ainda não foram conferidas no aparelho.
+
+**QA**: o fechamento está em [qa-roteiro.md](./qa-roteiro.md).
+- **Abertos no app**:
+  - aviso de GPS cortado (R4A-06);
+  - botão Concluir do resumo abaixo da dobra;
+  - mudar o tamanho da fonte perde as edições (R5A-02, precisa de build nativo);
+  - R8A-01 ainda a confirmar.
+- **Infraestrutura**:
+  - SMTP próprio no Supabase (sem ele o cadastro dá 429);
+  - provider Apple;
+  - segredos do `revenuecat-webhook` e do push;
+  - bucket de avatar recusa png (415);
+  - `migration repair` antes de produção;
+  - limpar as mais de 43 contas `qa+*@paceless.test`.
+- **Próximo ciclo proposto**, ainda não iniciado:
+  1. conferir as rodadas 10 a 12 no A12;
+  2. corrigir os 2 bugs de layout;
+  3. tema escuro, TalkBack, GPS negado e a matriz nível × objetivo.
+
+**Relógios** (Garmin, Polar, Coros)
+- Branch `feat/watch-integrations`, commit `0ed8bb7`, no worktree `paceless_watch`. Fora da `main`.
+  - Flag `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED` desligada.
+  - Migration não aplicada, funções não publicadas.
+- Spec em `docs/integracoes-relogios/spec-implementacao.md` (na branch).
+- Antes de ligar:
+  - chaves das marcas;
+  - conferir as URLs dos endpoints;
+  - criptografar os tokens;
+  - itens da revisão: `today` vem do client, o webhook responde 200 em erro, deep link com o
+    usuário deslogado.
+
+**Pedro**
+- 09/11: recebeu o zip com o cadastro de cada marca (formulário Starter da Garmin,
+  admin.polaraccesslink.com, e-mail para api@coros.com).
+- 09/11: encaminhou um e-mail do Google Cloud (conta `mobileexperiencebr@gmail.com`) achando que
+  era convite. É só propaganda de crédito. Falta pedir que ele adicione `jhonatasfender@gmail.com`
+  como usuário em cada conta que criou (Play Console, App Store Connect, Google Cloud) e diga
+  quais são.
+- Decisão pendente (B-31): quem escolhe domingo e começa num domingo tem o plano iniciado na
+  segunda seguinte. Pode ficar assim?
+
 ## Alinhamento ao PRD v1 (branch `feat/prd-mvp`, 2026-11-02)
 
 As 5 fases do PRD (`docs/prd-v1.md`) foram implementadas nesta branch. Specs em
