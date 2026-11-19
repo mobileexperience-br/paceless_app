@@ -5,10 +5,11 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { createStyles, fonts, layout, radius, shadows, sizes, spacing } from '@/theme';
+import { corraJuntoEnabled } from '@/lib/featureFlags';
 
 const LEFT_ROUTES = ['index', 'plan'] as const;
 const VERTICAL_HIT_SLOP = { top: sizes.hitSlop, bottom: sizes.hitSlop };
-const RIGHT_ROUTES = ['activities', 'profile'] as const;
+const RIGHT_ROUTES: readonly string[] = corraJuntoEnabled ? ['activities', 'corra', 'profile'] : ['activities', 'profile'];
 
 type TabBarProps = BottomTabBarProps;
 type TabRoute = TabBarProps['state']['routes'][number];
@@ -91,13 +92,17 @@ export function PlayTabBar(props: TabBarProps): ReactElement {
   return (
     <View style={[styles.container, { height: barHeight + sizes.fabLift }]}>
       <View style={[styles.row, { top: sizes.fabLift, height: barHeight, paddingBottom: bottomInset }]}>
-        {LEFT_ROUTES.map((name) => (
-          <TabItem key={name} props={props} name={name} />
-        ))}
-        <View style={styles.fabSlot} />
-        {RIGHT_ROUTES.map((name) => (
-          <TabItem key={name} props={props} name={name} />
-        ))}
+        <View style={[styles.group, { flex: LEFT_ROUTES.length }]}>
+          {LEFT_ROUTES.map((name) => (
+            <TabItem key={name} props={props} name={name} />
+          ))}
+        </View>
+        <View style={corraJuntoEnabled ? styles.fabSlotFixed : styles.fabSlot} />
+        <View style={[styles.group, { flex: corraJuntoEnabled ? LEFT_ROUTES.length : RIGHT_ROUTES.length }]}>
+          {RIGHT_ROUTES.map((name) => (
+            <TabItem key={name} props={props} name={name} />
+          ))}
+        </View>
       </View>
       <StartButton />
     </View>
@@ -130,6 +135,12 @@ const makeStyles = createStyles((colors) =>
     },
     fabSlot: {
       flex: 1,
+    },
+    fabSlotFixed: {
+      width: sizes.fab + spacing.lg,
+    },
+    group: {
+      flexDirection: 'row',
     },
     fab: {
       position: 'absolute',

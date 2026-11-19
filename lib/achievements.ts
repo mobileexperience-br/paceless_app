@@ -1,6 +1,7 @@
 import { isRecord } from '@/lib/activities';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
+import { corraJuntoEnabled } from '@/lib/featureFlags';
 import type { Achievement } from '@/types/achievements';
 
 interface CatalogRow {
@@ -59,6 +60,7 @@ export async function fetchAchievements(): Promise<Achievement[]> {
   const list = (Array.isArray(catalog.data) ? catalog.data : [])
     .map(parseCatalogRow)
     .filter((row): row is CatalogRow => row !== null)
+    .filter((row) => corraJuntoEnabled || !row.code.startsWith('corra_'))
     .map<Achievement>((row) => ({
       id: row.id,
       code: row.code,
