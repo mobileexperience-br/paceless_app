@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1193" width="760" height="1193" font-family="Inter, Helvetica, Arial, sans-serif">
+<title>Ativar perfil de corredor</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d0d0d"/></marker></defs>
+<rect width="760" height="1193" fill="#fff"/>
+<rect x="30" y="28" width="8" height="44" rx="4" fill="#b6f24a"/>
+<text x="50" y="44" font-size="22" font-weight="800" fill="#0d0d0d">Ativar perfil de corredor</text>
+<text x="50" y="68" font-size="14" fill="#5a5a5a">Corra Junto · desligado por padrão, a pessoa escolhe participar</text>
+<rect x="150.0" y="98.0" width="240" height="43" rx="21.5" fill="#0d0d0d" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="119.5" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">Abre o Corra Junto</text>
+<rect x="90.0" y="181.0" width="360" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="202.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Tela simples: o que os outros vão ver</text>
+<text x="270" y="221.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">e prévia "como os outros te veem"</text>
+<polygon points="270,283 405.0,333.0 270,383 135.0,333.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="323.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Aceita termos e</text>
+<text x="270" y="342.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">consentimento (LGPD)?</text>
+<rect x="440.0" y="302.0" width="200" height="62" rx="12" fill="#f2f2f2" stroke="#bdbdbd" stroke-width="2"/>
+<text x="540.0" y="323.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Feature fica desligada;</text>
+<text x="540.0" y="342.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">o resto do app segue</text>
+<rect x="100.0" y="423.0" width="340" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="444.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Informa a data de nascimento</text>
+<text x="270" y="463.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">(obrigatória)</text>
+<polygon points="270,525 390.0,575.0 270,625 150.0,575.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="565.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">18+ confirmado</text>
+<text x="270" y="584.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">no servidor?</text>
+<rect x="425.0" y="544.0" width="200" height="62" rx="12" fill="#fff" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="525.0" y="565.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Acesso ao Corra</text>
+<text x="525.0" y="584.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Junto bloqueado</text>
+<rect x="105.0" y="665.0" width="330" height="81" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="686.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Perfil mínimo: primeiro nome</text>
+<text x="270" y="705.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">e fase do plano (ex.: "semana 3");</text>
+<text x="270" y="724.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">foto opcional</text>
+<rect x="485.0" y="665.0" width="250" height="81" rx="12" fill="#fff" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="610" y="686.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Nunca aparece: pace,</text>
+<text x="610" y="705.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">endereço, posição exata,</text>
+<text x="610" y="724.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">nem horários e bairro juntos</text>
+<rect x="80.0" y="786.0" width="380" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="807.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Escolhe a cidade na lista do IBGE</text>
+<text x="270" y="826.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">(guarda só a região arredondada)</text>
+<rect x="105.0" y="888.0" width="330" height="43" rx="21.5" fill="#b6f24a" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="909.5" font-size="14" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Vê e entra em eventos da cidade</text>
+<polygon points="270,961 390.0,1006.0 270,1051 150.0,1006.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="996.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Quer sair do</text>
+<text x="270" y="1015.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Corra Junto?</text>
+<rect x="15.0" y="1091.0" width="250" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="140" y="1112.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Desativar: some da lista,</text>
+<text x="140" y="1131.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">pode reativar depois</text>
+<rect x="370.0" y="1091.0" width="280" height="62" rx="12" fill="#fff" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="510" y="1112.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Apagar tudo a qualquer</text>
+<text x="510" y="1131.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">momento (LGPD)</text>
+<polyline points="270.0,141.0 270.0,181.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="270.0,243.0 270.0,283.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="405.0,333.0 440.0,333.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="404.6" y="302.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="423.0" y="313.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="270.0,383.0 270.0,423.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="281.6" y="388" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="300" y="399" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="270.0,485.0 270.0,525.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="390.0,575.0 425.0,575.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="389.6" y="544.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="408.0" y="555.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="270.0,625.0 270.0,665.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="281.6" y="630" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="300" y="641" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="435.0,705.5 485.0,705.5" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="270.0,746.0 270.0,786.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="270.0,848.0 270.0,888.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="270.0,931.0 270.0,961.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="150.0,1006.0 140.0,1006.0 140.0,1091.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="53.8" y="978" width="82.4" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="95" y="989" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Desativar</text>
+<polyline points="390.0,1006.0 510.0,1006.0 510.0,1091.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="530.2" y="978" width="59.6" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="560" y="989" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Apagar</text>
+</svg>

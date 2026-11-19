@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1034" width="760" height="1034" font-family="Inter, Helvetica, Arial, sans-serif">
+<title>Evento em grupo (MVP, Fase 1)</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d0d0d"/></marker></defs>
+<rect width="760" height="1034" fill="#fff"/>
+<rect x="30" y="28" width="8" height="44" rx="4" fill="#b6f24a"/>
+<text x="50" y="44" font-size="22" font-weight="800" fill="#0d0d0d">Evento em grupo (MVP, Fase 1)</text>
+<text x="50" y="68" font-size="14" fill="#5a5a5a">Criar e entrar é livre; o local exato só aparece para quem entrou</text>
+<rect x="100.0" y="98.0" width="320" height="43" rx="21.5" fill="#0d0d0d" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="119.5" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">Abre a lista de eventos da cidade</text>
+<polygon points="260,181 370.0,231.0 260,281 150.0,231.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="221.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Há evento</text>
+<text x="260" y="240.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">perto?</text>
+<rect x="405.0" y="190.5" width="240" height="81" rx="12" fill="#f2f2f2" stroke="#bdbdbd" stroke-width="2"/>
+<text x="525.0" y="212.0" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Eventos oficiais Paceless,</text>
+<text x="525.0" y="231.0" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">criar o primeiro ou</text>
+<text x="525.0" y="250.0" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">"me avise quando houver"</text>
+<rect x="60.0" y="321.0" width="400" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="342.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Filtra por fase do plano e horário;</text>
+<text x="260" y="361.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">vê confirmados e quem criou (histórico)</text>
+<polygon points="260,423 370.0,468.0 260,513 150.0,468.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="458.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Entrar ou</text>
+<text x="260" y="477.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">criar?</text>
+<rect x="470.0" y="406.0" width="260" height="81" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="600" y="427.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Verificação reforçada:</text>
+<text x="600" y="446.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">telefone verificado e, se</text>
+<text x="600" y="465.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">possível, documento + selfie</text>
+<rect x="470.0" y="517.0" width="260" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="600" y="538.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Cria o evento: local público,</text>
+<text x="600" y="557.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">horário e treino do dia</text>
+<rect x="70.0" y="553.0" width="380" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="574.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Entra: o local exato é revelado</text>
+<text x="260" y="593.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">só a quem entrou</text>
+<rect x="70.0" y="655.0" width="380" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="676.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Mural de texto (sem imagens);</text>
+<text x="260" y="695.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">dá para silenciar ou sair</text>
+<rect x="40.0" y="757.0" width="440" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="778.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">No dia: compartilhar com contato de</text>
+<text x="260" y="797.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">confiança, atalho 190, "ninguém fica para trás"</text>
+<rect x="80.0" y="859.0" width="360" height="43" rx="21.5" fill="#b6f24a" stroke="#0d0d0d" stroke-width="2"/>
+<text x="260" y="880.5" font-size="14" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Check-in; a sessão conta no plano</text>
+<rect x="100.0" y="932.0" width="560" height="62" rx="12" fill="#f6f9ef" stroke="#7a9a3a" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="380" y="953.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Denunciar e bloquear disponíveis em todo lugar</text>
+<text x="380" y="972.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">(perfil, evento e mensagem)</text>
+<polyline points="260.0,141.0 260.0,181.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="370.0,231.0 405.0,231.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="369.6" y="200.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="388.0" y="211.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="260.0,281.0 260.0,321.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="271.6" y="286" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="290" y="297" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="260.0,383.0 260.0,423.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="370.0,468.0 470.0,468.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="374.0" y="440" width="52.0" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="400" y="451" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Criar</text>
+<polyline points="600.0,487.0 600.0,517.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="260.0,513.0 260.0,553.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="260.2" y="518" width="59.6" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="290" y="529" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Entrar</text>
+<polyline points="600.0,579.0 600.0,584.0 450.0,584.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="260.0,615.0 260.0,655.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="260.0,717.0 260.0,757.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="260.0,819.0 260.0,859.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+</svg>

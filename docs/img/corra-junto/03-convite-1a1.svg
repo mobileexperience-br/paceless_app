@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 963" width="760" height="963" font-family="Inter, Helvetica, Arial, sans-serif">
+<title>Convite 1 para 1 (Fase 2)</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d0d0d"/></marker></defs>
+<rect width="760" height="963" fill="#fff"/>
+<rect x="30" y="28" width="8" height="44" rx="4" fill="#b6f24a"/>
+<text x="50" y="44" font-size="22" font-weight="800" fill="#0d0d0d">Convite 1 para 1 (Fase 2)</text>
+<text x="50" y="68" font-size="14" fill="#5a5a5a">Só depois do MVP de eventos e das metas da Fase 1</text>
+<rect x="120.0" y="98.0" width="300" height="43" rx="21.5" fill="#0d0d0d" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="119.5" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">Vê o perfil de outra pessoa</text>
+<polygon points="270,181 385.0,231.0 270,281 155.0,231.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="221.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Tem convite</text>
+<text x="270" y="240.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">disponível?</text>
+<rect x="420.0" y="190.5" width="260" height="81" rx="12" fill="#f2f2f2" stroke="#bdbdbd" stroke-width="2"/>
+<text x="550.0" y="212.0" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Limite atingido. Free: 1</text>
+<text x="550.0" y="231.0" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">por semana; Premium:</text>
+<text x="550.0" y="250.0" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">ilimitado (checado no servidor)</text>
+<rect x="80.0" y="321.0" width="380" height="43" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="342.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Propõe dia, horário e local público</text>
+<polygon points="270,404 380.0,454.0 270,504 160.0,454.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="444.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">A outra</text>
+<text x="270" y="463.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">aceita?</text>
+<rect x="415.0" y="423.0" width="200" height="62" rx="12" fill="#f2f2f2" stroke="#bdbdbd" stroke-width="2"/>
+<text x="515.0" y="444.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Recusado:</text>
+<text x="515.0" y="463.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">o chat não abre</text>
+<rect x="90.0" y="544.0" width="360" height="43" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="565.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">O chat abre só depois do aceite</text>
+<rect x="80.0" y="627.0" width="380" height="62" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="648.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">No dia: compartilhar com contato</text>
+<text x="270" y="667.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">de confiança e atalho 190</text>
+<rect x="120.0" y="729.0" width="300" height="43" rx="21.5" fill="#b6f24a" stroke="#0d0d0d" stroke-width="2"/>
+<text x="270" y="750.5" font-size="14" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Avaliação pós-corrida</text>
+<rect x="80.0" y="802.0" width="600" height="62" rx="12" fill="#f6f9ef" stroke="#7a9a3a" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="380" y="823.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Fase 3: confirmação dupla da corrida 1:1</text>
+<text x="380" y="842.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">conta no plano das duas pessoas</text>
+<rect x="80.0" y="880.0" width="600" height="43" rx="12" fill="#f6f9ef" stroke="#7a9a3a" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="380" y="901.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Denunciar e bloquear disponíveis em todo lugar</text>
+<polyline points="270.0,141.0 270.0,181.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="385.0,231.0 420.0,231.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="384.6" y="200.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="403.0" y="211.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="270.0,281.0 270.0,321.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="281.6" y="286" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="300" y="297" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="270.0,364.0 270.0,404.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="380.0,454.0 415.0,454.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="379.6" y="423.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="398.0" y="434.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="270.0,504.0 270.0,544.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="281.6" y="509" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="300" y="520" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="270.0,587.0 270.0,627.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="270.0,689.0 270.0,729.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+</svg>

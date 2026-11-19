@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1093" width="760" height="1093" font-family="Inter, Helvetica, Arial, sans-serif">
+<title>Fases e critérios para avançar</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d0d0d"/></marker></defs>
+<rect width="760" height="1093" fill="#fff"/>
+<rect x="30" y="28" width="8" height="44" rx="4" fill="#b6f24a"/>
+<text x="50" y="44" font-size="22" font-weight="800" fill="#0d0d0d">Fases e critérios para avançar</text>
+<text x="50" y="68" font-size="14" fill="#5a5a5a">Uma pessoa desenvolvendo, com apoio de agentes de IA</text>
+<rect x="120.0" y="98.0" width="520" height="62" rx="31.0" fill="#0d0d0d" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="119.5" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">Fase 0 · Decisões (1–2 semanas)</text>
+<text x="380" y="138.5" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">Pedro responde a seção 10; textos legais; advogado</text>
+<polygon points="380,200 510.0,245.0 380,290 250.0,245.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="235.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Respostas e textos</text>
+<text x="380" y="254.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">aprovados?</text>
+<rect x="545.0" y="214.0" width="160" height="62" rx="12" fill="#f2f2f2" stroke="#bdbdbd" stroke-width="2"/>
+<text x="625.0" y="235.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Ajusta e</text>
+<text x="625.0" y="254.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">decide de novo</text>
+<rect x="120.0" y="330.0" width="520" height="81" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="351.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Fase 0.5 · Teste barato (2–4 semanas)</text>
+<text x="380" y="370.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Enquete no app (10–15 usuários) + eventos</text>
+<text x="380" y="389.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">oficiais em Brasília com card e link para grupo</text>
+<polygon points="380,451 510.0,496.0 380,541 250.0,496.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="486.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Interesse e eventos</text>
+<text x="380" y="505.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">com 3+ presentes?</text>
+<rect x="545.0" y="465.0" width="160" height="62" rx="12" fill="#fff" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="625.0" y="486.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não segue</text>
+<text x="625.0" y="505.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">para a Fase 1</text>
+<rect x="120.0" y="581.0" width="520" height="100" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="602.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Fase 1 · MVP Eventos (5–6 semanas</text>
+<text x="380" y="621.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">+ 1 semana de testes e lojas)</text>
+<text x="380" y="640.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Perfil mínimo, eventos por cidade, mural,</text>
+<text x="380" y="659.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">treino do dia, segurança, moderação, push</text>
+<polygon points="380,721 510.0,766.0 380,811 250.0,766.0" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="756.8" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Metas da Fase 1</text>
+<text x="380" y="775.2" font-size="13.5" font-weight="600" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">atingidas?</text>
+<rect x="545.0" y="735.0" width="160" height="62" rx="12" fill="#fff" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="625.0" y="756.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não libera</text>
+<text x="625.0" y="775.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">a Fase 2</text>
+<rect x="120.0" y="851.0" width="520" height="81" rx="12" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="872.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Fase 2 · 1:1 e Viagem (2–3 semanas</text>
+<text x="380" y="891.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">+ 1 semana de testes e lojas)</text>
+<text x="380" y="910.5" font-size="14" font-weight="400" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Convite individual, modo viagem, avaliação</text>
+<rect x="120.0" y="972.0" width="520" height="81" rx="40.5" fill="#b6f24a" stroke="#0d0d0d" stroke-width="2"/>
+<text x="380" y="993.5" font-size="14" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Fase 3 · Extras (2 semanas + 1 de testes e lojas)</text>
+<text x="380" y="1012.5" font-size="14" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Mapa (nova versão nas lojas), selos,</text>
+<text x="380" y="1031.5" font-size="14" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">confirmação dupla 1:1 no plano</text>
+<polyline points="380.0,160.0 380.0,200.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="510.0,245.0 545.0,245.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="509.6" y="214.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="528.0" y="225.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="380.0,290.0 380.0,330.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="391.6" y="295" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="410" y="306" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="380.0,411.0 380.0,451.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="510.0,496.0 545.0,496.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="509.6" y="465.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="528.0" y="476.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="380.0,541.0 380.0,581.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="391.6" y="546" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="410" y="557" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="380.0,681.0 380.0,721.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="510.0,766.0 545.0,766.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="509.6" y="735.0" width="36.8" height="22" rx="11" fill="#fff" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="528.0" y="746.0" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Não</text>
+<polyline points="380.0,811.0 380.0,851.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="391.6" y="816" width="36.8" height="22" rx="11" fill="#b6f24a" stroke="#0d0d0d" stroke-width="1.2"/>
+<text x="410" y="827" font-size="13" font-weight="700" fill="#0d0d0d" text-anchor="middle" dominant-baseline="central">Sim</text>
+<polyline points="380.0,932.0 380.0,972.0" fill="none" stroke="#0d0d0d" stroke-width="1.8" marker-end="url(#ar)"/>
+</svg>
