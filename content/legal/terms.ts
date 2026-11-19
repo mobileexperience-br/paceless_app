@@ -1,4 +1,6 @@
+import { corraTermsSection } from './corraJunto';
 import type { LegalContent } from './types';
+import { corraJuntoEnabled } from '@/lib/featureFlags';
 
 export const terms: LegalContent = {
   title: 'Termos de uso',
@@ -91,5 +93,6 @@ export const terms: LegalContent = {
         'Se você usa o app no iOS, a Apple não é parte destes Termos, não presta suporte ao app e não responde por reclamações sobre ele, salvo o que a lei exigir. [Advogado: avaliar se adota o EULA padrão da Apple em vez deste texto ou como complemento.]',
       ],
     },
+    ...(corraJuntoEnabled ? [corraTermsSection] : []),
   ],
 };
