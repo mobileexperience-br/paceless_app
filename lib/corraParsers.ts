@@ -178,7 +178,9 @@ export function parseTrip(row: unknown): Trip | null {
   const cityId = num(row['city_id']);
   const startsOn = str(row['starts_on']);
   const endsOn = str(row['ends_on']);
-  return !id || cityId === null || !startsOn || !endsOn ? null : { id, cityId, startsOn, endsOn };
+  const city = parseCity(row['ibge_cities']);
+  if (!id || cityId === null || !startsOn || !endsOn) return null;
+  return { id, cityId, cityName: city ? `${city.name} - ${city.uf}` : '', startsOn, endsOn };
 }
 
 export function parseStanding(row: unknown): Standing | null {

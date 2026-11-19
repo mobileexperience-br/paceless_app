@@ -4,7 +4,7 @@ import { parseList, parseStanding, parseTrip } from '@/lib/corraParsers';
 import type { Standing, Trip } from '@/types/corra';
 
 export async function fetchTrips(): Promise<Trip[]> {
-  const data = await run(corraClient().from('corra_trips').select('id, city_id, starts_on, ends_on').order('starts_on'));
+  const data = await run(corraClient().from('corra_trips').select('id, city_id, starts_on, ends_on, ibge_cities(id, name, uf)').order('starts_on'));
   return parseList(data, parseTrip);
 }
 

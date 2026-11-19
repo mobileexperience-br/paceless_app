@@ -84,6 +84,7 @@ export interface Invite {
 export interface Trip {
   id: string;
   cityId: number;
+  cityName: string;
   startsOn: string;
   endsOn: string;
 }
