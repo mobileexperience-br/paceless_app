@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isFeatureAllowed, isWithinLimit, limitFor, weekStartInSaoPaulo } from './limits.ts';
+import { isWithinLimit, limitFor, weekStartInSaoPaulo } from './limits.ts';
 
 describe('weekStartInSaoPaulo', () => {
   it('segunda 00:00 em Sao Paulo para uma quarta', () => {
@@ -28,10 +28,5 @@ describe('limites', () => {
   it('valor da tabela substitui o padrao', () => {
     const overrides = new Map<string, number | null>([['invites_per_week:free', 3]]);
     assert.equal(limitFor('invites_per_week', 'free', overrides), 3);
-  });
-
-  it('modo viagem so no premium', () => {
-    assert.equal(isFeatureAllowed('travel_mode', 'free'), false);
-    assert.equal(isFeatureAllowed('travel_mode', 'premium'), true);
   });
 });

@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, EmptyState, InlineError, Input, ListRow, Screen, ScreenHeader } from '@/components';
 import { cityLabel, isSearchable } from '@/lib/corraCity';
 import { isCityPickPurpose, setPickedCity } from '@/lib/corraCityPick';
-import { searchCities, updateCorraProfile } from '@/lib/corraQueries';
+import { searchCities, setCorraCity } from '@/lib/corraQueries';
 import { messageOf } from '@/hooks/useCorraLoad';
 import { useSession } from '@/hooks/useSession';
 import { layout, sizes, spacing } from '@/theme';
@@ -52,7 +52,7 @@ export default function CityScreen(): ReactElement {
   const choose = async (city: City): Promise<void> => {
     if (purpose === 'profile' && user) {
       try {
-        await updateCorraProfile(user.id, { city_id: city.id });
+        await setCorraCity(city.id);
       } catch (caught) {
         setError(messageOf(caught));
         return;

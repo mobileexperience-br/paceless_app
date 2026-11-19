@@ -148,22 +148,6 @@ create trigger corra_event_participants_guard_leave
   before delete on public.corra_event_participants
   for each row execute function public.corra_guard_creator_leave();
 
-create view public.corra_events_public as
-  select e.id, e.creator_id, e.city_id, e.title, e.neighborhood, e.starts_at, e.duration_min,
-         e.phase, e.reference_workout, e.accessible_route, e.capacity, e.is_official, e.is_featured,
-         split_part(p.name, ' ', 1) as creator_first_name,
-         (select count(*)::int from public.corra_event_participants ep where ep.event_id = e.id) as participant_count,
-         public.corra_is_participant(e.id, auth.uid()) as joined
-  from public.corra_events e
-  join public.profiles p on p.id = e.creator_id
-  where e.status = 'scheduled'
-    and e.starts_at > now() - interval '3 hours'
-    and public.corra_is_active(auth.uid())
-    and not public.corra_blocked_between(auth.uid(), e.creator_id);
-
-revoke all on public.corra_events_public from public, anon, authenticated;
-grant select on public.corra_events_public to authenticated;
-
 create function public.corra_event_detail(p_event uuid)
 returns table (
   id uuid, creator_id uuid, city_id integer, title text, neighborhood text, meeting_point text,

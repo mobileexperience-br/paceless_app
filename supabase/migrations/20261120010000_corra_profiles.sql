@@ -9,6 +9,8 @@ create table public.corra_profiles (
   conduct_accepted_at timestamptz not null,
   verified_phone boolean not null default false,
   phone_hash text,
+  birth_date date,
+  city_changed_at timestamptz not null default now(),
   people_searches smallint not null default 0,
   people_window_start timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -38,7 +40,7 @@ create policy "corra_profiles_delete_own"
 
 revoke all on public.corra_profiles from public, anon, authenticated;
 grant select, delete on public.corra_profiles to authenticated;
-grant update (city_id, phase, plan_week, show_photo, status) on public.corra_profiles to authenticated;
+grant update (phase, plan_week, show_photo, status) on public.corra_profiles to authenticated;
 
 create function public.corra_guard_profile_status()
 returns trigger
@@ -70,8 +72,9 @@ security definer
 set search_path = ''
 as $$
   select coalesce((
-    select p.birth_date <= (current_date - interval '18 years')::date
+    select coalesce(c.birth_date, p.birth_date) <= (current_date - interval '18 years')::date
     from public.profiles p
+    left join public.corra_profiles c on c.user_id = p.id
     where p.id = p_user
   ), false);
 $$;
@@ -104,10 +107,15 @@ begin
   if not public.corra_is_adult(v_user) then
     raise exception 'not_adult' using errcode = '42501';
   end if;
-  insert into public.corra_profiles (user_id, city_id, phase, plan_week, show_photo, consent_at, conduct_accepted_at)
-  values (v_user, p_city, p_phase, p_plan_week, coalesce(p_show_photo, true), now(), now())
+  insert into public.corra_profiles (user_id, city_id, phase, plan_week, show_photo, consent_at, conduct_accepted_at, birth_date)
+  select v_user, p_city, p_phase, p_plan_week, coalesce(p_show_photo, true), now(), now(), p.birth_date
+  from public.profiles p where p.id = v_user
   on conflict (user_id) do update
-    set city_id = excluded.city_id,
+    set city_id = case when public.corra_profiles.city_changed_at < now() - interval '30 days'
+                       then excluded.city_id else public.corra_profiles.city_id end,
+        city_changed_at = case when public.corra_profiles.city_changed_at < now() - interval '30 days'
+                                and excluded.city_id <> public.corra_profiles.city_id
+                               then now() else public.corra_profiles.city_changed_at end,
         phase = excluded.phase,
         plan_week = excluded.plan_week,
         show_photo = excluded.show_photo,
@@ -118,11 +126,23 @@ begin
 end
 $$;
 
-revoke all on function public.corra_is_adult(uuid) from public, anon;
-revoke all on function public.corra_is_active(uuid) from public, anon;
+create function public.corra_self_active()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.corra_is_active(auth.uid());
+$$;
+
+revoke all on function public.corra_is_adult(uuid) from public, anon, authenticated;
+revoke all on function public.corra_is_active(uuid) from public, anon, authenticated;
+revoke all on function public.corra_self_active() from public, anon;
 revoke all on function public.corra_activate(integer, text, smallint, boolean) from public, anon;
-grant execute on function public.corra_is_adult(uuid) to authenticated;
-grant execute on function public.corra_is_active(uuid) to authenticated;
+grant execute on function public.corra_is_adult(uuid) to service_role;
+grant execute on function public.corra_is_active(uuid) to service_role;
+grant execute on function public.corra_self_active() to authenticated;
 grant execute on function public.corra_activate(integer, text, smallint, boolean) to authenticated;
 
 create table public.corra_blocks (

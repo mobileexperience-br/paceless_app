@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { MessageCircle } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
+import { LoadFailed } from '@/components/corra/LoadFailed';
 import { RatingForm } from '@/components/corra/RatingForm';
 import { ReportSheet } from '@/components/corra/ReportSheet';
 import { SafetyActions } from '@/components/corra/SafetyActions';
@@ -24,7 +25,7 @@ export default function InviteScreen(): ReactElement {
   const now = useCorraNow();
   const { id } = useLocalSearchParams<{ id: string }>();
   const inviteId = typeof id === 'string' ? id : '';
-  const { data: invite, loading, reload } = useCorraInvite(inviteId || null);
+  const { data: invite, loading, error, reload } = useCorraInvite(inviteId || null);
   const userId = user?.id ?? null;
   const sender = invite?.senderId === userId;
   const otherId = invite ? (sender ? invite.recipientId : invite.senderId) : null;
@@ -37,6 +38,7 @@ export default function InviteScreen(): ReactElement {
 
   const renderBody = (): ReactElement => {
     if (loading && !invite) return <ActivityIndicator color={colors.primaryDeep} accessibilityLabel="Carregando convite" />;
+    if (!invite && error) return <LoadFailed message={error} onRetry={() => void reload()} />;
     if (!invite) return <EmptyState title="Convite indisponível" />;
     const name = other?.firstName ?? 'a outra pessoa';
     const started = invite.startsAt.getTime() <= now;
@@ -76,7 +78,7 @@ export default function InviteScreen(): ReactElement {
           <Text variant="caption" color={colors.textSecondary}>{`Aguardando a confirmação de ${name}.`}</Text>
         ) : null}
         {live && started && !rating.rated ? (
-          <RatingForm busy={rating.busy} error={rating.error} onSubmit={(score, feltSafe) => void rating.submitRating(score, feltSafe)} />
+          <RatingForm busy={rating.busy} error={rating.ratingError ?? rating.error} onSubmit={(score, feltSafe) => void rating.submitRating(score, feltSafe)} />
         ) : null}
         {live ? (
           <SafetyActions

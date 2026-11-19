@@ -8,6 +8,7 @@ export interface UseCorraCheckin {
   rated: boolean;
   busy: boolean;
   error: string | null;
+  ratingError: string | null;
   confirm: (activityId: string | null) => Promise<boolean>;
   submitRating: (score: number, feltSafe: boolean) => Promise<void>;
 }
@@ -29,6 +30,7 @@ export function useCorraCheckin(target: Thread | null, startsAt: Date | null, ev
   const state = useCorraLoad(target && startsMs !== null ? load : null, empty);
   const { busy, run } = useCorraAction();
   const [error, setError] = useState<string | null>(null);
+  const [ratingError, setRatingError] = useState<string | null>(null);
   const { reload } = state;
 
   const confirm = useCallback(
@@ -45,11 +47,11 @@ export function useCorraCheckin(target: Thread | null, startsAt: Date | null, ev
     async (score: number, feltSafe: boolean): Promise<void> => {
       if (!target) return;
       const result = await run(() => rate(target, { score, feltSafe }));
-      setError(result.ok ? null : result.message);
+      setRatingError(result.ok ? null : result.message);
       await reload();
     },
     [target, run, reload],
   );
 
-  return { activities: state.data.activities, rated: state.data.rated, busy, error: error ?? state.error, confirm, submitRating };
+  return { activities: state.data.activities, rated: state.data.rated, busy, error: error ?? state.error, ratingError, confirm, submitRating };
 }

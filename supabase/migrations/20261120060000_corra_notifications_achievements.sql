@@ -23,11 +23,12 @@ as $$
 declare
   v_count int;
 begin
-  if new.attended is not true or old.attended is true then
+  if new.attended is not true or new.activity_id is null
+     or (old.attended is true and old.activity_id is not null) then
     return new;
   end if;
   select count(*) into v_count from public.corra_event_participants
-    where user_id = new.user_id and attended;
+    where user_id = new.user_id and attended and activity_id is not null;
   insert into public.user_achievements (user_id, achievement_id, activity_id)
   select new.user_id, a.id, new.activity_id
   from public.achievements a

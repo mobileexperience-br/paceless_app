@@ -28,3 +28,15 @@ Valem as recomendações D1 a D10 da spec enquanto o Pedro não responde. Os lim
 6. Publicar a function `corra` e ligar `EXPO_PUBLIC_CORRA_JUNTO_ENABLED=true` no build de teste.
 7. Cadastrar os moderadores em `corra_moderators`.
 8. Revisão do advogado nos textos de `content/legal/corraJunto.ts`.
+
+## Endurecimento de segurança e limites (revisão de 20/11)
+
+Decisões provisórias, até o Pedro confirmar:
+
+- **Troca de cidade** só pela RPC `corra_set_city`, com carência de 30 dias entre trocas (`corra_profiles.city_changed_at`). `city_id` saiu do grant de update, então não dá para trocar por PATCH direto. A reativação pelo `corra_activate` segue a mesma carência.
+- **Visibilidade por cidade:** a lista de pessoas (`corra_public_profiles`) e a de eventos (`corra_city_events`, que substitui a view `corra_events_public`) só respondem para a cidade do perfil ou para a cidade de uma viagem ainda não encerrada, e viagem depende de `travel_mode` liberado para o tier em `corra_limits`.
+- **Modo viagem e filtros avançados** são lidos de `corra_limits` no servidor (`corra_feature_allowed`). O filtro "percurso acessível" é aplicado dentro de `corra_city_events` e devolve `premium_required` para quem não tem o recurso; o bloqueio no app é só UX.
+- **18+ é autodeclarado** pela data de nascimento do perfil. Na primeira ativação a data é copiada para `corra_profiles.birth_date` e é essa cópia que vale enquanto o perfil do Corra Junto existir; mudar a data no perfil depois não muda o resultado. Apagar os dados do Corra Junto zera a cópia.
+- **Presença:** "Confirmar presença sem atividade" continua existindo, mas só presença com atividade vinculada conta para `events_attended` no perfil público e para os selos.
+- **Funções por uuid** (`corra_is_adult`, `corra_is_active`, `corra_is_premium`) ficaram só para `service_role`. As policies usam `corra_self_active()` e `corra_feature_allowed(key)`, que olham só o próprio usuário.
+- **Concorrência nos limites:** triggers `before insert` em `corra_events`, `corra_invites` e `corra_event_participants` pegam um advisory lock por usuário e recontam `future_events_created`, `events_created_per_week`, `invites_per_week` e `future_events_joined`. A checagem na Edge Function continua como resposta rápida. Sem linha em `corra_limits`, o trigger trata como ilimitado (a Edge Function usa o padrão do código).

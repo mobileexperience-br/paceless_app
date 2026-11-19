@@ -29,11 +29,13 @@ export type ErrorCode =
   | 'unexpected';
 
 export class CorraError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: ErrorCode,
-  ) {
+  readonly status: number;
+  readonly code: ErrorCode;
+
+  constructor(status: number, code: ErrorCode) {
     super(code);
+    this.status = status;
+    this.code = code;
   }
 }
 
@@ -60,8 +62,16 @@ export function respond(status: number, body: Record<string, unknown>): Response
   });
 }
 
+function messageOf(error: unknown): string {
+  if (typeof error !== 'object' || error === null || !('message' in error)) return '';
+  return typeof error.message === 'string' ? error.message : '';
+}
+
 export function unwrap<T>(result: { data: T | null; error: unknown }): T | null {
-  if (result.error) throw new CorraError(500, 'unexpected');
+  if (result.error) {
+    if (messageOf(result.error).includes('limit_reached')) throw new CorraError(429, 'limit_reached');
+    throw new CorraError(500, 'unexpected');
+  }
   return result.data;
 }
 

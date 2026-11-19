@@ -20,6 +20,7 @@ export const corraErrorCodes = [
   'phone_missing',
   'phone_banned',
   'premium_required',
+  'city_cooldown',
   'offline',
   'unexpected',
 ] as const;
@@ -44,6 +45,7 @@ export const corraErrorMessages: Record<CorraErrorCode, string> = {
   phone_missing: 'Confirme um número de telefone na sua conta para continuar.',
   phone_banned: 'Este telefone não pode usar o Corra Junto.',
   premium_required: 'Recurso disponível no Premium.',
+  city_cooldown: 'Você trocou de cidade há pouco. Dá para trocar de novo 30 dias depois da última troca.',
   offline: 'Sem conexão. Verifique sua internet e tente de novo.',
   unexpected: 'Algo deu errado. Tente novamente.',
 };

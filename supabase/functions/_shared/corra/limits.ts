@@ -39,8 +39,3 @@ export function limitFor(key: LimitKey, tier: CorraTier, overrides?: Map<string,
 export function isWithinLimit(used: number, limit: number | null): boolean {
   return limit === null || used < limit;
 }
-
-export function isFeatureAllowed(key: LimitKey, tier: CorraTier, overrides?: Map<string, number | null>): boolean {
-  const value = limitFor(key, tier, overrides);
-  return value === null || value > 0;
-}

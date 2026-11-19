@@ -1,3 +1,25 @@
+create function public.corra_can_view_city(p_city integer)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.corra_profiles c
+    where c.user_id = auth.uid() and c.city_id = p_city
+  ) or (
+    public.corra_feature_allowed('travel_mode')
+    and exists (
+      select 1 from public.corra_trips t
+      where t.user_id = auth.uid() and t.city_id = p_city and t.ends_on >= current_date
+    )
+  );
+$$;
+
+revoke all on function public.corra_can_view_city(integer) from public, anon;
+grant execute on function public.corra_can_view_city(integer) to authenticated;
+
 create function public.corra_public_profiles(p_city integer, p_phase text default null)
 returns table (
   user_id uuid, first_name text, avatar_path text, phase text, plan_week smallint,
@@ -11,7 +33,7 @@ declare
   v_user uuid := auth.uid();
   v_limit int;
 begin
-  if not public.corra_is_active(v_user) then
+  if not public.corra_is_active(v_user) or not public.corra_can_view_city(p_city) then
     return;
   end if;
   select coalesce(l.value, 30) into v_limit from public.corra_limits l
@@ -29,7 +51,7 @@ begin
            case when c.show_photo then p.avatar_path end,
            c.phase, c.plan_week, c.city_id,
            (select count(*)::int from public.corra_event_participants ep
-              where ep.user_id = c.user_id and ep.attended)
+              where ep.user_id = c.user_id and ep.attended and ep.activity_id is not null)
     from public.corra_profiles c
     join public.profiles p on p.id = c.user_id
     where c.status = 'active'
@@ -59,7 +81,7 @@ as $$
          case when c.show_photo then p.avatar_path end,
          c.phase, c.plan_week, c.city_id, ci.name,
          (select count(*)::int from public.corra_event_participants ep
-            where ep.user_id = c.user_id and ep.attended),
+            where ep.user_id = c.user_id and ep.attended and ep.activity_id is not null),
          coalesce((select array_agg(a.code order by ua.earned_at)
             from public.user_achievements ua
             join public.achievements a on a.id = ua.achievement_id

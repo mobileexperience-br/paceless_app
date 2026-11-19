@@ -30,10 +30,14 @@ export async function activateCorra(input: ActivateInput): Promise<void> {
   );
 }
 
-export type ProfileChanges = Partial<{ city_id: number; phase: CorraPhase; plan_week: number | null; show_photo: boolean; status: 'active' | 'paused' }>;
+export type ProfileChanges = Partial<{ phase: CorraPhase; plan_week: number | null; show_photo: boolean; status: 'active' | 'paused' }>;
 
 export async function updateCorraProfile(userId: string, changes: ProfileChanges): Promise<void> {
   await run(corraClient().from('corra_profiles').update(changes).eq('user_id', userId).select('user_id'));
+}
+
+export async function setCorraCity(cityId: number): Promise<void> {
+  await run(corraClient().rpc('corra_set_city', { p_city: cityId }));
 }
 
 export async function searchCities(term: string): Promise<City[]> {
@@ -56,12 +60,10 @@ export interface EventFilters {
 
 export async function fetchEvents(cityId: number, filters: EventFilters): Promise<EventSummary[]> {
   let query = corraClient()
-    .from('corra_events_public')
+    .rpc('corra_city_events', { p_city: cityId, p_accessible_only: filters.accessibleOnly })
     .select(eventColumns)
-    .eq('city_id', cityId)
     .gt('starts_at', new Date().toISOString());
   if (filters.phase) query = query.eq('phase', filters.phase);
-  if (filters.accessibleOnly) query = query.eq('accessible_route', true);
   if (filters.date) {
     const start = new Date(`${filters.date}T00:00:00-03:00`);
     query = query.gte('starts_at', start.toISOString()).lt('starts_at', new Date(start.getTime() + 86_400_000).toISOString());
@@ -73,9 +75,8 @@ export async function fetchEvents(cityId: number, filters: EventFilters): Promis
 export async function fetchEventsBetween(cityId: number, from: string, to: string): Promise<EventSummary[]> {
   const data = await run(
     corraClient()
-      .from('corra_events_public')
+      .rpc('corra_city_events', { p_city: cityId })
       .select(eventColumns)
-      .eq('city_id', cityId)
       .gte('starts_at', new Date(`${from}T00:00:00-03:00`).toISOString())
       .lt('starts_at', new Date(new Date(`${to}T00:00:00-03:00`).getTime() + 86_400_000).toISOString())
       .order('starts_at')

@@ -49,7 +49,7 @@ update public.profiles set name = 'Bia Teste', birth_date = '1992-01-01' where i
 update public.profiles set name = 'Caio Teste', birth_date = (current_date - interval '16 years')::date where id = '00000000-0000-4000-8000-0000000c0a03';
 
 insert into public.ibge_cities (id, name, uf, search_name)
-values (3550308, 'São Paulo', 'SP', 'sao paulo')
+values (3550308, 'São Paulo', 'SP', 'sao paulo'), (3304557, 'Rio de Janeiro', 'RJ', 'rio de janeiro')
 on conflict (id) do nothing;
 
 select pg_temp.act_as('00000000-0000-4000-8000-0000000c0a01');
@@ -89,7 +89,7 @@ select pg_temp.expect_true(
   'tabela base invisivel para nao participante'
 );
 select pg_temp.expect_true(
-  exists (select 1 from public.corra_events_public where id = '00000000-0000-4000-8000-0000000c0e01'),
+  exists (select 1 from public.corra_city_events(3550308) where id = '00000000-0000-4000-8000-0000000c0e01'),
   'evento aparece na view publica'
 );
 select pg_temp.expect_true(
@@ -103,7 +103,7 @@ select pg_temp.expect_true(
   'bloqueado some da lista de pessoas'
 );
 select pg_temp.expect_true(
-  not exists (select 1 from public.corra_events_public where id = '00000000-0000-4000-8000-0000000c0e01'),
+  not exists (select 1 from public.corra_city_events(3550308) where id = '00000000-0000-4000-8000-0000000c0e01'),
   'evento de bloqueado some da lista'
 );
 
@@ -132,5 +132,52 @@ select pg_temp.expect_true(
   >= (select value from public.corra_limits where key = 'invites_per_week' and tier = 'free'),
   'free ja atingiu o limite semanal de convites (a function corra recusa o segundo)'
 );
+
+do $$
+begin
+  insert into public.corra_invites (sender_id, recipient_id, starts_at, meeting_point, city_id)
+  values ('00000000-0000-4000-8000-0000000c0a02', '00000000-0000-4000-8000-0000000c0a01', now() + interval '4 days', 'Praça central', 3550308);
+  raise exception 'trigger deixou passar o segundo convite';
+exception when raise_exception then
+  if sqlerrm <> 'limit_reached' then raise; end if;
+end
+$$;
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000c0a02');
+select pg_temp.expect_true(
+  not exists (select 1 from public.corra_public_profiles(3304557)),
+  'free nao lista pessoas de outra cidade'
+);
+select pg_temp.expect_true(
+  not exists (select 1 from public.corra_city_events(3304557)),
+  'free nao lista eventos de outra cidade'
+);
+
+do $$
+begin
+  update public.corra_profiles set city_id = 3304557 where user_id = auth.uid();
+  raise exception 'city_id editavel direto';
+exception when insufficient_privilege then
+  null;
+end
+$$;
+
+do $$
+begin
+  perform public.corra_set_city(3304557);
+  raise exception 'troca de cidade sem carencia';
+exception when raise_exception then
+  if sqlerrm <> 'city_cooldown' then raise; end if;
+end
+$$;
+
+do $$
+begin
+  perform public.corra_is_premium('00000000-0000-4000-8000-0000000c0a01');
+  raise exception 'corra_is_premium exposta';
+exception when insufficient_privilege then
+  null;
+end
+$$;
 
 rollback;

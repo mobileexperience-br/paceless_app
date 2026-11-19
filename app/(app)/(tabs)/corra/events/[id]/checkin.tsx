@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Button, Card, EmptyState, InlineError, ListRow, Screen, ScreenHeader, Text } from '@/components';
+import { LoadFailed } from '@/components/corra/LoadFailed';
 import { RatingForm } from '@/components/corra/RatingForm';
 import { formatEventDate } from '@/lib/corraFormat';
 import { useCorraCheckin } from '@/hooks/useCorraCheckin';
@@ -16,7 +17,7 @@ export default function CheckinScreen(): ReactElement {
   const { user } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   const eventId = typeof id === 'string' ? id : '';
-  const { data, loading, reload } = useCorraEvent(eventId || null);
+  const { data, loading, error, reload } = useCorraEvent(eventId || null);
   const event = data.event;
   const thread = useMemo(() => (eventId ? { eventId } : null), [eventId]);
   const eventUser = useMemo(() => (user && eventId ? { eventId, userId: user.id } : null), [user, eventId]);
@@ -28,6 +29,7 @@ export default function CheckinScreen(): ReactElement {
 
   const renderBody = (): ReactElement => {
     if (loading && !event) return <ActivityIndicator color={colors.primaryDeep} accessibilityLabel="Carregando" />;
+    if (error && !event) return <LoadFailed message={error} onRetry={() => void reload()} />;
     if (!event?.joined) return <EmptyState title="Check-in indisponível" description="Só quem confirmou presença faz check-in." />;
     return (
       <>
@@ -72,7 +74,7 @@ export default function CheckinScreen(): ReactElement {
             Obrigado pela avaliação.
           </Text>
         ) : (
-          <RatingForm busy={checkin.busy} error={null} onSubmit={(score, feltSafe) => void checkin.submitRating(score, feltSafe)} />
+          <RatingForm busy={checkin.busy} error={checkin.ratingError} onSubmit={(score, feltSafe) => void checkin.submitRating(score, feltSafe)} />
         )}
       </>
     );

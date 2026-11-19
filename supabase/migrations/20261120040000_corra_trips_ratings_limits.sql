@@ -14,8 +14,27 @@ as $$
   );
 $$;
 
-revoke all on function public.corra_is_premium(uuid) from public, anon;
-grant execute on function public.corra_is_premium(uuid) to authenticated;
+create function public.corra_feature_allowed(p_key text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  return coalesce((
+    select l.value is null or l.value > 0
+    from public.corra_limits l
+    where l.key = p_key
+      and l.tier = case when public.corra_is_premium(auth.uid()) then 'premium' else 'free' end
+  ), false);
+end
+$$;
+
+revoke all on function public.corra_is_premium(uuid) from public, anon, authenticated;
+revoke all on function public.corra_feature_allowed(text) from public, anon;
+grant execute on function public.corra_is_premium(uuid) to service_role;
+grant execute on function public.corra_feature_allowed(text) to authenticated;
 
 create table public.corra_trips (
   id uuid primary key default gen_random_uuid(),
@@ -39,15 +58,20 @@ create policy "corra_trips_insert_own_premium"
   on public.corra_trips for insert to authenticated
   with check (
     (select auth.uid()) = user_id
-    and public.corra_is_premium((select auth.uid()))
-    and public.corra_is_active((select auth.uid()))
+    and public.corra_feature_allowed('travel_mode')
+    and public.corra_self_active()
     and ends_on >= current_date
   );
 
 create policy "corra_trips_update_own"
   on public.corra_trips for update to authenticated
   using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id and public.corra_is_premium((select auth.uid())));
+  with check (
+    (select auth.uid()) = user_id
+    and public.corra_feature_allowed('travel_mode')
+    and public.corra_self_active()
+    and ends_on >= current_date
+  );
 
 create policy "corra_trips_delete_own"
   on public.corra_trips for delete to authenticated
@@ -122,7 +146,7 @@ create policy "corra_city_watch_select_own"
 
 create policy "corra_city_watch_insert_own"
   on public.corra_city_watch for insert to authenticated
-  with check ((select auth.uid()) = user_id and public.corra_is_active((select auth.uid())));
+  with check ((select auth.uid()) = user_id and public.corra_self_active());
 
 create policy "corra_city_watch_delete_own"
   on public.corra_city_watch for delete to authenticated
