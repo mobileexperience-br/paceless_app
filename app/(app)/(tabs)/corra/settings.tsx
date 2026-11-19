@@ -11,6 +11,7 @@ import { messageOf } from '@/hooks/useCorraLoad';
 import { useCorraBlocks } from '@/hooks/useCorraBlocks';
 import { useCorraProfile } from '@/hooks/useCorraProfile';
 import { useCorraPushPrefs } from '@/hooks/useCorraPushPrefs';
+import { useIsCorraModerator } from '@/hooks/useCorraModeration';
 import { useDialog } from '@/hooks/useDialog';
 import { layout, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -22,6 +23,7 @@ export default function CorraSettingsScreen(): ReactElement {
   const { profile, userId, error, reload } = useCorraProfile();
   const push = useCorraPushPrefs(userId);
   const blocks = useCorraBlocks(profile !== null);
+  const moderator = useIsCorraModerator();
 
   const update = async (changes: Parameters<typeof updateCorraProfile>[1]): Promise<void> => {
     if (!userId) return;
@@ -100,6 +102,7 @@ export default function CorraSettingsScreen(): ReactElement {
         <Text variant="caption" color={colors.textSecondary}>
           Perfil pausado não aparece para ninguém e não recebe convites.
         </Text>
+        {moderator ? <Button label="Painel de moderação" variant="secondary" onPress={() => { router.push('/moderation'); }} /> : null}
         <Button label="Apagar todos os dados do Corra Junto" variant="danger" onPress={() => void removeAll()} />
       </View>
     </Screen>

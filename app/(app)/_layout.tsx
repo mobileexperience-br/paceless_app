@@ -110,6 +110,7 @@ export default function AppLayout(): ReactElement | null {
       <Stack.Screen name="workout/summary" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="plan-paywall" options={{ presentation: 'modal' }} />
       <Stack.Screen name="achievements" />
+      <Stack.Screen name="moderation" />
     </Stack>
   );
 }
