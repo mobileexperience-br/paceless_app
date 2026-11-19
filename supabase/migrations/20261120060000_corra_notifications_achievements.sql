@@ -38,7 +38,7 @@ end
 $$;
 
 create trigger corra_event_participants_award
-  after update of attended on public.corra_event_participants
+  after update on public.corra_event_participants
   for each row execute function public.corra_award_event_badges();
 
 create function public.corra_award_pair_badges()
@@ -66,7 +66,7 @@ end
 $$;
 
 create trigger corra_invites_award
-  after update of status on public.corra_invites
+  after update on public.corra_invites
   for each row execute function public.corra_award_pair_badges();
 
 revoke all on function public.corra_award_event_badges() from public, anon, authenticated;

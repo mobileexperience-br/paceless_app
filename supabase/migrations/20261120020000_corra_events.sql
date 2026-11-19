@@ -131,7 +131,6 @@ create trigger corra_event_participants_guard_checkin
 create function public.corra_guard_creator_leave()
 returns trigger
 language plpgsql
-security definer
 set search_path = ''
 as $$
 begin
