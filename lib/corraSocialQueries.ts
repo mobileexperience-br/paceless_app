@@ -56,9 +56,18 @@ export async function hasRated(target: Thread): Promise<boolean> {
   return Array.isArray(data) && data.length > 0;
 }
 
-export async function fetchBlockedIds(): Promise<string[]> {
-  const data = await run(corraClient().from('corra_blocks').select('blocked_id'));
-  return parseList(data, (row) => (isRecord(row) && typeof row['blocked_id'] === 'string' ? row['blocked_id'] : null));
+export interface BlockedPerson {
+  userId: string;
+  firstName: string;
+}
+
+function parseBlocked(row: unknown): BlockedPerson | null {
+  if (!isRecord(row) || typeof row['user_id'] !== 'string') return null;
+  return { userId: row['user_id'], firstName: typeof row['first_name'] === 'string' ? row['first_name'] : '' };
+}
+
+export async function fetchBlocked(): Promise<BlockedPerson[]> {
+  return parseList(await run(corraClient().rpc('corra_my_blocks')), parseBlocked);
 }
 
 export async function blockUser(userId: string): Promise<void> {

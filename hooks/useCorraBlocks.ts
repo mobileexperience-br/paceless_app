@@ -1,15 +1,15 @@
 import { useCallback } from 'react';
-import { blockUser, fetchBlockedIds, unblockUser } from '@/lib/corraSocialQueries';
+import { blockUser, fetchBlocked, unblockUser, type BlockedPerson } from '@/lib/corraSocialQueries';
 import { useCorraAction, useCorraLoad, type CorraLoad } from '@/hooks/useCorraLoad';
 
-export interface UseCorraBlocks extends CorraLoad<string[]> {
+export interface UseCorraBlocks extends CorraLoad<BlockedPerson[]> {
   busy: boolean;
   block: (userId: string) => Promise<string | null>;
   unblock: (userId: string) => Promise<string | null>;
 }
 
 export function useCorraBlocks(enabled: boolean): UseCorraBlocks {
-  const state = useCorraLoad<string[]>(enabled ? fetchBlockedIds : null, []);
+  const state = useCorraLoad<BlockedPerson[]>(enabled ? fetchBlocked : null, []);
   const { busy, run } = useCorraAction();
   const { reload } = state;
   const block = useCallback(

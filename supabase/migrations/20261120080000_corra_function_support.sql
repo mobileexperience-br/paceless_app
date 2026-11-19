@@ -89,3 +89,20 @@ $$;
 revoke all on function public.corra_dispatch_reminders() from public, anon, authenticated;
 
 select cron.schedule('corra_dispatch_reminders', '*/15 * * * *', 'select public.corra_dispatch_reminders()');
+
+create function public.corra_my_blocks()
+returns table (user_id uuid, first_name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.blocked_id, split_part(p.name, ' ', 1)
+  from public.corra_blocks b
+  join public.profiles p on p.id = b.blocked_id
+  where b.blocker_id = auth.uid()
+  order by b.created_at desc;
+$$;
+
+revoke all on function public.corra_my_blocks() from public, anon;
+grant execute on function public.corra_my_blocks() to authenticated;
