@@ -80,7 +80,7 @@ export interface WatchProvider {
   refresh(connection: Connection): Promise<TokenSet | null>;
   fetchUserId(tokens: TokenSet): Promise<string>;
   parseWebhook(req: Request, body: string): Promise<WebhookResult>;
-  fetchActivity(connection: Connection, url: string): Promise<NormalizedActivity | null>;
+  fetchActivity(connection: Connection, url: string): Promise<NormalizedActivity[]>;
   revoke(connection: Connection): Promise<void>;
   sendWorkout: SendWorkout | null;
 }

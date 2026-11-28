@@ -4,21 +4,27 @@ import { deleteConnection, findByExternal, markReconnect, touchLastSync, usableC
 import { json, notConfigured } from '../_shared/watch/config.ts';
 import { storeActivity } from '../_shared/watch/ingest.ts';
 import { getProvider, isProviderId } from '../_shared/watch/registry.ts';
-import { ProviderError, type NormalizedActivity, type WatchProvider, type WebhookEvent } from '../_shared/watch/types.ts';
+import { ProviderError, type Connection, type NormalizedActivity, type WatchProvider, type WebhookEvent } from '../_shared/watch/types.ts';
 
-async function resolveActivity(
+async function resolveActivities(
   admin: SupabaseClient,
   provider: WatchProvider,
   event: WebhookEvent,
-  connection: Awaited<ReturnType<typeof findByExternal>>,
-): Promise<NormalizedActivity | null> {
-  if (event.activity !== null || event.activityUrl === null || connection === null) return event.activity;
+  connection: Connection,
+): Promise<NormalizedActivity[]> {
+  if (event.activity !== null) return [event.activity];
+  if (event.activityUrl === null) return [];
   try {
     const ready = await usableConnection(admin, connection);
     return await provider.fetchActivity(ready, event.activityUrl);
   } catch (error) {
-    if (error instanceof ProviderError && error.code === 'reconnect_required') await markReconnect(admin, connection);
-    return null;
+    if (!(error instanceof ProviderError)) throw error;
+    if (error.code === 'reconnect_required') {
+      await markReconnect(admin, connection);
+      return [];
+    }
+    if (error.code === 'permission_missing') return [];
+    throw error;
   }
 }
 
@@ -29,9 +35,11 @@ async function processEvent(admin: SupabaseClient, provider: WatchProvider, even
     await deleteConnection(admin, connection);
     return;
   }
-  const activity = await resolveActivity(admin, provider, event, connection);
-  if (activity === null) return;
-  const stored = await storeActivity(admin, connection, activity);
+  const activities = await resolveActivities(admin, provider, event, connection);
+  let stored = false;
+  for (const activity of activities) {
+    if (await storeActivity(admin, connection, activity)) stored = true;
+  }
   if (stored) await touchLastSync(admin, connection);
 }
 

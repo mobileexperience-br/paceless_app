@@ -121,12 +121,11 @@ async function sendWorkout(
   return { externalWorkoutId: workoutId, externalScheduleId: scheduleId };
 }
 
-async function fetchPingedActivity(connection: Connection, url: string): Promise<NormalizedActivity | null> {
-  if (!url.startsWith(`${API_BASE}/`)) return null;
+async function fetchPingedActivities(connection: Connection, url: string): Promise<NormalizedActivity[]> {
+  if (!url.startsWith(`${API_BASE}/`)) return [];
   const { body } = await authorizedFetch(connection, url.slice(API_BASE.length), { method: 'GET' });
   const items = Array.isArray(body) ? (body as unknown[]) : [];
-  const first = items.find(isRecord);
-  return first === undefined ? null : parseGarminActivity(first);
+  return items.filter(isRecord).flatMap((item) => parseGarminActivity(item) ?? []);
 }
 
 export const garminProvider: WatchProvider = {
@@ -173,7 +172,7 @@ export const garminProvider: WatchProvider = {
     }
     return { ok: true, events: parseGarminPayload(payload), reply: null };
   },
-  fetchActivity: fetchPingedActivity,
+  fetchActivity: fetchPingedActivities,
   async revoke(connection) {
     await authorizedFetch(connection, '/wellness-api/rest/user/registration', { method: 'DELETE' });
   },

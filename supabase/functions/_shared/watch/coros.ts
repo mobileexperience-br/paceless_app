@@ -135,7 +135,7 @@ export const corosProvider: WatchProvider = {
     });
     return { ok: true, events: parseCorosPayload(payload), reply };
   },
-  fetchActivity: () => Promise.resolve(null),
+  fetchActivity: () => Promise.resolve([]),
   async revoke(connection) {
     await fetchJson(`${apiBase()}/oauth2/deauthorize?token=${encodeURIComponent(connection.accessToken)}`, {
       method: 'POST',

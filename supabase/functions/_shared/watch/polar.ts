@@ -138,14 +138,15 @@ export const polarProvider: WatchProvider = {
     return { ok: true, events: event ? [event] : [], reply: null };
   },
   async fetchActivity(connection, url) {
-    if (!url.startsWith(`${API_BASE}/`)) return null;
+    if (!url.startsWith(`${API_BASE}/`)) return [];
     const { status, body } = await fetchJson(url, {
       method: 'GET',
       headers: { Accept: 'application/json', Authorization: `Bearer ${connection.accessToken}` },
     });
     if (status === 401) throw new ProviderError('reconnect_required', 'polar 401');
     if (status >= 400) throw new ProviderError('upstream', `polar exercise ${String(status)}`);
-    return parsePolarExercise(body);
+    const exercise = parsePolarExercise(body);
+    return exercise === null ? [] : [exercise];
   },
   async revoke(connection) {
     await fetchJson(`${API_BASE}/v3/users/${connection.externalUserId}`, {

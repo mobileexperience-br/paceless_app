@@ -111,29 +111,49 @@ function needsRefresh(connection: Connection): boolean {
   return new Date(connection.accessExpiresAt).getTime() - Date.now() < REFRESH_MARGIN_MS;
 }
 
+async function reload(admin: SupabaseClient, connection: Connection): Promise<Connection | null> {
+  const { data } = await admin.from('watch_connections').select(COLUMNS).eq('id', connection.id).maybeSingle<ConnectionRow>();
+  return data ? await toConnection(data) : null;
+}
+
+function refreshedElsewhere(current: Connection | null, connection: Connection): current is Connection {
+  return current !== null && current.status === 'active' && current.accessExpiresAt !== connection.accessExpiresAt;
+}
+
+async function refreshTokens(admin: SupabaseClient, connection: Connection): Promise<Connection> {
+  const tokens = await getProvider(connection.provider).refresh(connection);
+  if (tokens === null) return connection;
+  const next: Connection = {
+    ...connection,
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken ?? connection.refreshToken,
+    accessExpiresAt: tokens.expiresAt,
+  };
+  const { data } = await admin
+    .from('watch_connections')
+    .update({
+      access_token: await encryptToken(tokenKey(), next.accessToken),
+      refresh_token: await sealed(next.refreshToken),
+      access_expires_at: next.accessExpiresAt,
+    })
+    .eq('id', connection.id)
+    .eq('access_expires_at', connection.accessExpiresAt)
+    .select('id');
+  if (Array.isArray(data) && data.length > 0) return next;
+  const current = await reload(admin, connection);
+  return refreshedElsewhere(current, connection) ? current : next;
+}
+
 export async function usableConnection(admin: SupabaseClient, connection: Connection): Promise<Connection> {
   if (connection.status === 'reconnect_required') throw new ProviderError('reconnect_required', 'reconnect');
   if (!needsRefresh(connection)) return connection;
   try {
-    const tokens = await getProvider(connection.provider).refresh(connection);
-    if (tokens === null) return connection;
-    const next: Connection = {
-      ...connection,
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken ?? connection.refreshToken,
-      accessExpiresAt: tokens.expiresAt,
-    };
-    await admin
-      .from('watch_connections')
-      .update({
-        access_token: await encryptToken(tokenKey(), next.accessToken),
-        refresh_token: await sealed(next.refreshToken),
-        access_expires_at: next.accessExpiresAt,
-      })
-      .eq('id', connection.id);
-    return next;
+    return await refreshTokens(admin, connection);
   } catch (error) {
-    if (error instanceof ProviderError && error.code === 'reconnect_required') await markReconnect(admin, connection);
+    if (!(error instanceof ProviderError) || error.code !== 'reconnect_required') throw error;
+    const current = await reload(admin, connection);
+    if (refreshedElsewhere(current, connection)) return current;
+    await markReconnect(admin, connection);
     throw error;
   }
 }
