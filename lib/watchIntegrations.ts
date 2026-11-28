@@ -64,8 +64,7 @@ export async function disconnectWatch(provider: WatchProvider, deleteImported: b
 export async function sendWorkoutToWatch(
   userPlanWorkoutId: string,
   provider: WatchProvider,
-  today: string,
 ): Promise<WatchResult> {
-  const { failure } = await invoke('watch-send-workout', { userPlanWorkoutId, provider, today });
+  const { failure } = await invoke('watch-send-workout', { userPlanWorkoutId, provider });
   return failure === null ? { ok: true } : failed(failure);
 }

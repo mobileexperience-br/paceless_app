@@ -4,14 +4,13 @@ import { corsHeaders, json, notConfigured } from '../_shared/watch/config.ts';
 import { toPlannedWorkout, type WorkoutSourceRow } from '../_shared/watch/plannedWorkout.ts';
 import { getProvider, isProviderId } from '../_shared/watch/registry.ts';
 import { ProviderError } from '../_shared/watch/types.ts';
+import { userToday } from '../_shared/watch/userToday.ts';
 
 interface RequestBody {
   userPlanWorkoutId?: unknown;
   provider?: unknown;
-  today?: unknown;
 }
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const errorStatus: Record<string, number> = {
@@ -37,8 +36,7 @@ async function handle(request: Request): Promise<Response> {
   const admin = adminClient();
   if (!admin) return json(500, { error: 'function_not_configured' });
 
-  const today =
-    typeof body.today === 'string' && DATE_PATTERN.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
+  const today = await userToday(admin, userId);
   const { data } = await admin
     .from('user_plan_workouts')
     .select('id,scheduled_date,status,plan_workouts(title,kind,zone,target_duration_minutes,target_distance_meters,steps)')

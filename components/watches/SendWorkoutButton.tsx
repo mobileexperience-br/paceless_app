@@ -5,7 +5,6 @@ import { Button } from '@/components/Button';
 import { InlineError } from '@/components/InlineError';
 import { Text } from '@/components/Text';
 import { useWatchConnections } from '@/hooks/useWatchConnections';
-import { localToday } from '@/lib/planDates';
 import { failureMessage, sentLabel, watchProviders } from '@/lib/watchCopy';
 import { sendWorkoutToWatch, WATCH_INTEGRATIONS_ENABLED } from '@/lib/watchIntegrations';
 import { spacing } from '@/theme';
@@ -34,7 +33,7 @@ export function SendWorkoutButton({ sessionId }: SendWorkoutButtonProps): ReactE
     setSending(provider);
     setError(null);
     setSent(null);
-    void sendWorkoutToWatch(sessionId, provider, localToday()).then((result) => {
+    void sendWorkoutToWatch(sessionId, provider).then((result) => {
       setSending(null);
       if (result.ok) setSent(provider);
       else setError(failureMessage(result.failure));
