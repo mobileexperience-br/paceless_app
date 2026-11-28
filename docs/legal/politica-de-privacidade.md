@@ -14,7 +14,6 @@ dos seus dados pessoais é:
 
 - **Razão social:** PEDRO HENRIQUE ARAUJO DIAS - ME
 - **CNPJ:** 34.161.561/0001-94
-- **Endereço:** [ENDEREÇO]
 - **Contato de privacidade:** contato@mxpbr.com.br
 - **Encarregado pelo tratamento de dados (DPO):** Pedro Henrique Araújo Dias, pelo e-mail contato@mxpbr.com.br
 
@@ -264,6 +263,6 @@ A data no topo indica a versão vigente.
 
 ## 15. Contato
 
-PEDRO HENRIQUE ARAUJO DIAS - ME · CNPJ 34.161.561/0001-94 · [ENDEREÇO]
+PEDRO HENRIQUE ARAUJO DIAS - ME · CNPJ 34.161.561/0001-94
 
 E-mail: contato@mxpbr.com.br · Encarregado (DPO): Pedro Henrique Araújo Dias
