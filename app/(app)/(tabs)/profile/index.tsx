@@ -8,6 +8,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useDialog } from '@/hooks/useDialog';
 import { useSession } from '@/hooks/useSession';
 import { Avatar, Card, ListRow, Screen, ScreenTitle, Text } from '@/components';
+import { WATCH_INTEGRATIONS_ENABLED } from '@/lib/watchIntegrations';
 import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -20,6 +21,7 @@ const menu: MenuItem[] = [
   { label: 'Minha conta', href: '/profile/account' },
   { label: 'Preferências', href: '/profile/preferences' },
   { label: 'Dispositivos conectados', href: '/profile/devices' },
+  ...(WATCH_INTEGRATIONS_ENABLED ? [{ label: 'Relógios conectados', href: '/profile/watches' } satisfies MenuItem] : []),
   { label: 'Notificações', href: '/notifications' },
   { label: 'Ajuda e suporte', href: '/profile/help' },
 ];

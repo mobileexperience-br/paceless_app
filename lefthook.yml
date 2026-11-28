@@ -3,7 +3,7 @@ pre-commit:
   commands:
     lint:
       glob: "*.{js,jsx,ts,tsx}"
-      run: npx eslint --max-warnings 0 {staged_files}
+      run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
     typecheck:
       glob: "*.{ts,tsx}"
       run: npx tsc --noEmit

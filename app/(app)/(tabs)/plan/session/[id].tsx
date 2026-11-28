@@ -4,6 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, CheckCircle, EmptyState, Screen, ScreenHeader, Text } from '@/components';
 import { StepList } from '@/components/plan/StepList';
+import { SendWorkoutButton } from '@/components/watches/SendWorkoutButton';
 import { NoPlanState, PlanError, PlanLoading } from '@/components/plan/PlanStates';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
@@ -101,7 +102,6 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
   const completedOn = session.completedAt
     ? formatLongDate(localToday(new Date(session.completedAt)))
     : formatLongDate(session.date);
-
   const startPlanSession = (): void => {
     void startWorkout(session.id, { directResume: resumable });
   };
@@ -145,6 +145,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
         {!isCompleted && isRun && startable ? (
           <Button label="Iniciar treino" onPress={startPlanSession} />
         ) : null}
+        {!isCompleted && isRun && session.date >= today ? <SendWorkoutButton sessionId={session.id} /> : null}
         {!isCompleted && isRun && !startable && upcoming ? (
           <Text variant="caption" color={colors.textSecondary} center>
             Libera quando você avançar de semana.

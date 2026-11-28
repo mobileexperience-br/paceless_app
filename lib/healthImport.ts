@@ -178,7 +178,7 @@ export async function importWorkouts(
     supabase
       .from('activities')
       .select('started_at,ended_at')
-      .eq('source', 'paceless')
+      .in('source', ['paceless', 'garmin', 'polar', 'coros'])
       .gte('started_at', windowStart),
   );
   if (own.error) throw new Error(own.error.message);

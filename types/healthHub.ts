@@ -4,7 +4,9 @@ export type HealthProvider = 'healthkit' | 'health_connect';
 
 export type DeviceProvider = HealthProvider | 'ble_hr';
 
-export type ActivitySource = 'paceless' | HealthProvider;
+export type CloudSource = 'garmin' | 'polar' | 'coros';
+
+export type ActivitySource = 'paceless' | HealthProvider | CloudSource;
 
 export type HubAvailability = 'available' | 'unsupported' | 'needsUpdate';
 

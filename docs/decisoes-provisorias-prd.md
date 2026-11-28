@@ -204,3 +204,9 @@ Status: decisão de produto pendente. Hoje, uma corrida livre sem distância e s
 | DP-160 | Ao trocar a frequência, a combinação de dias volta à original quando ela pertence ao novo grupo e a combinação atual não serve. Assim a edição volta a não ficar "alterada" ao retornar ao grupo original. | QA rodada 11, C-M01 |
 | DP-161 | `notification_settings.training_days` passa a ter a mesma regra de `profiles` (sem duplicatas, valores 1 a 7), via `training_days_are_valid`. Linhas existentes foram normalizadas antes (nenhuma estava inválida). Migração `20261109140000_notification_training_days_valid.sql`, aplicada no remoto. | QA rodada 11, B13-NOTIF-DAYS-UNVALIDATED |
 | DP-162 | Atividade salva sem cota (`quota`) não liquida a sessão do plano. Liquidação só com `saved`, `saved_unlinked` ou `queued`. Na tela de resumo, a liquidação virou fire-and-forget para não travar a UI offline. | QA rodada 11, C-M02 |
+
+## Integrações de relógio pela nuvem
+
+| id | decisão | origem |
+|---|---|---|
+| DP-163 | Garmin, Polar e COROS pela nuvem (branch `feat/watch-integrations`). Tokens em `watch_connections` (texto puro, tabela sem acesso do app: RLS sem policy e `revoke`), criptografia fica pendente antes de produção. Uma Edge Function por papel (`watch-oauth-start`, `watch-oauth-callback`, `watch-webhook`, `watch-send-workout`, `watch-disconnect`) com a marca como parâmetro. Tudo atrás da flag `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED` (desligada) e de secrets ausentes (503 `integration_not_configured`). OAuth pelo navegador do sistema com `Linking.openURL` e retorno por `paceless://watches`, sem `expo-web-browser` para não mudar o runtime nativo. Importação só do resumo; a primeira fonte que chegar fica (dedupe de 50% no servidor e no `healthImport`). Exportar treino só na Garmin; Polar não tem API; COROS fica "a confirmar". Migration `20261108120000_watch_connections.sql` não aplicada. Pedro precisa liberar as credenciais. | Pedido do Pedro (apps das marcas) |

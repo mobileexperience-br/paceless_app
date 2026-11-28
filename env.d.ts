@@ -12,5 +12,6 @@ declare namespace NodeJS {
     EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?: string;
     EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?: string;
     EXPO_PUBLIC_PAYWALL_ENABLED?: string;
+    EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED?: string;
   }
 }

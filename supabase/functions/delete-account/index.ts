@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { disconnectAll } from '../_shared/watch/disconnect.ts';
 
 const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -108,6 +109,8 @@ async function handle(request: Request): Promise<Response> {
       return respond(500, { error: 'Could not delete account' });
     }
   }
+
+  await disconnectAll(adminClient, data.user.id).catch(() => undefined);
 
   if (!(await deleteRevenueCatSubscriber(data.user.id, activeSubscriptions.length > 0))) {
     return respond(502, { error: 'Could not delete account' });

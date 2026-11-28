@@ -330,3 +330,13 @@ Sequência: (1) `20261029000000_generated_plans.sql`, se ainda não estiver no r
 Escritos à mão em `types/training.ts` e `types/wellbeing.ts`, reexportados por
 `types/database.ts`. As migrations já estão aplicadas, então dá para trocar por
 `supabase gen types typescript` (MCP: `generate_typescript_types`).
+
+## Relógios pela nuvem (migration `20261108120000_watch_connections.sql`, não aplicada)
+
+- `activities.source` aceita também `garmin`, `polar` e `coros` (constraint `activities_source_check` recriada com `not valid` + `validate`). Mesmo unique `(user_id, source, external_id)`.
+- `watch_connections`: tokens por usuário e marca (`provider`, `external_user_id`, `access_token`, `refresh_token`, `access_expires_at`, `status` em `active`/`reconnect_required`, `last_sync_at`, `connected_at`). Único por `(user_id, provider)` e `(provider, external_user_id)`. RLS ligado, sem policy, `revoke all` de `anon` e `authenticated`: só service role. Tokens em texto puro nesta versão; criptografar antes de produção.
+- `watch_oauth_states`: `state` (pk), `user_id`, `provider`, `code_verifier` (PKCE da Garmin), `expires_at` (10 min). Uso único, apagado no callback. Sem acesso do app.
+- `watch_workout_exports`: treinos já enviados (`user_plan_workout_id`, `provider`, `external_workout_id`, `external_schedule_id`), único por `(user_plan_workout_id, provider)`. Sem acesso do app.
+- `public.my_watch_connections()` (`security definer`, `search_path = ''`, execute só para `authenticated`): devolve `provider, status, last_sync_at, connected_at` do próprio usuário. É a única leitura do app.
+- Todas as tabelas novas caem por `on delete cascade` na exclusão da conta; `delete-account` também revoga as conexões nas marcas (melhor esforço).
+
