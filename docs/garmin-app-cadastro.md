@@ -42,3 +42,13 @@ Situação em 28/11/2026:
 4. Reativar o Supabase, aplicar as migrations e publicar as funções da branch feat/watch-integrations, ligar a flag e gerar um build para os testadores do Pedro.
 
 Observação: a senha da conta Garmin foi enviada em texto pelo WhatsApp. Sugerir ao Pedro trocá-la.
+
+## Produção configurada em 28/11/2026
+- Supabase reativado.
+- Migrations `watch_connections` e `watch_tokens_encrypted` aplicadas no banco de produção.
+- Funções publicadas a partir da branch feat/watch-integrations: watch-oauth-start, watch-oauth-callback (sem JWT), watch-webhook (sem JWT), watch-send-workout, watch-disconnect e delete-account (versão que também desconecta relógios).
+- Secret extra: `WATCH_CALLBACK_URL`.
+- Redirect do app na Garmin: `.../watch-oauth-callback?provider=garmin`.
+- Endpoints de notificação (Activities, Deregistrations, User Permissions Change) ativos no API Configuration Tool, com URL `.../watch-webhook/garmin/<GARMIN_WEBHOOK_TOKEN>`. O portal descarta query string, por isso o token vai no caminho.
+- Teste rápido: webhook responde 200 com o token certo e 401 com token errado.
+- Falta: juntar a branch na main, ligar a flag EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED, gerar build e testar a conexão real com um relógio.
