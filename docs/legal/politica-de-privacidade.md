@@ -1,6 +1,6 @@
 # Política de Privacidade do Paceless
 
-Última atualização: [DATA]
+Última atualização: 28 de novembro de 2026
 
 Esta política explica quais dados pessoais o aplicativo Paceless coleta, para
 que usa, com quem compartilha, por quanto tempo guarda e como você exerce seus
@@ -12,11 +12,11 @@ as regras das plataformas parceiras, como a Garmin.
 O Paceless é um aplicativo de treino de corrida para iniciantes. O controlador
 dos seus dados pessoais é:
 
-- **Razão social:** [RAZÃO SOCIAL]
-- **CNPJ:** [CNPJ]
+- **Razão social:** PEDRO HENRIQUE ARAUJO DIAS - ME
+- **CNPJ:** 34.161.561/0001-94
 - **Endereço:** [ENDEREÇO]
-- **Contato de privacidade:** [E-MAIL DE CONTATO]
-- **Encarregado pelo tratamento de dados (DPO):** [NOME DO DPO], pelo e-mail [E-MAIL DE CONTATO]
+- **Contato de privacidade:** contato@mxpbr.com.br
+- **Encarregado pelo tratamento de dados (DPO):** Pedro Henrique Araújo Dias, pelo e-mail contato@mxpbr.com.br
 
 ## 2. Resumo
 
@@ -127,7 +127,7 @@ seção 3.3 para essas plataformas.
 - **Acesso, correção, exportação e exclusão:** veja seus treinos importados
   no histórico do app. Para apagá-los, use "Desconectar e apagar importados"
   em Perfil > Relógios conectados > Garmin. Peça cópia ou correção pelo
-  e-mail [E-MAIL DE CONTATO]. Excluir a conta apaga todos os dados da Garmin.
+  e-mail contato@mxpbr.com.br. Excluir a conta apaga todos os dados da Garmin.
 - **Retirar o consentimento:** desconecte a Garmin no app (Perfil > Relógios
   conectados > Garmin). Ao escolher "Desconectar", paramos de receber novos
   dados e apagamos as chaves de acesso, e os treinos já importados continuam
@@ -219,11 +219,11 @@ Pela LGPD (art. 18), você pode pedir a qualquer momento:
 |---|---|
 | Ver seus dados | No app: Perfil, Histórico, Plano e Nutrição |
 | Corrigir | No app: Perfil > Minha conta (o e-mail e o CPF ficam bloqueados depois de salvos; para alterá-los, escreva para nós) |
-| Exportar | Peça pelo e-mail [E-MAIL DE CONTATO]. Enviamos seus dados em arquivo JSON |
+| Exportar | Peça pelo e-mail contato@mxpbr.com.br. Enviamos seus dados em arquivo JSON |
 | Retirar o consentimento | Revogue permissões (localização, saúde, Bluetooth, notificações) nos ajustes do aparelho, desconecte relógios no app ou apague os dados opcionais em Minha conta |
 | Desconectar relógio ou plataforma de saúde | Apple Saúde e Health Connect: Perfil > Dispositivos conectados. Garmin, Polar e COROS (quando disponível): Perfil > Relógios conectados. Em ambos, escolha "Desconectar" (mantém os treinos importados) ou "Desconectar e apagar importados". Também dá para revogar nos ajustes da conta do fabricante |
 | Apagar treinos importados | Na mesma tela de desconexão, escolha "Desconectar e apagar importados" |
-| Excluir a conta e os dados | No app: Perfil > Excluir conta. Ou pelo e-mail [E-MAIL DE CONTATO], a partir do e-mail da conta |
+| Excluir a conta e os dados | No app: Perfil > Excluir conta. Ou pelo e-mail contato@mxpbr.com.br, a partir do e-mail da conta |
 
 Respondemos em até 15 dias. Podemos pedir confirmação de identidade antes de
 atender. Você também pode reclamar à Autoridade Nacional de Proteção de Dados
@@ -264,6 +264,6 @@ A data no topo indica a versão vigente.
 
 ## 15. Contato
 
-[RAZÃO SOCIAL] · CNPJ [CNPJ] · [ENDEREÇO]
+PEDRO HENRIQUE ARAUJO DIAS - ME · CNPJ 34.161.561/0001-94 · [ENDEREÇO]
 
-E-mail: [E-MAIL DE CONTATO] · Encarregado (DPO): [NOME DO DPO]
+E-mail: contato@mxpbr.com.br · Encarregado (DPO): Pedro Henrique Araújo Dias
