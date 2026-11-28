@@ -2,6 +2,7 @@ import { callbackUrl, providerConfigured, secret } from './config.ts';
 import { garminWorkoutBody } from './garminWorkout.ts';
 import { expiresAtFrom, fetchJson, formBody, isRecord, num, text } from './http.ts';
 import { timingSafeEqual } from '../timingSafeEqual.ts';
+import { webhookUrlParams } from './webhookUrl.ts';
 import {
   ProviderError,
   type Connection,
@@ -162,7 +163,7 @@ export const garminProvider: WatchProvider = {
     return userId;
   },
   async parseWebhook(req, body): Promise<WebhookResult> {
-    const token = new URL(req.url).searchParams.get('token') ?? '';
+    const token = webhookUrlParams(req.url).token ?? '';
     if (!timingSafeEqual(token, secret('GARMIN_WEBHOOK_TOKEN'))) return { ok: false, status: 401 };
     let payload: unknown = null;
     try {

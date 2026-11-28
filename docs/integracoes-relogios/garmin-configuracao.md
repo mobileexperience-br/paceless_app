@@ -36,7 +36,7 @@ impõe o prefixo `v1.` nas colunas de token.
   Precisa bater exatamente com o `redirect_uri` enviado no authorize e na troca do código.
 - **APIs a habilitar:** Activity API (resumo de atividades) e Training API (envio de treinos). Health API não é usada.
 - **Endpoints de notificação (Endpoint Configuration):** use **Push** (não Ping) para:
-  - `Activities` (summary): `https://<project-ref>.supabase.co/functions/v1/watch-webhook?provider=garmin&token=<GARMIN_WEBHOOK_TOKEN>`
+  - `Activities` (summary): `https://<project-ref>.supabase.co/functions/v1/watch-webhook/garmin/<GARMIN_WEBHOOK_TOKEN>` (o portal da Garmin descarta query string, por isso provider e token vão no caminho; a query continua aceita)
   - `Deregistrations`: a mesma URL.
   - `User Permissions Change`: a mesma URL (o payload é aceito e ignorado por enquanto).
   Ping também funciona para atividades (o webhook busca o `callbackURL`), mas só aproveita a primeira atividade

@@ -5,6 +5,7 @@ import { json, notConfigured } from '../_shared/watch/config.ts';
 import { storeActivity } from '../_shared/watch/ingest.ts';
 import { getProvider, isProviderId } from '../_shared/watch/registry.ts';
 import { ProviderError, type Connection, type NormalizedActivity, type WatchProvider, type WebhookEvent } from '../_shared/watch/types.ts';
+import { webhookUrlParams } from '../_shared/watch/webhookUrl.ts';
 
 async function resolveActivities(
   admin: SupabaseClient,
@@ -45,7 +46,7 @@ async function processEvent(admin: SupabaseClient, provider: WatchProvider, even
 
 async function handle(request: Request): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });
-  const providerId = new URL(request.url).searchParams.get('provider');
+  const providerId = webhookUrlParams(request.url).provider;
   if (!isProviderId(providerId)) return json(400, { error: 'invalid_provider' });
   const provider = getProvider(providerId);
   if (!provider.isConfigured()) return notConfigured();
