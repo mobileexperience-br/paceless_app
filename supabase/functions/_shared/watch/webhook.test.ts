@@ -126,3 +126,12 @@ test('coros checks client and secret headers and replies ok', async () => {
   const bad = new Request('https://x.test/w?provider=coros', { method: 'POST', headers: { client: 'coros-id', secret: 'x' } });
   assert.deepEqual(await loaded.coros.corosProvider.parseWebhook(bad, body), { ok: false, status: 401 });
 });
+
+test('garmin ping carries the callback url instead of the summary', async () => {
+  const callbackURL = 'https://apis.garmin.com/wellness-api/rest/activities?uploadStartTimeInSeconds=1&uploadEndTimeInSeconds=2';
+  const request = new Request('https://x.test/w?provider=garmin&token=garmin-token', { method: 'POST' });
+  const result = await loaded.garmin.garminProvider.parseWebhook(request, JSON.stringify({ activities: [{ userId: 'g-user', callbackURL }] }));
+  assert.ok(result.ok);
+  assert.equal(result.events[0]?.activity, null);
+  assert.equal(result.events[0]?.activityUrl, callbackURL);
+});

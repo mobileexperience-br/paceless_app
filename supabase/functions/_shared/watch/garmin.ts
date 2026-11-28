@@ -15,7 +15,7 @@ import {
 } from './types.ts';
 
 const AUTHORIZE_URL = 'https://connect.garmin.com/oauth2Confirm';
-const TOKEN_URL = 'https://diauth.garmin.com/di-oauth2-service/oauth/token';
+const TOKEN_URL = 'https://connectapi.garmin.com/di-oauth2-service/oauth/token';
 const API_BASE = 'https://apis.garmin.com';
 const RUN_TYPES = new Set(['RUNNING', 'TRAIL_RUNNING', 'TREADMILL_RUNNING', 'INDOOR_RUNNING', 'TRACK_RUNNING', 'VIRTUAL_RUN']);
 const WALK_TYPES = new Set(['WALKING', 'CASUAL_WALKING', 'SPEED_WALKING']);
@@ -53,7 +53,9 @@ export function parseGarminPayload(payload: unknown): WebhookEvent[] {
       if (!isRecord(item)) continue;
       const userId = text(item['userId']);
       if (userId === null) continue;
-      events.push({ externalUserId: userId, activity: parseGarminActivity(item), activityUrl: null, deregistered: false });
+      const callback = text(item['callbackURL']);
+      const activity = callback === null ? parseGarminActivity(item) : null;
+      events.push({ externalUserId: userId, activity, activityUrl: callback, deregistered: false });
     }
   }
   const deregistrations = payload['deregistrations'];
@@ -103,7 +105,7 @@ async function sendWorkout(
   previousWorkoutId: string | null,
 ): Promise<ExportResult> {
   if (previousWorkoutId !== null) {
-    await authorizedFetch(connection, `/workoutportal/workout/v2/${previousWorkoutId}`, { method: 'DELETE' }).catch(() => null);
+    await authorizedFetch(connection, `/training-api/workout/v2/${previousWorkoutId}`, { method: 'DELETE' }).catch(() => null);
   }
   const created = await authorizedFetch(connection, '/workoutportal/workout/v2', {
     method: 'POST',
@@ -115,8 +117,16 @@ async function sendWorkout(
     method: 'POST',
     body: JSON.stringify({ workoutId: Number(workoutId), date: workout.scheduledDate }),
   });
-  const scheduleId = isRecord(scheduled.body) ? text(scheduled.body['workoutScheduleId']) : null;
+  const scheduleId = isRecord(scheduled.body) ? text(scheduled.body['workoutScheduleId']) : text(scheduled.body);
   return { externalWorkoutId: workoutId, externalScheduleId: scheduleId };
+}
+
+async function fetchPingedActivity(connection: Connection, url: string): Promise<NormalizedActivity | null> {
+  if (!url.startsWith(`${API_BASE}/`)) return null;
+  const { body } = await authorizedFetch(connection, url.slice(API_BASE.length), { method: 'GET' });
+  const items = Array.isArray(body) ? (body as unknown[]) : [];
+  const first = items.find(isRecord);
+  return first === undefined ? null : parseGarminActivity(first);
 }
 
 export const garminProvider: WatchProvider = {
@@ -163,7 +173,7 @@ export const garminProvider: WatchProvider = {
     }
     return { ok: true, events: parseGarminPayload(payload), reply: null };
   },
-  fetchActivity: () => Promise.resolve(null),
+  fetchActivity: fetchPingedActivity,
   async revoke(connection) {
     await authorizedFetch(connection, '/wellness-api/rest/user/registration', { method: 'DELETE' });
   },
