@@ -3,8 +3,13 @@
 Situação em 28/11/2026:
 - Empresa **Mobile Experience BR** aprovada no programa em 24/11/2026 (conta do Pedro no Garmin Developer Portal).
 - Termos do programa Garmin Connect Developer v9 aceitos pelo usuário em 28/11/2026.
-- Nenhum app criado ainda. As chaves (Consumer Key / Consumer Secret) só existem depois de criar o app em *Apps > +Add app*.
-- Lista de dados pedida ao Pedro no WhatsApp em 28/11/2026. Aguardando resposta.
+- App **Paceless** criado em 28/11/2026 (Connect Developer - Starter, APIs Health, Activity e Training). Chave com status Approved.
+- Client ID e Secret gravados como secrets do Supabase (GARMIN_CLIENT_ID, GARMIN_CLIENT_SECRET), junto com GARMIN_WEBHOOK_TOKEN e WATCH_TOKEN_KEY gerados por nós. Cópia local só em ~/.secrets/paceless/garmin.env (fora do repo). WATCH_TOKEN_KEY não pode mudar depois que houver usuários conectados.
+- Política de privacidade (PDF) e logo publicados no bucket público `public-site` do Supabase:
+  - https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/politica-de-privacidade.pdf
+  - https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/logo-300.png
+  Trocar pelo site mxpbr.com.br quando houver página.
+- Dados da empresa recebidos do Pedro em 28/11/2026.
 
 ## Campos do formulário "Add App"
 
