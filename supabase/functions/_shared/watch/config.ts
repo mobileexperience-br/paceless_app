@@ -16,7 +16,7 @@ export function callbackUrl(provider: WatchProviderId): string {
 }
 
 export function providerConfigured(provider: WatchProviderId): boolean {
-  return secret('WATCH_CALLBACK_URL') !== '' && requiredSecrets[provider].every((name) => secret(name) !== '');
+  return secret('WATCH_CALLBACK_URL') !== '' && secret('WATCH_TOKEN_KEY') !== '' && requiredSecrets[provider].every((name) => secret(name) !== '');
 }
 
 export const corsHeaders: Record<string, string> = {

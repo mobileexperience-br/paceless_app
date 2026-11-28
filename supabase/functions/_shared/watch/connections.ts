@@ -1,5 +1,7 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { secret } from './config.ts';
 import { getProvider } from './registry.ts';
+import { decryptToken, encryptToken } from './tokenCrypto.ts';
 import { ProviderError, type Connection, type TokenSet, type WatchProviderId } from './types.ts';
 
 const REFRESH_MARGIN_MS = 600000;
@@ -17,14 +19,22 @@ interface ConnectionRow {
 
 const COLUMNS = 'id,user_id,provider,external_user_id,access_token,refresh_token,access_expires_at,status';
 
-function toConnection(row: ConnectionRow): Connection {
+function tokenKey(): string {
+  return secret('WATCH_TOKEN_KEY');
+}
+
+async function sealed(value: string | null): Promise<string | null> {
+  return value === null ? null : encryptToken(tokenKey(), value);
+}
+
+async function toConnection(row: ConnectionRow): Promise<Connection> {
   return {
     id: row.id,
     userId: row.user_id,
     provider: row.provider,
     externalUserId: row.external_user_id,
-    accessToken: row.access_token,
-    refreshToken: row.refresh_token,
+    accessToken: await decryptToken(tokenKey(), row.access_token),
+    refreshToken: row.refresh_token === null ? null : await decryptToken(tokenKey(), row.refresh_token),
     accessExpiresAt: row.access_expires_at,
     status: row.status,
   };
@@ -41,7 +51,7 @@ export async function findByUser(
     .eq('user_id', userId)
     .eq('provider', provider)
     .maybeSingle<ConnectionRow>();
-  return data ? toConnection(data) : null;
+  return data ? await toConnection(data) : null;
 }
 
 export async function findByExternal(
@@ -55,7 +65,7 @@ export async function findByExternal(
     .eq('provider', provider)
     .eq('external_user_id', externalUserId)
     .maybeSingle<ConnectionRow>();
-  return data ? toConnection(data) : null;
+  return data ? await toConnection(data) : null;
 }
 
 export async function saveConnection(
@@ -71,8 +81,8 @@ export async function saveConnection(
       user_id: userId,
       provider,
       external_user_id: externalUserId,
-      access_token: tokens.accessToken,
-      refresh_token: tokens.refreshToken,
+      access_token: await encryptToken(tokenKey(), tokens.accessToken),
+      refresh_token: await sealed(tokens.refreshToken),
       access_expires_at: tokens.expiresAt,
       status: 'active',
       connected_at: new Date().toISOString(),
@@ -114,8 +124,8 @@ export async function usableConnection(admin: SupabaseClient, connection: Connec
     await admin
       .from('watch_connections')
       .update({
-        access_token: next.accessToken,
-        refresh_token: next.refreshToken,
+        access_token: await encryptToken(tokenKey(), next.accessToken),
+        refresh_token: await sealed(next.refreshToken),
         access_expires_at: next.accessExpiresAt,
       })
       .eq('id', connection.id);
