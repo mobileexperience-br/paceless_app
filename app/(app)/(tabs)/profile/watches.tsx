@@ -1,6 +1,6 @@
-import { useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Watch } from 'lucide-react-native';
 import { Dialog } from '@/components/dialog/Dialog';
 import { EmptyState } from '@/components/EmptyState';
@@ -15,20 +15,43 @@ import { parseReturn } from '@/lib/watchParse';
 import { connectWatch, disconnectWatch, WATCH_INTEGRATIONS_ENABLED } from '@/lib/watchIntegrations';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
-import type { WatchProvider } from '@/types/watch';
+import type { WatchProvider, WatchReturn } from '@/types/watch';
 
 type ProviderMessages = Partial<Record<WatchProvider, string>>;
 
 export default function WatchesScreen(): ReactElement {
   const { colors } = useTheme();
   const params = useLocalSearchParams();
-  const { connections, error, refresh } = useWatchConnections();
+  const { connections, loading, error, refresh } = useWatchConnections();
   const [busy, setBusy] = useState<WatchProvider | null>(null);
   const [messages, setMessages] = useState<ProviderMessages>({});
   const [notConfigured, setNotConfigured] = useState<WatchProvider[]>([]);
   const [disconnecting, setDisconnecting] = useState<WatchProvider | null>(null);
-  const returned = parseReturn(params);
+  const [returned, setReturned] = useState<WatchReturn | null>(null);
   const returnedNotice = returned && !returned.ok && returned.reason ? returnMessage(returned.reason) : null;
+  const connectedConfirmed =
+    returned?.ok === true &&
+    !loading &&
+    error === null &&
+    connections.some((item) => item.provider === returned.provider && item.status === 'active');
+
+  const parsed = parseReturn(params);
+  const parsedKey = parsed === null ? null : JSON.stringify(parsed);
+  if (parsed !== null && parsedKey !== JSON.stringify(returned)) setReturned(parsed);
+
+  useEffect(() => {
+    if (parsedKey === null) return;
+    router.setParams({ provider: undefined, status: undefined, reason: undefined });
+  }, [parsedKey]);
+
+  useFocusEffect(
+    useCallback(
+      () => (): void => {
+        setReturned(null);
+      },
+      [],
+    ),
+  );
 
   const setMessage = (provider: WatchProvider, message: string | null): void => {
     setMessages((current) => ({ ...current, [provider]: message ?? undefined }));
@@ -65,7 +88,7 @@ export default function WatchesScreen(): ReactElement {
           <Text variant="caption" color={colors.textSecondary}>
             {APPLE_WATCH_NOTE}
           </Text>
-          {returned?.ok ? (
+          {connectedConfirmed ? (
             <Text variant="captionStrong" color={colors.primaryDeep}>
               Relógio conectado.
             </Text>
