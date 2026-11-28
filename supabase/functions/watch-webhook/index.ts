@@ -46,20 +46,24 @@ async function handle(request: Request): Promise<Response> {
 
   const result = await provider.parseWebhook(request, await request.text());
   if (!result.ok) return json(result.status, { error: 'rejected' });
+  let failed = 0;
   for (const event of result.events) {
     try {
       await processEvent(admin, provider, event);
-    } catch {
-      continue;
+    } catch (error) {
+      failed += 1;
+      console.error('watch-webhook event failed', provider.id, error instanceof Error ? error.message : 'unknown');
     }
   }
+  if (failed > 0) return json(500, { error: 'processing_failed', failed });
   return result.reply ?? json(200, { ok: true });
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
   try {
     return await handle(request);
-  } catch {
-    return json(200, { ok: false });
+  } catch (error) {
+    console.error('watch-webhook unexpected', error instanceof Error ? error.message : 'unknown');
+    return json(500, { error: 'unexpected_error' });
   }
 });

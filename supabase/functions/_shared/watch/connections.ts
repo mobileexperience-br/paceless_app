@@ -59,12 +59,13 @@ export async function findByExternal(
   provider: WatchProviderId,
   externalUserId: string,
 ): Promise<Connection | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from('watch_connections')
     .select(COLUMNS)
     .eq('provider', provider)
     .eq('external_user_id', externalUserId)
     .maybeSingle<ConnectionRow>();
+  if (error !== null) throw new Error(`connection lookup failed: ${error.message}`);
   return data ? await toConnection(data) : null;
 }
 
@@ -93,7 +94,8 @@ export async function saveConnection(
 }
 
 export async function deleteConnection(admin: SupabaseClient, connection: Connection): Promise<void> {
-  await admin.from('watch_connections').delete().eq('id', connection.id);
+  const { error } = await admin.from('watch_connections').delete().eq('id', connection.id);
+  if (error !== null) throw new Error(`connection delete failed: ${error.message}`);
 }
 
 export async function markReconnect(admin: SupabaseClient, connection: Connection): Promise<void> {

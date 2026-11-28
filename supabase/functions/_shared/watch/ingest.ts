@@ -11,7 +11,7 @@ interface SpanRow {
 }
 
 async function otherSourceSpans(admin: SupabaseClient, connection: Connection, span: Span): Promise<Span[]> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from('activities')
     .select('started_at,ended_at')
     .eq('user_id', connection.userId)
@@ -19,6 +19,7 @@ async function otherSourceSpans(admin: SupabaseClient, connection: Connection, s
     .gte('started_at', new Date(span.start.getTime() - MS_PER_DAY).toISOString())
     .lte('started_at', new Date(span.end.getTime() + MS_PER_DAY).toISOString())
     .returns<SpanRow[]>();
+  if (error !== null) throw new Error(`overlap lookup failed: ${error.message}`);
   return (data ?? []).map((row) => ({ start: new Date(row.started_at), end: new Date(row.ended_at) }));
 }
 
@@ -37,5 +38,6 @@ export async function storeActivity(
       ignoreDuplicates: true,
     })
     .select('id');
-  return error === null && Array.isArray(data) && data.length > 0;
+  if (error !== null) throw new Error(`activity upsert failed: ${error.message}`);
+  return Array.isArray(data) && data.length > 0;
 }
