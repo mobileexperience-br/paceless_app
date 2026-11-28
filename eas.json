@@ -35,6 +35,11 @@
       "distribution": "store",
       "autoIncrement": true,
       "channel": "production"
+    },
+    "testflight": {
+      "extends": "production",
+      "channel": "preview",
+      "environment": "preview"
     }
   },
   "submit": {
