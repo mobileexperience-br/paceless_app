@@ -19,9 +19,9 @@ Situação em 28/11/2026:
 | Vender dados a terceiros | **No** (o formulário vem marcado "Yes" por padrão) | decidido |
 | Finalidade dos dados | Mostrar corridas no app, contar no plano de treino e ajustar o plano pelo histórico | decidido |
 | Programa | Connect Developer - Starter | decidido |
-| Full Legal Company Name | ? | Pedro |
-| Company Website | ? | Pedro |
-| Contact Phone Number | ? | Pedro |
+| Full Legal Company Name | PEDRO HENRIQUE ARAUJO DIAS - ME (CNPJ 34.161.561/0001-94) | Pedro 28/11 |
+| Company Website | https://www.mxpbr.com.br | Pedro 28/11 |
+| Contact Phone Number | +55 61 99218-4519 | Pedro 28/11 |
 | Link da política de privacidade | ? (se não houver, montamos e publicamos) | Pedro |
 
 ## Decisões tomadas pelo usuário
