@@ -53,7 +53,7 @@ Migration nova: `supabase/migrations/20261107120000_watch_connections.sql`.
 | | | `unique (user_id, provider)`, `unique (provider, external_user_id)` |
 
 - RLS ligado e **nenhuma policy**. `revoke all on watch_connections from anon, authenticated`.
-- Tokens em texto dentro de tabela inacessível ao client. Criptografia de coluna (Vault ou AES-GCM) fica pendente; ver "Pendências".
+- Tokens criptografados com AES-GCM na Edge Function (`WATCH_TOKEN_KEY`), em tabela inacessível ao client.
 - O app lê o status pela função `public.my_watch_connections()` (`security definer`, `set search_path = ''`), que devolve só `provider, status, last_sync_at, connected_at` do `auth.uid()`. `grant execute` só para `authenticated`.
 
 ### `watch_oauth_states` (só service role)
@@ -107,7 +107,7 @@ Uma função por papel, com o provedor como parâmetro, em vez de uma por marca:
 ### Secrets (ausentes hoje)
 
 - Comum: `WATCH_CALLBACK_URL` (URL pública de `watch-oauth-callback`).
-- Garmin: `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, `GARMIN_WEBHOOK_TOKEN`.
+- Garmin: `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, `GARMIN_WEBHOOK_TOKEN`. Todas as marcas: `WATCH_CALLBACK_URL` e `WATCH_TOKEN_KEY`. Passo a passo em `garmin-configuracao.md`.
 - Polar: `POLAR_CLIENT_ID`, `POLAR_CLIENT_SECRET`, `POLAR_WEBHOOK_SECRET`.
 - COROS: `COROS_CLIENT_ID`, `COROS_CLIENT_SECRET`, `COROS_API_BASE`.
 
@@ -212,13 +212,12 @@ Motivos de erro mapeados para texto PT-BR: `denied` (usuário cancelou), `expire
 ### A confirmar na documentação
 
 - **COROS (documentação privada):** caminho do token (`/oauth2/accesstoken` ou `/oauth2/token`), comportamento do refresh, headers do webhook, códigos de `mode`, schema de `tp/list/push`. Por isso o `sendWorkout` da COROS começa `null`.
-- **Garmin:** URL de criação de treino (`workoutportal` ou `training-api`), credenciais no body ou Basic, formato da resposta do schedule, se o webhook da Activity API traz `deviceName`.
+- **Garmin:** confirmado na spec OAuth2 PKCE: host do token `connectapi.garmin.com` e credenciais no body. Ainda a confirmar com acesso ao portal: caminho de delete do treino (`training-api/workout/v2/{id}`), formato da resposta do schedule, se o webhook da Activity API traz `deviceName`.
 - **Polar:** bytes exatos assinados no HMAC, mapeamento de `sport`, se o 302 para esquema customizado funciona em navegadores Android.
 - Deep link pelo navegador do sistema em Android e iOS: testar em aparelho.
 
 ### Técnicas, depois do escopo mínimo
 
-- Criptografar tokens (Vault ou AES-GCM com `WATCH_TOKEN_KEY`).
 - `.FIT` no Storage, rota e amostras de FC em `activity_samples`.
 - Reconcile diário da Polar e backfill da COROS (88 dias).
 - Inbox com fila e retry, se o processamento inline estourar o tempo da Garmin (cerca de 30 s).
