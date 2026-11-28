@@ -180,17 +180,17 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 <td>Treinos registrados no Paceless, se você permitir</td>
 </tr>
 <tr>
-<td>Garmin Connect</td>
-<td>Atividades (data, tipo, duração, distância, ritmo, frequência cardíaca, rota) e, se você autorizar, resumos de saúde ligados aos treinos</td>
-<td>Treinos do seu plano, para aparecerem no relógio</td>
-</tr>
-<tr>
-<td>Polar Flow</td>
+<td>Garmin Connect (conexão direta, quando disponível)</td>
 <td>Atividades (data, tipo, duração, distância, ritmo, frequência cardíaca, rota)</td>
 <td>Treinos do seu plano, para aparecerem no relógio</td>
 </tr>
 <tr>
-<td>COROS</td>
+<td>Polar Flow (conexão direta, quando disponível)</td>
+<td>Atividades (data, tipo, duração, distância, ritmo, frequência cardíaca, rota)</td>
+<td>Treinos do seu plano, para aparecerem no relógio</td>
+</tr>
+<tr>
+<td>COROS (conexão direta, quando disponível)</td>
 <td>Atividades (data, tipo, duração, distância, ritmo, frequência cardíaca, rota)</td>
 <td>Treinos do seu plano, para aparecerem no relógio</td>
 </tr>
@@ -201,7 +201,8 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 </tr>
 </tbody>
 </table>
-<p>Para manter a conexão com Garmin, Polar e COROS, guardamos no servidor o identificador da sua conta no fabricante e as chaves de acesso (tokens) que ele nos entrega. Essas chaves ficam só no servidor, sem acesso pelo app, e são apagadas quando você desconecta o relógio.</p>
+<p>Hoje, treinos de relógios Garmin, Polar e COROS chegam ao Paceless de forma indireta, pelo Apple Saúde ou pelo Health Connect, quando o app do fabricante está sincronizado com essas plataformas. A conexão direta com cada fabricante será liberada em breve. As linhas marcadas como "quando disponível" e os trechos sobre essa conexão passam a valer só a partir desse lançamento.</p>
+<p>Quando a conexão direta estiver disponível, para mantê-la com Garmin, Polar e COROS guardamos no servidor o identificador da sua conta no fabricante e as chaves de acesso (tokens) que ele nos entrega. Essas chaves ficam só no servidor, sem acesso pelo app, e são apagadas quando você desconecta o relógio.</p>
 <h3 id="34-o-que-não-coletamos">3.4 O que não coletamos</h3>
 <p>Não coletamos dados de cartão ou pagamento (a cobrança é feita pela Apple ou pelo Google), contatos, mensagens, microfone, nem localização fora de um treino. Não usamos identificador de publicidade.</p>
 <h2 id="4-como-usamos-seus-dados">4. Como usamos seus dados</h2>
@@ -209,21 +210,21 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 <li>Criar e manter sua conta e autenticar seu acesso.</li>
 <li>Gerar, ajustar e mostrar seu plano de treino. O plano é gerado por regras fixas no nosso servidor, sem modelos de inteligência artificial.</li>
 <li>Registrar treinos, calcular métricas, mostrar histórico, evolução e conquistas.</li>
-<li>Importar treinos do relógio ou da plataforma de saúde e enviar treinos do plano para o relógio.</li>
+<li>Importar treinos do relógio ou da plataforma de saúde e, quando a conexão direta estiver disponível, enviar treinos do plano para o relógio.</li>
 <li>Enviar lembretes e avisos por notificação, conforme suas preferências.</li>
 <li>Gerenciar a assinatura e liberar recursos premium.</li>
 <li>Garantir a segurança do serviço, prevenir abuso e cumprir obrigações legais.</li>
 </ul>
 <p>Não fazemos decisões automatizadas com efeito jurídico sobre você. O ajuste do plano é automático, mas você pode revê-lo, refazê-lo ou nos pedir revisão.</p>
 <h2 id="5-dados-da-garmin">5. Dados da Garmin</h2>
-<p>Esta seção vale para quem conecta uma conta Garmin Connect.</p>
+<p>Esta seção vale para quem conectar uma conta Garmin Connect diretamente ao Paceless, recurso que será liberado em breve. Até lá, treinos de relógios Garmin chegam pelo Apple Saúde ou pelo Health Connect e seguem as regras da seção 3.3 para essas plataformas.</p>
 <ul>
 <li><strong>Como usamos:</strong> mostrar suas corridas da Garmin no app, contá-las no plano de treino, ajustar o plano pelo seu histórico e enviar os treinos do plano para o seu relógio. Não usamos para nenhuma outra finalidade.</li>
 <li><strong>Quem processa:</strong> os dados da Garmin ficam guardados no Supabase (nosso banco de dados e servidor, seção 7), vinculados à sua conta. Nenhum outro terceiro recebe dados da Garmin.</li>
 <li><strong>Sem venda:</strong> não vendemos dados da Garmin e não os compartilhamos com ninguém para venda, publicidade ou marketing.</li>
 <li><strong>Sem inteligência artificial:</strong> dados da Garmin não são processados por ferramentas de inteligência artificial e não são usados para treinar, ajustar ou avaliar modelos de IA, nossos ou de terceiros.</li>
-<li><strong>Acesso, correção, exportação e exclusão:</strong> veja seus treinos importados no histórico do app. Peça cópia, correção ou exclusão pelo e-mail [E-MAIL DE CONTATO]. Excluir a conta apaga todos os dados da Garmin.</li>
-<li><strong>Retirar o consentimento:</strong> desconecte a Garmin no app (Perfil &gt; Relógios e apps conectados &gt; Garmin &gt; Desconectar) ou em Garmin Connect &gt; Mais &gt; Configurações &gt; Apps conectados. Ao desconectar, paramos de receber novos dados e apagamos as chaves de acesso. Os treinos já importados continuam no seu histórico até você pedir a exclusão ou excluir a conta.</li>
+<li><strong>Acesso, correção, exportação e exclusão:</strong> veja seus treinos importados no histórico do app. Para apagá-los, use "Desconectar e apagar importados" em Perfil &gt; Relógios conectados &gt; Garmin. Peça cópia ou correção pelo e-mail [E-MAIL DE CONTATO]. Excluir a conta apaga todos os dados da Garmin.</li>
+<li><strong>Retirar o consentimento:</strong> desconecte a Garmin no app (Perfil &gt; Relógios conectados &gt; Garmin). Ao escolher "Desconectar", paramos de receber novos dados e apagamos as chaves de acesso, e os treinos já importados continuam no seu histórico. Ao escolher "Desconectar e apagar importados", apagamos também esses treinos. Você também pode revogar o acesso em Garmin Connect &gt; Mais &gt; Configurações &gt; Apps conectados, o que faz a Garmin parar de nos enviar dados. Para apagar as chaves de acesso guardadas, desconecte também no app.</li>
 </ul>
 <p>As mesmas regras valem para os dados da Polar e da COROS.</p>
 <h2 id="6-bases-legais-lgpd-arts-7º-e-11">6. Bases legais (LGPD, arts. 7º e 11)</h2>
@@ -304,24 +305,24 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Garmin Ltd.</td>
-<td>Integração com relógio Garmin, se você conectar</td>
+<td>Integração direta com relógio Garmin, se você conectar (quando disponível)</td>
 <td>Identificador da conta Garmin, treinos do plano enviados ao relógio</td>
 </tr>
 <tr>
 <td>Polar Electro Oy</td>
-<td>Integração com relógio Polar, se você conectar</td>
+<td>Integração direta com relógio Polar, se você conectar (quando disponível)</td>
 <td>Identificador da conta Polar, treinos do plano enviados ao relógio</td>
 </tr>
 <tr>
 <td>COROS Wearables Inc.</td>
-<td>Integração com relógio COROS, se você conectar</td>
+<td>Integração direta com relógio COROS, se você conectar (quando disponível)</td>
 <td>Identificador da conta COROS, treinos do plano enviados ao relógio</td>
 </tr>
 </tbody>
 </table>
 <p>Também podemos divulgar dados quando a lei ou uma ordem judicial exigir. Fabricantes de relógio e plataformas de saúde têm suas próprias políticas de privacidade para os dados que guardam do lado deles.</p>
 <h2 id="8-transferência-internacional">8. Transferência internacional</h2>
-<p>Alguns prestadores (Supabase, RevenueCat, Expo, Apple, Google, Garmin, Polar e COROS) podem armazenar ou processar dados fora do Brasil, em especial nos Estados Unidos e na União Europeia. Essas transferências seguem o art. 33 da LGPD, com base em cláusulas contratuais padrão e nas garantias de proteção oferecidas por esses prestadores.</p>
+<p>Alguns prestadores (Supabase, RevenueCat, Expo, Apple, Google e, quando a conexão direta estiver disponível, Garmin, Polar e COROS) podem armazenar ou processar dados fora do Brasil, em especial nos Estados Unidos e na União Europeia. Essas transferências seguem o art. 33 da LGPD, com base em cláusulas contratuais padrão e nas garantias de proteção oferecidas por esses prestadores.</p>
 <h2 id="9-por-quanto-tempo-guardamos">9. Por quanto tempo guardamos</h2>
 <table>
 <thead>
@@ -397,8 +398,12 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 <td>Revogue permissões (localização, saúde, Bluetooth, notificações) nos ajustes do aparelho, desconecte relógios no app ou apague os dados opcionais em Minha conta</td>
 </tr>
 <tr>
-<td>Desconectar relógio</td>
-<td>Perfil &gt; Dispositivos conectados &gt; Desconectar, ou nos ajustes da conta do fabricante</td>
+<td>Desconectar relógio ou plataforma de saúde</td>
+<td>Apple Saúde e Health Connect: Perfil &gt; Dispositivos conectados. Garmin, Polar e COROS (quando disponível): Perfil &gt; Relógios conectados. Em ambos, escolha "Desconectar" (mantém os treinos importados) ou "Desconectar e apagar importados". Também dá para revogar nos ajustes da conta do fabricante</td>
+</tr>
+<tr>
+<td>Apagar treinos importados</td>
+<td>Na mesma tela de desconexão, escolha "Desconectar e apagar importados"</td>
 </tr>
 <tr>
 <td>Excluir a conta e os dados</td>
