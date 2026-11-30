@@ -184,3 +184,35 @@ A dedupe entre HealthKit/Health Connect e Garmin já funciona nos dois sentidos 
 8. **Segredo do webhook:** rodar agora (exige mexer no portal Garmin)?
 
 Fontes principais: https://developer.garmin.com/gc-developer-program/overview/, fórum Garmin (threads 431810 e 409350), docs da Spike, Open Wearables, Terra e Fitrockr, e no repositório `/mnt/dados/projects/github/paceless_app/docs/integracoes-relogios/garmin.md`, `/mnt/dados/projects/github/paceless_app/lib/watchIntegrations.ts`, `/mnt/dados/projects/github/paceless_app/supabase/functions/watch-oauth-callback/index.ts` e `/mnt/dados/projects/github/paceless_app/supabase/migrations/20261104100200_activity_daily_quota.sql`.
+## Atualização: portal da Garmin (30/11/2026, leitura)
+
+- **Plano:** "Connect Developer - Starter", com chave **Approved** (OAuth 2.0, sem
+  validade).
+- **Limites do Starter:**
+  - até 1.000 usuários conectados;
+  - dados só por Push;
+  - **sem dados históricos**;
+  - um único Client ID;
+  - sem suporte técnico.
+- **"Aplicativo não verificado":** todo app no Starter aparece assim. A verificação
+  só acontece no onboarding do Enterprise, que é pago e tem acordo comercial. O
+  pedido é feito pelo menu "Enterprise Access". A Garmin exige:
+  - revisão técnica;
+  - atribuição de UX conforme `GCDP Branding Assets_v2.zip` (ainda não baixado);
+  - site público;
+  - política de privacidade com o uso dos dados da Garmin.
+- **Backfill (Activity API 2.1, seção 7):**
+  - endpoints `GET /wellness-api/rest/backfill/activities` e `.../activityDetails`;
+  - no máximo 1 mês por pedido;
+  - resposta 202, com 409 para pedido duplicado;
+  - **só no Enterprise.** No Starter não há importação de histórico.
+- **Health API:** está habilitada, mas não é usada. Pode ser desligada em Apps ›
+  Paceless › Edit ou no API Configuration Tool.
+- **Membros:** o Start Guide (seção 3.1) exige que cada desenvolvedor esteja
+  cadastrado como membro da conta. Compartilhar o login pode levar à revogação do
+  app. O Jonatas precisa ser adicionado em Manage Company › Members.
+- **Endpoints:** não verificados. O API Tool pede Client ID e Secret.
+
+**Conclusão:** com o Starter, o histórico vem só pela importação de 30 dias do
+Apple Saúde ou do Health Connect, que já existe (opção 4b do plano). O selo de
+verificado e o backfill dependem da decisão do Pedro sobre o Enterprise.
