@@ -63,7 +63,7 @@ export default function HealthConsentScreen(): ReactElement {
             />
             <ConsentSection
               heading="Como desconectar"
-              text={`Em Perfil > Dispositivos conectados > Desconectar. Você pode apagar os treinos importados na hora. Também dá para revogar o acesso a qualquer momento em ${disconnectPlace}.`}
+              text={`Em Perfil > Dispositivos e relógios > Desconectar. Você pode apagar os treinos importados na hora. Também dá para revogar o acesso a qualquer momento em ${disconnectPlace}.`}
             />
             <LegalLink label="Política de privacidade" onPress={(): void => { openLegal('privacy'); }} />
           </>

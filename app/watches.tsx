@@ -7,5 +7,5 @@ export default function WatchesReturnScreen(): ReactElement | null {
   const { provider, status, reason } = useLocalSearchParams<{ provider?: string; status?: string; reason?: string }>();
   if (loading) return null;
   if (!session) return <Redirect href="/login" />;
-  return <Redirect href={{ pathname: '/profile/watches', params: { provider, status, reason } }} />;
+  return <Redirect href={{ pathname: '/profile/devices', params: { provider, status, reason } }} />;
 }
