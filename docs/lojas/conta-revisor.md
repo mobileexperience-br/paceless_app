@@ -5,14 +5,16 @@ Conta criada em 2026-11-30 no Supabase de **produção** (`twfqvvfpnspbdaytrerm`
 ## Credenciais
 
 - E-mail: `review@paceless.test`
-- Senha: **não fica no repositório**. Está só em `~/.secrets/paceless/review-account.txt` (máquina do Jonatas, `chmod 600`, formato `EMAIL=...` / `PASSWORD=...`).
+- Senha: **não fica no repositório**. Está num arquivo local de segredos do operador (fora do repositório, `chmod 600`, formato `EMAIL=...` / `PASSWORD=...`).
+- No Play Console: App content > App access > "All or some functionality is restricted" > adicionar instruções com esse e-mail e a senha. Na App Store Connect: App Review Information > Sign-in required.
+- O domínio `.test` não recebe e-mail: redefinição de senha e códigos por e-mail (OTP) não funcionam nessa conta. Não mude a senha sem atualizar as lojas.
 - Login por e-mail e senha na tela "Já tem uma conta? Entrar". Não usa Google.
 
 ## Como foi criada
 
 - O signup público (`/auth/v1/signup` com a anon key) rejeita domínio `.test` (`email_address_invalid`).
 - Por isso foi criada pela Auth Admin API (`POST /auth/v1/admin/users` com a service role, `email_confirm: true`), igual às contas `qa+...@paceless.test`. E-mail já confirmado; login validado pela API de auth.
-- User id: `96293ea1-51de-4db3-841a-b4f992a63104`.
+- User id: consultar no painel do Supabase (Authentication > Users) pelo e-mail acima.
 
 ## O que a conta tem
 

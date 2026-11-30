@@ -80,8 +80,11 @@ plano. Eles não ficam só no aparelho.
 A conexão direta com a Garmin está disponível. Os treinos do relógio Garmin
 chegam ao nosso servidor enviados pela própria Garmin assim que sincronizam
 com o Garmin Connect. Do relógio guardamos só o resumo da atividade, sem a
-rota. A Garmin pode também nos enviar resumos diários de saúde da sua conta;
-o Paceless não usa nem guarda esses resumos. Polar e COROS continuam chegando
+rota: data, tipo, duração, distância, frequência cardíaca média e máxima e
+nome do aparelho, com o ritmo calculado a partir deles. Se a Garmin nos
+enviar outros tipos de dado da sua conta (como resumos diários de saúde), o
+servidor os recebe e os descarta na hora, sem guardar nem usar. Esse
+recebimento momentâneo também é tratamento de dados e segue esta política. Polar e COROS continuam chegando
 pelo Apple Saúde ou pelo Health Connect, e a conexão direta com elas (linhas
 "quando disponível") valerá só a partir do lançamento.
 
@@ -92,14 +95,22 @@ são apagadas quando você desconecta o relógio.
 
 ### 3.4 Uso limitado dos dados do Health Connect
 
+O uso e a transferência de informações recebidas do Health Connect obedecem
+à Política de Permissões do Health Connect, incluindo os Requisitos de Uso
+Limitado.
+
 Os dados obtidos pelo Health Connect são usados apenas para mostrar seu
 histórico de treinos e ajustar seu plano, conforme as permissões que você
-concedeu. Não vendemos esses dados, não os usamos para publicidade, não os
-compartilhamos com terceiros fora dos prestadores necessários para operar o
-app (seção 7) e não os usamos para avaliar crédito. Eles também não são
-usados para treinar modelos de inteligência artificial. O uso segue a
-política de permissões do Health Connect do Google, incluindo os requisitos
-de uso limitado. As mesmas regras valem para os dados do Apple Saúde.
+concedeu. Só os transferimos para oferecer ou melhorar esse recurso que você
+usa no app (pelos prestadores que operam o app, seção 7), por segurança ou
+para cumprir a lei. Não vendemos esses dados, não os usamos para publicidade
+e não os usamos para avaliar crédito. Eles também não são usados para
+treinar modelos de inteligência artificial.
+
+Aplicamos as mesmas regras aos dados do Apple Saúde (HealthKit). Além disso,
+conforme a diretriz 5.1.3 da App Store, não usamos nem compartilhamos dados
+do HealthKit com terceiros para publicidade, marketing ou mineração de dados
+e não guardamos esses dados no iCloud.
 
 ### 3.5 O que não coletamos
 
@@ -145,7 +156,9 @@ ou o Health Connect, segue as regras da seção 3.3 para essas plataformas.
 - **Acesso, correção, exportação e exclusão:** veja seus treinos importados
   no histórico do app. Para apagá-los, use "Desconectar e apagar importados"
   em Perfil > Relógios conectados > Garmin. Peça cópia ou correção pelo
-  e-mail contato@mxpbr.com.br. Excluir a conta apaga todos os dados da Garmin.
+  e-mail contato@mxpbr.com.br. Excluir a conta apaga todos os dados da Garmin
+  guardados no Paceless. Treinos que enviamos ao calendário da Garmin ficam
+  na sua conta Garmin; apague-os por lá, se quiser.
 - **Retirar o consentimento:** desconecte a Garmin no app (Perfil > Relógios
   conectados > Garmin). Ao escolher "Desconectar", paramos de receber novos
   dados e apagamos as chaves de acesso, e os treinos já importados continuam
@@ -153,7 +166,9 @@ ou o Health Connect, segue as regras da seção 3.3 para essas plataformas.
   também esses treinos. Você também pode revogar o acesso em Garmin Connect >
   Mais > Configurações > Apps conectados, o que faz a Garmin parar de nos
   enviar dados. Para apagar as chaves de acesso guardadas, desconecte também
-  no app.
+  no app. Ao desconectar ou excluir a conta, também tentamos revogar o acesso
+  na Garmin; se essa tentativa falhar, revogue em Garmin Connect pelo caminho
+  acima.
 
 As mesmas regras valerão para os dados da Polar e da COROS quando a conexão
 direta com elas for lançada.
@@ -183,8 +198,8 @@ usar.
 |---|---|---|
 | Supabase Inc. | Banco de dados, autenticação, armazenamento de arquivos e funções de servidor | Todos os dados da conta, perfil, foto, treinos, plano, nutrição, relógios conectados e assinatura |
 | RevenueCat Inc. | Gestão de assinaturas | Identificador do usuário, status e histórico de compra |
-| Apple Inc. | Login com Apple (se escolhido), App Store, cobrança da assinatura, notificações (APNs), Apple Saúde | Dados do login, compra, token de notificação. Não enviamos à Apple os dados de saúde que lemos do Apple Saúde; eles vão só para o nosso servidor (Supabase) |
-| Google LLC | Login com Google (se escolhido), Google Play, cobrança da assinatura, notificações (Firebase Cloud Messaging), Health Connect | Dados do login, compra, token de notificação. Não enviamos ao Google os dados de saúde que lemos do Health Connect; eles vão só para o nosso servidor (Supabase) |
+| Apple Inc. | Login com Apple (se escolhido), App Store, cobrança da assinatura, notificações (APNs), Apple Saúde | Dados do login, compra, token de notificação. Não enviamos à Apple os dados de saúde que lemos do Apple Saúde (eles vão para o nosso servidor, no Supabase). Os treinos que você registra no Paceless e decide exportar são gravados no Apple Saúde do próprio aparelho |
+| Google LLC | Login com Google (se escolhido), Google Play, cobrança da assinatura, notificações (Firebase Cloud Messaging), Health Connect | Dados do login, compra, token de notificação. Não enviamos ao Google os dados de saúde que lemos do Health Connect (eles vão para o nosso servidor, no Supabase). Os treinos que você registra no Paceless e decide exportar são gravados no Health Connect do próprio aparelho |
 | Expo (650 Industries, Inc.) | Serviço de notificações push (Expo Push) e distribuição de atualizações do app (EAS Update) | Token de notificação e texto do aviso; versão do app, plataforma e endereço IP |
 | Garmin Ltd. | Integração direta com relógio Garmin, se você conectar | Identificador da conta Garmin, atividades que a Garmin nos envia, treinos do plano enviados ao relógio |
 | Polar Electro Oy | Integração direta com relógio Polar, se você conectar (quando disponível) | Identificador da conta Polar, treinos do plano enviados ao relógio |
@@ -209,8 +224,10 @@ oferecidas por esses prestadores.
 | Conta, perfil, foto, treinos, plano, nutrição e dados importados de relógios | Enquanto a conta existir. Apagados quando você exclui a conta |
 | Chaves de acesso de relógios | Até você desconectar o relógio ou excluir a conta |
 | Token de notificação | Até você desativar as notificações, sair da conta ou excluí-la |
-| Status da assinatura | Enquanto a conta existir. Ao excluir a conta, pedimos ao RevenueCat que apague seu cadastro de assinante. Registros de compra nas lojas seguem as políticas delas e os prazos fiscais |
-| Dados que a lei obriga a guardar | Pelo prazo legal |
+| Status da assinatura | Enquanto a conta existir; apagado do nosso banco quando você exclui a conta |
+| Cadastro de assinante no RevenueCat (identificador do usuário e histórico de compras) | Pode continuar no RevenueCat depois da exclusão da conta, conforme a política dele. Para pedir a remoção, escreva para contato@mxpbr.com.br |
+| Registros de compra nas lojas (Google Play, App Store) | Guardados pela Apple e pelo Google conforme as políticas delas e os prazos fiscais |
+| Registros técnicos do servidor (data, hora, endereço IP e tipo de requisição, nos logs de autenticação e de funções do Supabase) | Mantidos pelo Supabase por poucos dias, conforme a retenção de logs do plano contratado, e depois apagados automaticamente. Não mantemos outro registro de acesso |
 | Cópias de segurança (backups) | Sobrescritas em até 30 dias após a exclusão |
 
 Dados guardados só no aparelho (como o progresso do onboarding antes do
@@ -242,7 +259,7 @@ Pela LGPD (art. 18), você pode pedir a qualquer momento:
 | Retirar o consentimento | Revogue permissões (localização, saúde, Bluetooth, notificações) nos ajustes do aparelho, desconecte relógios no app ou apague os dados opcionais em Minha conta |
 | Desconectar relógio ou plataforma de saúde | Apple Saúde e Health Connect: Perfil > Dispositivos conectados. Garmin, e Polar e COROS quando disponíveis: Perfil > Relógios conectados. Em ambos, escolha "Desconectar" (mantém os treinos importados) ou "Desconectar e apagar importados". Também dá para revogar nos ajustes da conta do fabricante |
 | Apagar treinos importados | Na mesma tela de desconexão, escolha "Desconectar e apagar importados" |
-| Excluir a conta e os dados | No app: Perfil > Excluir conta. Ou pelo e-mail contato@mxpbr.com.br, a partir do e-mail da conta. O passo a passo, o que é apagado e o que fica retido também estão na página pública de exclusão de conta: https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/excluir-conta.pdf |
+| Excluir a conta e os dados | No app: Perfil > Minha conta > Excluir conta. Ou pelo e-mail contato@mxpbr.com.br, a partir do e-mail da conta. O passo a passo, o que é apagado e o que fica retido também estão na página pública de exclusão de conta: https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/exclusao-de-conta.pdf |
 
 Respondemos em até 15 dias. Podemos pedir confirmação de identidade antes de
 atender. Você também pode reclamar à Autoridade Nacional de Proteção de Dados

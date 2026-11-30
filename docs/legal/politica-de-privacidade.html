@@ -201,10 +201,12 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 </tbody>
 </table>
 <p>Os treinos, a distância, a duração e a frequência cardíaca lidos do Apple Saúde ou do Health Connect são enviados e guardados no nosso servidor (Supabase), vinculados à sua conta, para montar seu histórico e ajustar seu plano. Eles não ficam só no aparelho.</p>
-<p>A conexão direta com a Garmin está disponível. Os treinos do relógio Garmin chegam ao nosso servidor enviados pela própria Garmin assim que sincronizam com o Garmin Connect. Do relógio guardamos só o resumo da atividade, sem a rota. A Garmin pode também nos enviar resumos diários de saúde da sua conta; o Paceless não usa nem guarda esses resumos. Polar e COROS continuam chegando pelo Apple Saúde ou pelo Health Connect, e a conexão direta com elas (linhas "quando disponível") valerá só a partir do lançamento.</p>
+<p>A conexão direta com a Garmin está disponível. Os treinos do relógio Garmin chegam ao nosso servidor enviados pela própria Garmin assim que sincronizam com o Garmin Connect. Do relógio guardamos só o resumo da atividade, sem a rota: data, tipo, duração, distância, frequência cardíaca média e máxima e nome do aparelho, com o ritmo calculado a partir deles. Se a Garmin nos enviar outros tipos de dado da sua conta (como resumos diários de saúde), o servidor os recebe e os descarta na hora, sem guardar nem usar. Esse recebimento momentâneo também é tratamento de dados e segue esta política. Polar e COROS continuam chegando pelo Apple Saúde ou pelo Health Connect, e a conexão direta com elas (linhas "quando disponível") valerá só a partir do lançamento.</p>
 <p>Para manter a conexão direta, guardamos no servidor o identificador da sua conta no fabricante e as chaves de acesso (tokens) que ele nos entrega. Essas chaves ficam guardadas criptografadas, só no servidor, sem acesso pelo app, e são apagadas quando você desconecta o relógio.</p>
 <h3 id="34-uso-limitado-dos-dados-do-health-connect">3.4 Uso limitado dos dados do Health Connect</h3>
-<p>Os dados obtidos pelo Health Connect são usados apenas para mostrar seu histórico de treinos e ajustar seu plano, conforme as permissões que você concedeu. Não vendemos esses dados, não os usamos para publicidade, não os compartilhamos com terceiros fora dos prestadores necessários para operar o app (seção 7) e não os usamos para avaliar crédito. Eles também não são usados para treinar modelos de inteligência artificial. O uso segue a política de permissões do Health Connect do Google, incluindo os requisitos de uso limitado. As mesmas regras valem para os dados do Apple Saúde.</p>
+<p>O uso e a transferência de informações recebidas do Health Connect obedecem à Política de Permissões do Health Connect, incluindo os Requisitos de Uso Limitado.</p>
+<p>Os dados obtidos pelo Health Connect são usados apenas para mostrar seu histórico de treinos e ajustar seu plano, conforme as permissões que você concedeu. Só os transferimos para oferecer ou melhorar esse recurso que você usa no app (pelos prestadores que operam o app, seção 7), por segurança ou para cumprir a lei. Não vendemos esses dados, não os usamos para publicidade e não os usamos para avaliar crédito. Eles também não são usados para treinar modelos de inteligência artificial.</p>
+<p>Aplicamos as mesmas regras aos dados do Apple Saúde (HealthKit). Além disso, conforme a diretriz 5.1.3 da App Store, não usamos nem compartilhamos dados do HealthKit com terceiros para publicidade, marketing ou mineração de dados e não guardamos esses dados no iCloud.</p>
 <h3 id="35-o-que-não-coletamos">3.5 O que não coletamos</h3>
 <p>Não coletamos dados de cartão ou pagamento (a cobrança é feita pela Apple ou pelo Google), contatos, mensagens, microfone, nem localização fora de um treino. Não usamos identificador de publicidade.</p>
 <h2 id="4-como-usamos-seus-dados">4. Como usamos seus dados</h2>
@@ -226,8 +228,8 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 <li><strong>Quem processa:</strong> os dados da Garmin ficam guardados no Supabase (nosso banco de dados e servidor, seção 7), vinculados à sua conta. Nenhum outro terceiro recebe dados da Garmin.</li>
 <li><strong>Sem venda:</strong> não vendemos dados da Garmin e não os compartilhamos com ninguém para venda, publicidade ou marketing.</li>
 <li><strong>Sem inteligência artificial:</strong> dados da Garmin não são processados por ferramentas de inteligência artificial e não são usados para treinar, ajustar ou avaliar modelos de IA, nossos ou de terceiros.</li>
-<li><strong>Acesso, correção, exportação e exclusão:</strong> veja seus treinos importados no histórico do app. Para apagá-los, use "Desconectar e apagar importados" em Perfil &gt; Relógios conectados &gt; Garmin. Peça cópia ou correção pelo e-mail <a href="mailto:contato@mxpbr.com.br">contato@mxpbr.com.br</a>. Excluir a conta apaga todos os dados da Garmin.</li>
-<li><strong>Retirar o consentimento:</strong> desconecte a Garmin no app (Perfil &gt; Relógios conectados &gt; Garmin). Ao escolher "Desconectar", paramos de receber novos dados e apagamos as chaves de acesso, e os treinos já importados continuam no seu histórico. Ao escolher "Desconectar e apagar importados", apagamos também esses treinos. Você também pode revogar o acesso em Garmin Connect &gt; Mais &gt; Configurações &gt; Apps conectados, o que faz a Garmin parar de nos enviar dados. Para apagar as chaves de acesso guardadas, desconecte também no app.</li>
+<li><strong>Acesso, correção, exportação e exclusão:</strong> veja seus treinos importados no histórico do app. Para apagá-los, use "Desconectar e apagar importados" em Perfil &gt; Relógios conectados &gt; Garmin. Peça cópia ou correção pelo e-mail <a href="mailto:contato@mxpbr.com.br">contato@mxpbr.com.br</a>. Excluir a conta apaga todos os dados da Garmin guardados no Paceless. Treinos que enviamos ao calendário da Garmin ficam na sua conta Garmin; apague-os por lá, se quiser.</li>
+<li><strong>Retirar o consentimento:</strong> desconecte a Garmin no app (Perfil &gt; Relógios conectados &gt; Garmin). Ao escolher "Desconectar", paramos de receber novos dados e apagamos as chaves de acesso, e os treinos já importados continuam no seu histórico. Ao escolher "Desconectar e apagar importados", apagamos também esses treinos. Você também pode revogar o acesso em Garmin Connect &gt; Mais &gt; Configurações &gt; Apps conectados, o que faz a Garmin parar de nos enviar dados. Para apagar as chaves de acesso guardadas, desconecte também no app. Ao desconectar ou excluir a conta, também tentamos revogar o acesso na Garmin; se essa tentativa falhar, revogue em Garmin Connect pelo caminho acima.</li>
 </ul>
 <p>As mesmas regras valerão para os dados da Polar e da COROS quando a conexão direta com elas for lançada.</p>
 <h2 id="6-bases-legais-lgpd-arts-7º-e-11">6. Bases legais (LGPD, arts. 7º e 11)</h2>
@@ -294,12 +296,12 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 <tr>
 <td>Apple Inc.</td>
 <td>Login com Apple (se escolhido), App Store, cobrança da assinatura, notificações (APNs), Apple Saúde</td>
-<td>Dados do login, compra, token de notificação. Não enviamos à Apple os dados de saúde que lemos do Apple Saúde; eles vão só para o nosso servidor (Supabase)</td>
+<td>Dados do login, compra, token de notificação. Não enviamos à Apple os dados de saúde que lemos do Apple Saúde (eles vão para o nosso servidor, no Supabase). Os treinos que você registra no Paceless e decide exportar são gravados no Apple Saúde do próprio aparelho</td>
 </tr>
 <tr>
 <td>Google LLC</td>
 <td>Login com Google (se escolhido), Google Play, cobrança da assinatura, notificações (Firebase Cloud Messaging), Health Connect</td>
-<td>Dados do login, compra, token de notificação. Não enviamos ao Google os dados de saúde que lemos do Health Connect; eles vão só para o nosso servidor (Supabase)</td>
+<td>Dados do login, compra, token de notificação. Não enviamos ao Google os dados de saúde que lemos do Health Connect (eles vão para o nosso servidor, no Supabase). Os treinos que você registra no Paceless e decide exportar são gravados no Health Connect do próprio aparelho</td>
 </tr>
 <tr>
 <td>Expo (650 Industries, Inc.)</td>
@@ -349,11 +351,19 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Status da assinatura</td>
-<td>Enquanto a conta existir. Ao excluir a conta, pedimos ao RevenueCat que apague seu cadastro de assinante. Registros de compra nas lojas seguem as políticas delas e os prazos fiscais</td>
+<td>Enquanto a conta existir; apagado do nosso banco quando você exclui a conta</td>
 </tr>
 <tr>
-<td>Dados que a lei obriga a guardar</td>
-<td>Pelo prazo legal</td>
+<td>Cadastro de assinante no RevenueCat (identificador do usuário e histórico de compras)</td>
+<td>Pode continuar no RevenueCat depois da exclusão da conta, conforme a política dele. Para pedir a remoção, escreva para <a href="mailto:contato@mxpbr.com.br">contato@mxpbr.com.br</a></td>
+</tr>
+<tr>
+<td>Registros de compra nas lojas (Google Play, App Store)</td>
+<td>Guardados pela Apple e pelo Google conforme as políticas delas e os prazos fiscais</td>
+</tr>
+<tr>
+<td>Registros técnicos do servidor (data, hora, endereço IP e tipo de requisição, nos logs de autenticação e de funções do Supabase)</td>
+<td>Mantidos pelo Supabase por poucos dias, conforme a retenção de logs do plano contratado, e depois apagados automaticamente. Não mantemos outro registro de acesso</td>
 </tr>
 <tr>
 <td>Cópias de segurança (backups)</td>
@@ -410,7 +420,7 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Excluir a conta e os dados</td>
-<td>No app: Perfil &gt; Excluir conta. Ou pelo e-mail <a href="mailto:contato@mxpbr.com.br">contato@mxpbr.com.br</a>, a partir do e-mail da conta. O passo a passo, o que é apagado e o que fica retido também estão na página pública de exclusão de conta: <a href="https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/excluir-conta.pdf">https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/excluir-conta.pdf</a></td>
+<td>No app: Perfil &gt; Minha conta &gt; Excluir conta. Ou pelo e-mail <a href="mailto:contato@mxpbr.com.br">contato@mxpbr.com.br</a>, a partir do e-mail da conta. O passo a passo, o que é apagado e o que fica retido também estão na página pública de exclusão de conta: <a href="https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/exclusao-de-conta.pdf">https://twfqvvfpnspbdaytrerm.supabase.co/storage/v1/object/public/public-site/paceless/exclusao-de-conta.pdf</a></td>
 </tr>
 </tbody>
 </table>
