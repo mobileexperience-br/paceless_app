@@ -7,7 +7,12 @@ interface ParamsNavigation {
   setParams: (params: Record<string, undefined>) => void;
 }
 
-export function useWatchReturn(): WatchReturn | null {
+interface UseWatchReturn {
+  returned: WatchReturn | null;
+  setReturned: (value: WatchReturn | null) => void;
+}
+
+export function useWatchReturn(): UseWatchReturn {
   const params = useLocalSearchParams();
   const navigation = useNavigation<ParamsNavigation>();
   const [returned, setReturned] = useState<WatchReturn | null>(null);
@@ -36,5 +41,5 @@ export function useWatchReturn(): WatchReturn | null {
     ),
   );
 
-  return returned;
+  return { returned, setReturned };
 }
