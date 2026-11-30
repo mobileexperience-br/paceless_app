@@ -70,13 +70,14 @@ porque as duas eram a mesma variável compartilhada. Ela foi recriada só no
   Connect API" do app iOS, com credenciais válidas. O Vendor number ficou em
   branco: é opcional e só serve para relatórios financeiros.
 
-### Divergência a corrigir: id do entitlement
+### Id do entitlement
 
 O código usa o entitlement `premium` (`lib/purchases.ts` e
-`supabase/functions/revenuecat-webhook/index.ts`), mas o RevenueCat tem
-`paceless_pro`. Do jeito que está, uma compra não libera o premium no app nem
-grava na tabela `subscriptions`. A saída mais simples é criar o entitlement
-`premium` no RevenueCat e anexar os mesmos produtos, sem mudar o código.
+`supabase/functions/revenuecat-webhook/index.ts`), mas o RevenueCat tinha
+`paceless_pro`. Em 30/11 foi criado no RevenueCat o entitlement `premium`, com
+os mesmos 5 produtos (Test Store: `monthly`, `yearly`, `lifetime`; iOS:
+`paceless_premium_monthly`, `paceless_premium_annual`). O `paceless_pro` foi
+mantido. Os produtos iOS aparecem como "Ready to Submit" no RevenueCat.
 
 ### Paywall desligado nos builds
 
@@ -92,7 +93,6 @@ todos os builds mostram "As assinaturas chegam em breve".
   declarar o trader status até 01/02/2027. Sem o merchant account, o Play
   Console não deixa criar assinaturas.
 - **Nós:**
-  - resolver o id do entitlement;
   - ligar o paywall no `preview` e gerar um build para testar compra no
     TestFlight;
   - criar as assinaturas no Google Play quando o merchant account existir.
