@@ -18,6 +18,91 @@ Situação em 21/10/2026:
   dias (duração a definir). Pagamento pela Hotmart está em discussão e não
   altera o que está aqui.
 
+## Situação em 30/11/2026 (iOS)
+
+### Por que o build 14 fechava no iPhone
+
+O ambiente `preview` do EAS tinha `EXPO_PUBLIC_REVENUECAT_IOS_KEY` com uma
+chave da Test Store (`test_`). O RevenueCat encerra de propósito builds de
+release (TestFlight e loja) que usam chave de teste. O build 15 saiu sem a
+chave e abre normalmente.
+
+Ao apagar a variável do `preview`, o EAS apagou junto a do `development`,
+porque as duas eram a mesma variável compartilhada. Ela foi recriada só no
+`development`, com o mesmo valor `test_`.
+
+### App Store Connect
+
+- Jonatas virou **Admin** no time da Apple em 30/11. A chave da API
+  `42XJBTJ4QX` também tem papel Admin.
+- Grupo de assinaturas **Paceless Premium** (id 22646210), criado pela API:
+
+| Produto | Período | Preço Brasil | Nível | Id na Apple |
+| --- | --- | --- | --- | --- |
+| `paceless_premium_annual` | 1 ano | R$ 269,00 | 1 | 6841081669 |
+| `paceless_premium_monthly` | 1 mês | R$ 37,00 | 2 | 6841081670 |
+
+- **Preço anual:** a Apple não tem R$ 267 na tabela do Brasil. O Pedro
+  aprovou R$ 269,00 em 30/11; a outra opção era R$ 264,90.
+- **Países:** os 175 territórios, com os preços convertidos automaticamente
+  pela Apple a partir do preço no Brasil.
+- **Período grátis:** nenhum, porque a duração (15 ou 30 dias) ainda não foi
+  decidida.
+- **Localização pt-BR:** "Premium Anual" e "Premium Mensal".
+- **Print para a revisão da Apple:** enviado nas duas assinaturas. São
+  réplicas fiéis do paywall em 1290x2796, porque nenhum build tinha o paywall
+  ligado; trocar por print real quando houver. Com isso, as duas estão em
+  `READY_TO_SUBMIT`. A primeira assinatura precisa ir para revisão junto com
+  uma versão do app.
+- **App Store Server Notifications:** URL do RevenueCat salva em produção e em
+  sandbox (App Information).
+
+### RevenueCat
+
+- App **Paceless (iOS)** (App ID `app914dab034b`, bundle `com.paceless.app`),
+  com a In-App Purchase Key `4FF8CLT49J` (credenciais válidas). O arquivo
+  `.p8` fica em `~/.secrets/paceless/`; a Apple não deixa baixar de novo.
+- Chave pública iOS (`appl_...`) salva em `EXPO_PUBLIC_REVENUECAT_IOS_KEY` no
+  ambiente `preview` do EAS. A produção ainda não tem chave iOS.
+- Produtos iOS cadastrados e ligados ao entitlement `paceless_pro` e à
+  offering `default` (`$rc_monthly` e `$rc_annual`). Aparecem como "Could not
+  check" até a chave da App Store Connect API (`AuthKey_42XJBTJ4QX.p8`) ser
+  enviada na seção "App Store Connect API" do app iOS.
+
+### Divergência a corrigir: id do entitlement
+
+O código usa o entitlement `premium` (`lib/purchases.ts` e
+`supabase/functions/revenuecat-webhook/index.ts`), mas o RevenueCat tem
+`paceless_pro`. Do jeito que está, uma compra não libera o premium no app nem
+grava na tabela `subscriptions`. A saída mais simples é criar o entitlement
+`premium` no RevenueCat e anexar os mesmos produtos, sem mudar o código.
+
+### Paywall desligado nos builds
+
+O app só mostra os planos quando `EXPO_PUBLIC_PAYWALL_ENABLED=true`
+(`lib/featureFlags.ts`). A variável não existe em nenhum ambiente do EAS, então
+todos os builds mostram "As assinaturas chegam em breve".
+
+### Pendências
+
+- **Pedro (Apple):** aceitar o contrato Paid Apps e preencher banco e
+  impostos. Sem isso, nenhuma compra funciona, nem em sandbox.
+- **Pedro (Google):** criar o perfil de pagamentos (merchant account) e
+  declarar o trader status até 01/02/2027. Sem o merchant account, o Play
+  Console não deixa criar assinaturas.
+- **Nós:**
+  - enviar a chave da App Store Connect API no RevenueCat;
+  - resolver o id do entitlement;
+  - ligar o paywall no `preview` e gerar um build para testar compra no
+    TestFlight;
+  - criar as assinaturas no Google Play quando o merchant account existir.
+- **Produção:** antes do primeiro build de produção para iOS, cadastrar a
+  chave `appl_` e `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED` no ambiente de
+  produção do EAS.
+
+O passo a passo enviado ao Pedro está em
+[lojas/configurar-assinaturas-pedro.md](./lojas/configurar-assinaturas-pedro.md).
+
 ## Como funciona
 
 - O app usa `react-native-purchases` (`lib/purchases.ts`). O SDK é configurado
