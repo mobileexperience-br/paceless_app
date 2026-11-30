@@ -21,7 +21,7 @@ render() {
     name="$(node -e "global.window={};require('$src/config.js');console.log(window.STORE_SCREENSHOTS.slides[$i].file)")"
     "$chrome" --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files \
       --force-device-scale-factor=1 --window-size="$width,$height" --virtual-time-budget=3000 \
-      --screenshot="$out/$name.png" "file://$src/template.html?slide=$i" >/dev/null 2>&1
+      --screenshot="$out/$name.png" "file://$src/template.html?slide=$i&store=$store" >/dev/null 2>&1
     magick "$out/$name.png" -alpha off -strip "$out/$name.png"
     echo "$store/$name.png"
   done

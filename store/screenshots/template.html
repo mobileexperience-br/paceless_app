@@ -56,10 +56,17 @@
   .battery { width: calc(6 * var(--u)); height: calc(2.8 * var(--u)); border: calc(0.3 * var(--u)) solid rgba(255,255,255,0.5); border-radius: calc(0.8 * var(--u)); padding: calc(0.3 * var(--u)); }
   .battery i { display: block; width: 80%; height: 100%; background: #FFFFFF; border-radius: calc(0.3 * var(--u)); }
   .screen img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: top; display: block; }
+  .screen.fit-width { background: var(--screenBg); }
+  .screen.fit-width img { flex: none; height: auto; }
   .island {
     position: absolute; top: calc(2.3 * var(--u)); left: 50%; transform: translateX(-50%);
     width: calc(22 * var(--u)); height: calc(6.4 * var(--u)); border-radius: calc(99 * var(--u)); background: #000;
   }
+  .android .phone { border-radius: calc(7 * var(--u)); padding: calc(1.6 * var(--u)); }
+  .android .screen { border-radius: calc(5.6 * var(--u)); }
+  .android .island { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); top: calc(3.6 * var(--u)); }
+  .android .status { height: calc(10 * var(--u)); padding-top: 0; font-weight: 500; }
+  .android .button.ios { display: none; }
   .button { position: absolute; width: calc(0.9 * var(--u)); background: #2A2A2C; border-radius: calc(0.5 * var(--u)); }
 </style>
 </head>
@@ -72,11 +79,11 @@
     <p id="subtitle"></p>
   </div>
   <div class="phone" id="phone">
-    <div class="button" style="left:calc(-0.9 * var(--u)); top:calc(22 * var(--u)); height:calc(8 * var(--u))"></div>
-    <div class="button" style="left:calc(-0.9 * var(--u)); top:calc(34 * var(--u)); height:calc(14 * var(--u))"></div>
+    <div class="button ios" style="left:calc(-0.9 * var(--u)); top:calc(22 * var(--u)); height:calc(8 * var(--u))"></div>
+    <div class="button ios" style="left:calc(-0.9 * var(--u)); top:calc(34 * var(--u)); height:calc(14 * var(--u))"></div>
     <div class="button" style="right:calc(-0.9 * var(--u)); top:calc(30 * var(--u)); height:calc(20 * var(--u))"></div>
     <div class="screen">
-      <div class="status"><span>9:41</span><span class="icons"><span class="bars"><i style="height:35%"></i><i style="height:55%"></i><i style="height:75%"></i><i style="height:100%"></i></span><span class="battery"><i></i></span></span></div>
+      <div class="status"><span id="clock">9:41</span><span class="icons"><span class="bars"><i style="height:35%"></i><i style="height:55%"></i><i style="height:75%"></i><i style="height:100%"></i></span><span class="battery"><i></i></span></span></div>
       <img id="shot" alt="">
       <div class="island"></div>
     </div>
@@ -85,7 +92,13 @@
 <script>
   const params = new URLSearchParams(location.search);
   const config = window.STORE_SCREENSHOTS;
-  const slide = config.slides[Number(params.get('slide') || 0)];
+  const store = params.get('store') || 'app-store';
+  const baseSlide = config.slides[Number(params.get('slide') || 0)];
+  const slide = { ...baseSlide, ...(baseSlide[store] || {}) };
+  if (store === 'google-play') {
+    document.body.classList.add('android');
+    document.getElementById('clock').textContent = '10:00';
+  }
   const root = document.documentElement.style;
   Object.entries(config.colors).forEach(([key, value]) => root.setProperty('--' + key, value));
   const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -96,9 +109,14 @@
   const textBottom = document.querySelector('.text').getBoundingClientRect().bottom;
   const phone = document.getElementById('phone');
   const phoneTop = textBottom + window.innerWidth * 0.07;
-  const visibleShare = 0.86;
-  const maxWidth = ((window.innerHeight - phoneTop) / visibleShare) * (430 / 932);
-  const phoneWidth = Math.min(window.innerWidth * 0.78, maxWidth);
+  const visibleShare = slide.visibleShare || 0.86;
+  const bottomGap = slide.visibleShare >= 1 ? window.innerWidth * 0.06 : 0;
+  const maxWidth = ((window.innerHeight - phoneTop - bottomGap) / visibleShare) * (430 / 932);
+  const phoneWidth = Math.min(window.innerWidth * (slide.phoneWidth || 0.78), maxWidth);
+  if (slide.screenBg) {
+    document.querySelector('.screen').classList.add('fit-width');
+    root.setProperty('--screenBg', slide.screenBg);
+  }
   phone.style.width = phoneWidth + 'px';
   phone.style.setProperty('--u', (phoneWidth / 78) + 'px');
   phone.style.top = phoneTop + 'px';
