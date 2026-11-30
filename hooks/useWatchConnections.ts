@@ -20,6 +20,7 @@ export function useWatchConnections(): UseWatchConnections {
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!WATCH_INTEGRATIONS_ENABLED) return;
+    setLoading(true);
     try {
       setConnections(await fetchWatchConnections());
       setError(null);

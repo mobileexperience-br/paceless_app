@@ -1,11 +1,18 @@
-import type { ReactElement } from 'react';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useEffect, type ReactElement } from 'react';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSession } from '@/hooks/useSession';
 
 export default function WatchesReturnScreen(): ReactElement | null {
+  const router = useRouter();
   const { session, loading } = useSession();
   const { provider, status, reason } = useLocalSearchParams<{ provider?: string; status?: string; reason?: string }>();
-  if (loading) return null;
-  if (!session) return <Redirect href="/login" />;
-  return <Redirect href={{ pathname: '/profile/devices', params: { provider, status, reason } }} />;
+  const signedIn = !loading && session !== null;
+
+  useEffect(() => {
+    if (!signedIn) return;
+    router.dismissTo({ pathname: '/profile/devices', params: { provider, status, reason } });
+  }, [signedIn, router, provider, status, reason]);
+
+  if (loading || signedIn) return null;
+  return <Redirect href="/login" />;
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/dialog/Dialog';
 import { InlineError } from '@/components/InlineError';
@@ -59,6 +59,7 @@ function GarminSection({ info, platformNote }: WatchesSectionProps & { info: Wat
     notConfigured: notConfigured || ownReturn?.reason === 'not_configured',
     loading: loading && ownReturn?.ok !== true,
     confirming: loading && ownReturn?.ok === true,
+    loadError: error !== null,
     count: imported.count,
     now: new Date(),
   });
@@ -82,6 +83,7 @@ function GarminSection({ info, platformNote }: WatchesSectionProps & { info: Wat
     void disconnectWatch(info.id, deleteImported).then((result) => {
       setBusy(false);
       if (!result.ok) setMessage(failureMessage(result.failure));
+      else AccessibilityInfo.announceForAccessibility(`${info.label} desconectado`);
       void refresh();
       void imported.refresh();
     });

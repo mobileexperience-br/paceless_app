@@ -32,6 +32,7 @@ export interface WatchCardInput {
   notConfigured: boolean;
   loading: boolean;
   confirming: boolean;
+  loadError: boolean;
   count: number | null;
   now: Date;
 }
@@ -55,9 +56,12 @@ function connectedSubtitle(connection: WatchConnection, count: number | null, no
 }
 
 export function garminCardState(input: WatchCardInput): WatchCardState {
-  const { connection, busy, notConfigured, loading, confirming, count, now } = input;
+  const { connection, busy, notConfigured, loading, confirming, loadError, count, now } = input;
   if (loading || confirming) {
     return { ...base, subtitle: confirming ? CONFIRMING_LABEL : LOADING_LABEL, primary: 'connect', primaryLabel: 'Conectar', primaryDisabled: true };
+  }
+  if (loadError && connection === null) {
+    return { ...base, subtitle: input.description, primary: 'connect', primaryLabel: 'Conectar', primaryDisabled: true };
   }
   if (connection?.status === 'reconnect_required') {
     return {

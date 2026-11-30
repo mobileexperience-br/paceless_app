@@ -28,7 +28,7 @@ export function WatchProviderCard({ label, state, error, onPrimary, onDisconnect
     <Card flush>
       <ListRow
         title={label}
-        subtitle={state.danger ? '' : state.subtitle}
+        {...(state.danger ? {} : { subtitle: state.subtitle })}
         accessibilityLabel={`${label}, ${state.subtitle}`}
         leading={
           <IconBadge tone="soft">
@@ -42,7 +42,12 @@ export function WatchProviderCard({ label, state, error, onPrimary, onDisconnect
       />
       <View style={styles.actions}>
         {state.danger ? (
-          <Text variant="caption" color={colors.danger}>
+          <Text
+            variant="caption"
+            color={colors.danger}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
             {state.subtitle}
           </Text>
         ) : null}
@@ -57,7 +62,7 @@ export function WatchProviderCard({ label, state, error, onPrimary, onDisconnect
             icon={reconnect ? <RefreshCw {...iconProps} color={colors.onPrimary} /> : <Link {...iconProps} color={colors.onPrimary} />}
             disabled={state.primaryDisabled}
             busy={state.busy}
-            accessibilityLabel={reconnect ? `Reconectar ${label}` : `Conectar ${label}`}
+            accessibilityLabel={state.busy ? `Abrindo ${label} Connect` : reconnect ? `Reconectar ${label}` : `Conectar ${label}`}
             accessibilityHint={`Abre o ${label} Connect para autorizar`}
             onPress={onPrimary}
           />

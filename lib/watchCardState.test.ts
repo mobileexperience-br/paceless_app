@@ -13,6 +13,7 @@ function input(overrides: Partial<WatchCardInput>): WatchCardInput {
     notConfigured: false,
     loading: false,
     confirming: false,
+    loadError: false,
     count: null,
     now,
     ...overrides,
@@ -77,4 +78,10 @@ test('reconnect required', () => {
   assert.equal(state.primary, 'reconnect');
   assert.equal(state.danger, true);
   assert.equal(state.canDisconnect, true);
+});
+
+test('load error never offers connect', () => {
+  const state = garminCardState(input({ loadError: true }));
+  assert.equal(state.subtitle, 'desc');
+  assert.equal(state.primaryDisabled, true);
 });
