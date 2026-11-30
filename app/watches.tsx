@@ -1,4 +1,4 @@
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSession } from '@/hooks/useSession';
 import { skipNextProfileRootReset } from '@/lib/profileTabReset';
@@ -8,9 +8,12 @@ export default function WatchesReturnScreen(): ReactElement | null {
   const { session, loading } = useSession();
   const { provider, status, reason } = useLocalSearchParams<{ provider?: string; status?: string; reason?: string }>();
   const signedIn = !loading && session !== null;
+  const handled = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!signedIn) return;
+    const key = `${provider ?? ''}|${status ?? ''}|${reason ?? ''}`;
+    if (!signedIn || handled.current === key) return;
+    handled.current = key;
     skipNextProfileRootReset();
     router.dismissTo({ pathname: '/profile/devices', params: { provider, status, reason } });
   }, [signedIn, router, provider, status, reason]);
