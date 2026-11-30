@@ -6,6 +6,7 @@ import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSession } from '@/hooks/useSession';
 import { takePlanRootReset } from '@/lib/planTabReset';
+import { takeProfileRootReset } from '@/lib/profileTabReset';
 
 interface TabNavigation {
   isFocused: () => boolean;
@@ -36,7 +37,7 @@ export default function TabsLayout(): ReactElement {
         },
         focus: (): void => {
           if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, stackKeyOf(route));
-          if (route.name === 'profile') popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'profile' && takeProfileRootReset()) popStackToRoot(navigation, stackKeyOf(route));
         },
       })}
       screenOptions={{
