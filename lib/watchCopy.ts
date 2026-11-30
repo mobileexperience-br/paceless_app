@@ -5,7 +5,7 @@ export interface WatchProviderInfo {
   label: string;
   description: string;
   exportsWorkouts: boolean;
-  comingSoon: boolean;
+  live: boolean;
 }
 
 export const watchProviders: readonly WatchProviderInfo[] = [
@@ -14,28 +14,40 @@ export const watchProviders: readonly WatchProviderInfo[] = [
     label: 'Garmin',
     description: 'Importa seus treinos de corrida e caminhada e envia treinos do plano para o relógio.',
     exportsWorkouts: true,
-    comingSoon: false,
+    live: true,
   },
   {
     id: 'polar',
     label: 'Polar',
     description: 'Importa seus treinos de corrida e caminhada do Polar Flow.',
     exportsWorkouts: false,
-    comingSoon: false,
+    live: false,
   },
   {
     id: 'coros',
     label: 'COROS',
     description: 'Importa seus treinos de corrida e caminhada da COROS.',
     exportsWorkouts: false,
-    comingSoon: true,
+    live: false,
   },
 ];
 
-export const APPLE_WATCH_NOTE = 'O Apple Watch continua em Dispositivos conectados, pelo Apple Saúde.';
-export const NOT_CONFIGURED_LABEL = 'Integração não configurada';
-export const NO_ACTIVITY_LABEL = 'Nenhuma atividade recebida ainda';
-export const RECONNECT_LABEL = 'Conexão expirou. Conecte de novo.';
+export const liveWatchProviders: readonly WatchProviderInfo[] = watchProviders.filter((item) => item.live);
+
+export const NOT_CONFIGURED_LABEL = 'Integração indisponível no momento. Tente mais tarde.';
+export const RECONNECT_LABEL = 'A conexão expirou. Conecte de novo para voltar a importar.';
+export const CONNECTING_LABEL = 'Abrindo o Garmin Connect...';
+export const LOADING_LABEL = 'Carregando...';
+export const CONFIRMING_LABEL = 'Confirmando conexão...';
+export const AWAITING_FIRST_LABEL = 'Conectado. Aguardando a primeira atividade.';
+export const AWAITING_FIRST_HINT = 'Faça um treino com o relógio e sincronize no app Garmin Connect.';
+export const CONNECT_DIALOG_TITLE = 'Conectar ao Garmin';
+export const CONNECT_DIALOG_MESSAGE = 'Você será levado ao Garmin Connect para autorizar. Se já estiver logado, basta confirmar.';
+export const CONNECTED_BANNER = 'Garmin conectado. Seus próximos treinos vão chegar automaticamente.';
+export const DISCONNECT_MESSAGE = 'O Paceless para de importar treinos do Garmin. Os dados que já estão no Garmin Connect continuam lá.';
+export const APPLE_WATCH_PLATFORM_NOTE = 'Apple Watch: os treinos chegam pelo Apple Saúde, na seção abaixo.';
+export const ANDROID_WATCH_PLATFORM_NOTE =
+  'Outros relógios (Samsung, Xiaomi, Amazfit...): os treinos chegam pelo Health Connect, na seção abaixo.';
 
 const failureMessages: Record<WatchFailure, string> = {
   not_configured: NOT_CONFIGURED_LABEL,
@@ -63,9 +75,27 @@ export function returnMessage(reason: WatchReturnReason): string {
   return returnMessages[reason];
 }
 
-export function lastSyncLabel(lastSyncAt: Date | null): string {
-  if (lastSyncAt === null) return NO_ACTIVITY_LABEL;
-  return `Última atividade em ${lastSyncAt.toLocaleDateString('pt-BR')}`;
+const HOUR_MS = 3600000;
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+export function relativeSyncLabel(date: Date, now: Date): string {
+  const elapsed = now.getTime() - date.getTime();
+  if (elapsed < HOUR_MS) return 'agora há pouco';
+  if (elapsed < 24 * HOUR_MS) return `há ${Math.floor(elapsed / HOUR_MS)} h`;
+  const yesterday = startOfDay(now) - 24 * HOUR_MS;
+  if (startOfDay(date) === yesterday) return 'ontem';
+  return `em ${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+}
+
+export function importedCountLabel(count: number): string {
+  return count === 1 ? '1 treino importado' : `${count} treinos importados`;
 }
 
 export function sentLabel(provider: WatchProvider): string {
