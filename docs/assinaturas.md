@@ -65,9 +65,10 @@ porque as duas eram a mesma variável compartilhada. Ela foi recriada só no
 - Chave pública iOS (`appl_...`) salva em `EXPO_PUBLIC_REVENUECAT_IOS_KEY` no
   ambiente `preview` do EAS. A produção ainda não tem chave iOS.
 - Produtos iOS cadastrados e ligados ao entitlement `paceless_pro` e à
-  offering `default` (`$rc_monthly` e `$rc_annual`). Aparecem como "Could not
-  check" até a chave da App Store Connect API (`AuthKey_42XJBTJ4QX.p8`) ser
-  enviada na seção "App Store Connect API" do app iOS.
+  offering `default` (`$rc_monthly` e `$rc_annual`).
+- Chave da App Store Connect API (`42XJBTJ4QX`) enviada na seção "App Store
+  Connect API" do app iOS, com credenciais válidas. O Vendor number ficou em
+  branco: é opcional e só serve para relatórios financeiros.
 
 ### Divergência a corrigir: id do entitlement
 
@@ -91,7 +92,6 @@ todos os builds mostram "As assinaturas chegam em breve".
   declarar o trader status até 01/02/2027. Sem o merchant account, o Play
   Console não deixa criar assinaturas.
 - **Nós:**
-  - enviar a chave da App Store Connect API no RevenueCat;
   - resolver o id do entitlement;
   - ligar o paywall no `preview` e gerar um build para testar compra no
     TestFlight;
