@@ -48,3 +48,41 @@ Também cobradas pelo Google: as declarações de permissão de localização e 
   - criar o merchant account e declarar o trader status no Google;
   - adicionar o Jonatas como membro na Garmin;
   - confirmar a origem da foto `hero-welcome.jpg`.
+
+## Segunda rodada (30/11/2026, noite)
+
+- **Senha da conta de revisão** trocada (a antiga apareceu no chat da LLM). A nova está atualizada em três
+  lugares: Apple (versão 1.0 › App Review Information), Apple (TestFlight › Test Information) e Google (Acesso
+  ao app).
+- **Páginas em HTML** no Cloudflare Pages (projeto `paceless`, código em `docs/site/`):
+  - política: `https://paceless.pages.dev/privacidade/`, já usada na Apple (App Privacy e TestFlight) e no Google;
+  - exclusão de conta: `https://paceless.pages.dev/exclusao-de-conta/`;
+  - exclusão de dados: `https://paceless.pages.dev/exclusao-de-conta/#excluir-dados`.
+
+  As duas de exclusão estão no Data safety do Google. A política publicada é a versão anterior, a mesma do PDF.
+  A versão nova está em `docs/site/_draft/privacidade-v2.html` e espera a aprovação do Pedro.
+- **Google › Location permissions:** salva com "Live tracking" e o motivo da localização exata, em inglês. A
+  pergunta sobre localização em segundo plano não apareceu, porque o app não pede essa permissão.
+- **Google › Foreground service:** escolhido "Other" em "Background location updates". **PENDENTE:** falta o
+  vídeo. O formulário só pede o link do vídeo e não deixa salvar sem ele. O roteiro está em
+  `prompt-declaracoes-play.md`.
+- **Google › Ficha da loja:** continua como rascunho até a declaração de IA (gráfico de recursos e captura 01).
+- **Apple › versão 1.0:** o build 15, de teste, aparece associado. Precisa ser trocado pelo build de produção
+  antes de qualquer envio. Nada foi enviado para revisão.
+- **Apple › usuários:** existe um convite expirado para um e-mail digitado errado
+  ("me@theosharke.com"). Fica para o Pedro corrigir ou apagar.
+
+### Pendências atualizadas
+
+- **Nós:**
+  - gravar o vídeo do serviço em primeiro plano e o do Health Connect no A12, depois subir no YouTube como não
+    listado;
+  - fazer a declaração de IA na ficha do Google;
+  - gerar os builds de produção.
+- **Pedro:**
+  - aprovar a política nova;
+  - aceitar o contrato Paid Apps e preencher banco e impostos;
+  - criar o merchant account e declarar o trader status;
+  - adicionar o Jonatas como membro na Garmin;
+  - confirmar a origem da foto `hero-welcome.jpg`;
+  - corrigir o convite expirado na Apple.
