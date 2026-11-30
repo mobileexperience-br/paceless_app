@@ -10,8 +10,12 @@ import { takeProfileRootReset } from '@/lib/profileTabReset';
 
 interface TabNavigation {
   isFocused: () => boolean;
-  dispatch: (action: { type: 'POP_TO_TOP'; target: string | undefined }) => void;
+  dispatch: (action: StackAction) => void;
 }
+
+type StackAction =
+  | { type: 'POP_TO_TOP'; target: string | undefined }
+  | { type: 'RESET'; target: string; payload: { index: number; routes: { name: string }[] } };
 
 function stackKeyOf(route: object): string | undefined {
   const state: unknown = Reflect.get(route, 'state');
@@ -21,6 +25,11 @@ function stackKeyOf(route: object): string | undefined {
 
 function popStackToRoot(navigation: TabNavigation, stackKey: string | undefined): void {
   navigation.dispatch({ type: 'POP_TO_TOP', target: stackKey });
+}
+
+function resetStackToRoot(navigation: TabNavigation, stackKey: string | undefined): void {
+  if (stackKey === undefined) return;
+  navigation.dispatch({ type: 'RESET', target: stackKey, payload: { index: 0, routes: [{ name: 'index' }] } });
 }
 
 export default function TabsLayout(): ReactElement {
@@ -33,11 +42,12 @@ export default function TabsLayout(): ReactElement {
       tabBar={(props) => <PlayTabBar {...props} />}
       screenListeners={({ navigation, route }: { navigation: TabNavigation; route: { name: string } & object }) => ({
         tabPress: (): void => {
-          if (navigation.isFocused()) popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'profile') resetStackToRoot(navigation, stackKeyOf(route));
+          else if (navigation.isFocused()) popStackToRoot(navigation, stackKeyOf(route));
         },
         focus: (): void => {
           if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, stackKeyOf(route));
-          if (route.name === 'profile' && takeProfileRootReset()) popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'profile' && takeProfileRootReset()) resetStackToRoot(navigation, stackKeyOf(route));
         },
       })}
       screenOptions={{
