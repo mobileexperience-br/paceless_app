@@ -119,7 +119,9 @@ export default function HeartRateStrapScreen(): ReactElement {
             onSelect={select}
           />
           <InlineError message={error} />
-          <Button label="Usar esta cinta" disabled={selected === null || saving} onPress={() => { void confirmSelection(); }} />
+          {devices.length > 0 ? (
+            <Button label="Usar esta cinta" disabled={selected === null || saving} onPress={() => { void confirmSelection(); }} />
+          ) : null}
         </View>
       );
     }
