@@ -86,3 +86,19 @@ Também cobradas pelo Google: as declarações de permissão de localização e 
   - adicionar o Jonatas como membro na Garmin;
   - confirmar a origem da foto `hero-welcome.jpg`;
   - corrigir o convite expirado na Apple.
+
+## Rodada de fechamento (30/11/2026)
+
+- **Google › Ficha da loja:** salva, deixou de ser rascunho. A declaração de IA marca o gráfico de recursos e a
+  captura de boas-vindas. As capturas foram reordenadas: boas-vindas, plano, início, treino, atividades, relógio,
+  objetivo, dias.
+- **Google › Contato:** a janela só tem o botão "Save and publish", que o Jonatas autorizou porque o app é
+  rascunho e nada vai ao ar. Ficaram contato@mxpbr.com.br e https://mxpbr.com.br. O Painel ainda mostra
+  "Categoria e contato" como não concluída; se continuar no dia seguinte, salvar a categoria de novo.
+- **Google › Painel:** 9 de 11 tarefas. Faltam "Apps de saúde" (Health Connect) e "Categoria e contato".
+  Várias mudanças aguardam envio na Visão geral da publicação, e **nada foi enviado**.
+- **Apple › versão 1.0:** o build 15 foi removido e o lançamento ficou **manual**. O TestFlight continua com a
+  Giuliana no build 15.
+- **Avisos dos consoles:**
+  - China continental na Apple (Security Assessment e declaração de IA), que só bloqueia a China;
+  - trader status no Google, que fica com o Pedro.
