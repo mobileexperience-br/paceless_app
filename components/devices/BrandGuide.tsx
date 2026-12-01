@@ -5,11 +5,14 @@ import { Card } from '@/components/Card';
 import { IconBadge } from '@/components/IconBadge';
 import { ListRow } from '@/components/ListRow';
 import { Text } from '@/components/Text';
-import { brandGuides } from '@/lib/brandGuides';
+import { visibleBrandGuides } from '@/lib/brandGuides';
 import { providerLabels } from '@/lib/healthHubLabels';
+import { WATCH_INTEGRATIONS_ENABLED } from '@/lib/watchIntegrations';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { HealthProvider } from '@/types/healthHub';
+
+const guides = visibleBrandGuides(WATCH_INTEGRATIONS_ENABLED);
 
 interface BrandGuideProps {
   provider: HealthProvider;
@@ -20,19 +23,19 @@ export function BrandGuide({ provider }: BrandGuideProps): ReactElement {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   return (
     <View style={styles.section}>
-      <Text variant="captionStrong">Seu relógio no Paceless</Text>
+      <Text variant="captionStrong">{WATCH_INTEGRATIONS_ENABLED ? 'Outros relógios' : 'Seu relógio no Paceless'}</Text>
       <Text variant="caption" color={colors.textSecondary}>
-        {`Relógios chegam ao Paceless pelo ${providerLabels[provider]}. Ative a sincronização no app da sua marca:`}
+        {`${WATCH_INTEGRATIONS_ENABLED ? 'Relógios de outras marcas' : 'Relógios'} chegam ao Paceless pelo ${providerLabels[provider]}. Ative a sincronização no app da sua marca:`}
       </Text>
       <Card flush>
-        {brandGuides.map((guide, index) => {
+        {guides.map((guide, index) => {
           const expanded = expandedId === guide.id;
           const Chevron = expanded ? ChevronUp : ChevronDown;
           return (
             <View key={guide.id}>
               <ListRow
                 title={guide.name}
-                divider={index < brandGuides.length - 1 || expanded}
+                divider={index < guides.length - 1 || expanded}
                 accessibilityState={{ expanded }}
                 leading={
                   <IconBadge size={sizes.badgeSm}>
