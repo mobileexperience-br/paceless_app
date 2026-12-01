@@ -55,3 +55,8 @@ export const brandGuides: readonly BrandGuide[] = [
     },
   },
 ];
+
+export function visibleBrandGuides(directGarminAvailable: boolean): readonly BrandGuide[] {
+  if (!directGarminAvailable) return brandGuides;
+  return brandGuides.filter((guide) => guide.id !== 'garmin');
+}
