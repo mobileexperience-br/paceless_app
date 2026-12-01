@@ -9,6 +9,7 @@ import {
   todaySessions,
 } from '@/lib/planProgress';
 import { formatDayCaption, formatLongDate, relativeDayLabel, weekdayName } from '@/lib/planCalendar';
+import { paywallEnabled } from '@/lib/featureFlags';
 import { planStartsCopy } from '@/lib/planStartCopy';
 import type { ActivePlan, PlanSession } from '@/types/training';
 
@@ -37,12 +38,19 @@ function weekStartsOnView(week: number, date: string): TodayView {
   };
 }
 
-const lockedView: TodayView = {
-  title: 'Continue no Premium',
-  detail: 'Assine para liberar as próximas semanas do plano.',
-  route: '/plan-paywall',
-  icon: 'calendar',
-};
+const lockedView: TodayView = paywallEnabled
+  ? {
+      title: 'Continue no Premium',
+      detail: 'Assine para liberar as próximas semanas do plano.',
+      route: '/plan-paywall',
+      icon: 'calendar',
+    }
+  : {
+      title: 'Semanas liberadas concluídas',
+      detail: 'Toque para ver as semanas do plano.',
+      route: '/plan',
+      icon: 'calendar',
+    };
 
 function delayedWeekViewOf(canAdvance: boolean): TodayView {
   return {

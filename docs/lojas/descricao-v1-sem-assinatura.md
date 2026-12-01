@@ -88,7 +88,6 @@ lojas usam o mesmo texto.
 
 ## Pontos para o Pedro decidir
 
-- A tela inicial ainda mostra "Continue no Premium / Assine para liberar as próximas semanas do plano." quando o
-  usuário termina as 2 semanas gratuitas (`lib/todayView.ts`, `lockedView`). Esse texto não depende do paywall e
-  leva para a tela "As assinaturas chegam em breve". O revisor só vê esse texto se a conta de revisão tiver
-  passado das semanas gratuitas, mas ele fala de assinatura que não existe nesta versão.
+- Resolvido: com o paywall desligado, a tela inicial não mostra mais "Continue no Premium" quando o usuário
+  termina as 2 semanas gratuitas. Mostra "Semanas liberadas concluídas / Toque para ver as semanas do plano." e
+  leva para a aba Plano (`lib/todayView.ts`, `lockedView`). Com o paywall ligado, o texto antigo volta.
