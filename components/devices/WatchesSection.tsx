@@ -72,7 +72,7 @@ function GarminSection({ info, platformNote }: WatchesSectionProps & { info: Wat
     void connectWatch(info.id).then((result) => {
       setBusy(false);
       if (result.ok) {
-        if (result.returned !== null && accept(result.returned)) void refresh();
+        if (result.returned === null || accept(result.returned)) void refresh();
         return;
       }
       if (result.failure === 'not_configured') setNotConfigured(true);

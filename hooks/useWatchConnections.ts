@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useFocusEffect } from 'expo-router';
 import { fetchWatchConnections, WATCH_INTEGRATIONS_ENABLED } from '@/lib/watchIntegrations';
@@ -39,11 +40,15 @@ export function useWatchConnections(): UseWatchConnections {
 
   useEffect(() => {
     if (!WATCH_INTEGRATIONS_ENABLED) return undefined;
-    const subscription = Linking.addEventListener('url', () => {
+    const urlSubscription = Linking.addEventListener('url', () => {
       void refresh();
     });
+    const appStateSubscription = AppState.addEventListener('change', (state): void => {
+      if (state === 'active') void refresh();
+    });
     return (): void => {
-      subscription.remove();
+      urlSubscription.remove();
+      appStateSubscription.remove();
     };
   }, [refresh]);
 
