@@ -12,7 +12,7 @@ type HeartRateNoticeProps = Pick<WorkoutHeartRate, 'status' | 'bpm' | 'zone'>;
 const captions = {
   connecting: 'Conectando à cinta...',
   bluetoothOff: 'Bluetooth desligado. Ligue para ver sua frequência cardíaca.',
-  unauthorized: 'Sem permissão de Bluetooth. Ative em Dispositivos conectados.',
+  unauthorized: 'Sem permissão de Bluetooth. Ative em Dispositivos e relógios.',
 } as const;
 
 const unavailableCaption = 'Frequência cardíaca indisponível';

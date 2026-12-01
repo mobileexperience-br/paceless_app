@@ -1,88 +1,82 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Link, RefreshCw, Unlink, Watch } from 'lucide-react-native';
+import { CheckCircle2, Link, RefreshCw, Unlink, Watch } from 'lucide-react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconBadge } from '@/components/IconBadge';
 import { InlineError } from '@/components/InlineError';
 import { ListRow } from '@/components/ListRow';
-import {
-  lastSyncLabel,
-  NOT_CONFIGURED_LABEL,
-  RECONNECT_LABEL,
-  type WatchProviderInfo,
-} from '@/lib/watchCopy';
+import { Text } from '@/components/Text';
+import type { WatchCardState } from '@/lib/watchCardState';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
-import type { WatchConnection } from '@/types/watch';
 
 interface WatchProviderCardProps {
-  info: WatchProviderInfo;
-  connection: WatchConnection | null;
-  notConfigured: boolean;
-  busy: boolean;
+  label: string;
+  state: WatchCardState;
   error: string | null;
-  onConnect: () => void;
+  onPrimary: () => void;
   onDisconnect: () => void;
 }
 
-function subtitleOf(info: WatchProviderInfo, connection: WatchConnection | null, notConfigured: boolean): string {
-  if (connection?.status === 'reconnect_required') return RECONNECT_LABEL;
-  if (connection) return `Conectado. ${lastSyncLabel(connection.lastSyncAt)}`;
-  if (notConfigured) return NOT_CONFIGURED_LABEL;
-  return info.description;
-}
-
-export function WatchProviderCard({
-  info,
-  connection,
-  notConfigured,
-  busy,
-  error,
-  onConnect,
-  onDisconnect,
-}: WatchProviderCardProps): ReactElement {
+export function WatchProviderCard({ label, state, error, onPrimary, onDisconnect }: WatchProviderCardProps): ReactElement {
   const { colors } = useTheme();
-  const needsReconnect = connection?.status === 'reconnect_required';
   const iconProps = { size: sizes.iconMd, strokeWidth: sizes.iconStroke };
+  const badgeProps = { size: sizes.iconLg, strokeWidth: sizes.iconStroke };
+  const reconnect = state.primary === 'reconnect';
   return (
     <Card flush>
       <ListRow
-        title={info.comingSoon ? `${info.label} (em breve o envio de treinos)` : info.label}
-        subtitle={subtitleOf(info, connection, notConfigured)}
+        title={label}
+        {...(state.danger ? {} : { subtitle: state.subtitle })}
+        accessibilityLabel={`${label}, ${state.subtitle}`}
         leading={
           <IconBadge tone="soft">
-            <Watch size={sizes.iconLg} color={colors.ink} strokeWidth={sizes.iconStroke} />
+            {state.connected ? (
+              <CheckCircle2 {...badgeProps} color={colors.primaryDeep} />
+            ) : (
+              <Watch {...badgeProps} color={colors.ink} />
+            )}
           </IconBadge>
         }
       />
       <View style={styles.actions}>
-        {connection ? (
-          <>
-            {needsReconnect ? (
-              <Button
-                label={busy ? 'Abrindo...' : 'Reconectar'}
-                icon={<RefreshCw {...iconProps} color={colors.onPrimary} />}
-                disabled={busy}
-                onPress={onConnect}
-              />
-            ) : null}
-            <Button
-              label="Desconectar"
-              variant="secondary"
-              icon={<Unlink {...iconProps} color={colors.ink} />}
-              disabled={busy}
-              onPress={onDisconnect}
-            />
-          </>
-        ) : (
+        {state.danger ? (
+          <Text
+            variant="caption"
+            color={colors.danger}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {state.subtitle}
+          </Text>
+        ) : null}
+        {state.hint ? (
+          <Text variant="caption" color={colors.textSecondary}>
+            {state.hint}
+          </Text>
+        ) : null}
+        {state.primary ? (
           <Button
-            label={busy ? 'Abrindo...' : 'Conectar'}
-            icon={<Link {...iconProps} color={colors.onPrimary} />}
-            disabled={busy || notConfigured}
-            onPress={onConnect}
+            label={state.primaryLabel}
+            icon={reconnect ? <RefreshCw {...iconProps} color={colors.onPrimary} /> : <Link {...iconProps} color={colors.onPrimary} />}
+            disabled={state.primaryDisabled}
+            busy={state.busy}
+            accessibilityLabel={state.busy ? `Abrindo ${label} Connect` : reconnect ? `Reconectar ${label}` : `Conectar ${label}`}
+            accessibilityHint={`Abre o ${label} Connect para autorizar`}
+            onPress={onPrimary}
           />
-        )}
+        ) : null}
+        {state.canDisconnect ? (
+          <Button
+            label="Desconectar"
+            variant="secondary"
+            icon={<Unlink {...iconProps} color={colors.ink} />}
+            disabled={state.busy}
+            accessibilityLabel={`Desconectar ${label}`}
+            onPress={onDisconnect}
+          />
+        ) : null}
         <InlineError message={error} />
       </View>
     </Card>

@@ -13,7 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 const INTRO_TEXT =
   'Ligue a cinta e molhe os eletrodos, ou ative a transmissão de frequência cardíaca no relógio. Mantenha o aparelho perto do celular.';
 const DATA_TEXT =
-  'Durante o treino, o Paceless registra sua frequência cardíaca (batimentos por minuto, média e máxima) junto com a atividade e guarda esses dados na sua conta. Você pode remover a cinta a qualquer momento em Dispositivos conectados.';
+  'Durante o treino, o Paceless registra sua frequência cardíaca (batimentos por minuto, média e máxima) junto com a atividade e guarda esses dados na sua conta. Você pode remover a cinta a qualquer momento em Dispositivos e relógios.';
 const CONSENT_TEXT =
   'O Paceless usa o Bluetooth só nesta tela e durante o treino. Ao tocar em Procurar cinta, você concorda com o registro desses dados.';
 const PERMISSION_TEXT =

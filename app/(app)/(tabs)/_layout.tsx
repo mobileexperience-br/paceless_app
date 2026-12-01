@@ -6,11 +6,28 @@ import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSession } from '@/hooks/useSession';
 import { takePlanRootReset } from '@/lib/planTabReset';
+import { takeProfileRootReset } from '@/lib/profileTabReset';
+
+interface TabRoute {
+  key: string;
+  name: string;
+  state?: object;
+}
+
+interface TabState {
+  index: number;
+  routes: TabRoute[];
+}
 
 interface TabNavigation {
   isFocused: () => boolean;
-  dispatch: (action: { type: 'POP_TO_TOP'; target: string | undefined }) => void;
+  getState: () => TabState;
+  dispatch: (action: StackAction) => void;
 }
+
+type StackAction =
+  | { type: 'POP_TO_TOP'; target: string | undefined }
+  | { type: 'RESET'; payload: TabState };
 
 function stackKeyOf(route: object): string | undefined {
   const state: unknown = Reflect.get(route, 'state');
@@ -20,6 +37,14 @@ function stackKeyOf(route: object): string | undefined {
 
 function popStackToRoot(navigation: TabNavigation, stackKey: string | undefined): void {
   navigation.dispatch({ type: 'POP_TO_TOP', target: stackKey });
+}
+
+function resetProfileToRoot(navigation: TabNavigation): void {
+  const tabState = navigation.getState();
+  const routes = tabState.routes.map((tab) =>
+    tab.name === 'profile' ? { key: tab.key, name: tab.name, state: { index: 0, routes: [{ name: 'index' }] } } : tab,
+  );
+  navigation.dispatch({ type: 'RESET', payload: { ...tabState, routes } });
 }
 
 export default function TabsLayout(): ReactElement {
@@ -32,11 +57,12 @@ export default function TabsLayout(): ReactElement {
       tabBar={(props) => <PlayTabBar {...props} />}
       screenListeners={({ navigation, route }: { navigation: TabNavigation; route: { name: string } & object }) => ({
         tabPress: (): void => {
-          if (navigation.isFocused()) popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'profile') resetProfileToRoot(navigation);
+          else if (navigation.isFocused()) popStackToRoot(navigation, stackKeyOf(route));
         },
         focus: (): void => {
           if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, stackKeyOf(route));
-          if (route.name === 'profile') popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'profile' && takeProfileRootReset()) resetProfileToRoot(navigation);
         },
       })}
       screenOptions={{

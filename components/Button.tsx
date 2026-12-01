@@ -14,6 +14,9 @@ interface ButtonProps {
   disabled?: boolean;
   onPress?: () => void;
   style?: ViewStyle;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  busy?: boolean;
 }
 
 function labelColor(variant: ButtonVariant, colors: Palette): string {
@@ -29,6 +32,9 @@ export function Button({
   disabled,
   onPress,
   style,
+  accessibilityLabel,
+  accessibilityHint,
+  busy,
 }: ButtonProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -37,6 +43,9 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: disabled === true, busy: busy === true }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
