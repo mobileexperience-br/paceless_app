@@ -80,6 +80,7 @@ export function HealthHubSection({ hub }: HealthHubSectionProps): ReactElement {
               connection={hub.connection}
               syncing={hub.syncing}
               lastImported={hub.lastImported}
+              loading={!hub.loaded}
               now={now}
               onConnect={(): void => {
                 router.push('/profile/health-consent');

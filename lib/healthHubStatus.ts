@@ -5,6 +5,8 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
+export const CHECKING_SUBTITLE = 'Verificando conexão…';
+
 export function clockLabel(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

@@ -32,6 +32,7 @@ export interface HealthHub {
   lastImported: number | null;
   error: string | null;
   loadError: string | null;
+  loaded: boolean;
   refresh: () => Promise<void>;
   connect: () => Promise<boolean>;
   sync: () => Promise<void>;
@@ -57,6 +58,7 @@ export function useHealthHub(): HealthHub {
   const [lastImported, setLastImported] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<boolean>(false);
   const syncingRef = useRef<boolean>(false);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -69,6 +71,8 @@ export function useHealthHub(): HealthHub {
       setLoadError(null);
     } catch {
       setLoadError(LOAD_ERROR);
+    } finally {
+      setLoaded(true);
     }
   }, [provider]);
 
@@ -135,6 +139,7 @@ export function useHealthHub(): HealthHub {
     lastImported,
     error,
     loadError,
+    loaded,
     refresh,
     connect,
     sync,

@@ -14,6 +14,7 @@ interface HubActionsProps {
   connected: boolean;
   syncing: boolean;
   lastImported: number | null;
+  loading: boolean;
   label: string;
   onConnect: () => void;
   onSync: () => void;
@@ -30,6 +31,7 @@ export function HubActions({
   connected,
   syncing,
   lastImported,
+  loading,
   label,
   onConnect,
   onSync,
@@ -47,6 +49,7 @@ export function HubActions({
       </View>
     );
   }
+  if (loading) return null;
   if (!connected) {
     return (
       <View style={styles.actions}>

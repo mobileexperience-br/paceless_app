@@ -5,7 +5,7 @@ import { IconBadge } from '@/components/IconBadge';
 import { ListRow } from '@/components/ListRow';
 import { HubActions } from '@/components/devices/HubActions';
 import type { DeviceConnection } from '@/lib/connectedDevices';
-import { connectionSubtitle } from '@/lib/healthHubStatus';
+import { CHECKING_SUBTITLE, connectionSubtitle } from '@/lib/healthHubStatus';
 import { providerLabels } from '@/lib/healthHubLabels';
 import { sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -17,6 +17,7 @@ interface HubCardProps {
   connection: DeviceConnection | null;
   syncing: boolean;
   lastImported: number | null;
+  loading: boolean;
   now: Date;
   onConnect: () => void;
   onSync: () => void;
@@ -30,6 +31,7 @@ export function HubCard({
   connection,
   syncing,
   lastImported,
+  loading,
   now,
   onConnect,
   onSync,
@@ -42,7 +44,8 @@ export function HubCard({
     <Card flush>
       <ListRow
         title={label}
-        subtitle={connectionSubtitle(connection, now)}
+        subtitle={loading ? CHECKING_SUBTITLE : connectionSubtitle(connection, now)}
+        loading={loading}
         leading={
           <IconBadge tone="soft">
             <HeartPulse size={sizes.iconLg} color={colors.ink} strokeWidth={sizes.iconStroke} />
@@ -55,6 +58,7 @@ export function HubCard({
         connected={connection?.status === 'connected'}
         syncing={syncing}
         lastImported={lastImported}
+        loading={loading}
         label={label}
         onConnect={onConnect}
         onSync={onSync}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { DeviceConnection } from '@/lib/connectedDevices';
-import { reconcileAccess } from '@/lib/healthHubStatus';
+import { CHECKING_SUBTITLE, reconcileAccess } from '@/lib/healthHubStatus';
 
 function connection(status: DeviceConnection['status']): DeviceConnection {
   return {
@@ -12,6 +12,12 @@ function connection(status: DeviceConnection['status']): DeviceConnection {
     grantedScopes: ['workouts'],
   };
 }
+
+describe('CHECKING_SUBTITLE', () => {
+  it('keeps the PT-BR copy while the connection is being checked', () => {
+    assert.equal(CHECKING_SUBTITLE, 'Verificando conexão…');
+  });
+});
 
 describe('reconcileAccess', () => {
   it('marks a connected device as error when access was revoked', () => {
