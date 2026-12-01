@@ -128,12 +128,18 @@ A tela `forgot-password` (aberta por "Esqueci minha senha" no login) chama
 "Enviamos um link para ...". O Supabase responde com sucesso mesmo para e-mails
 não cadastrados, então a tela não revela se a conta existe.
 
-Pendência de configuração no Supabase (não feita pelo código):
+Redirecionamento dos links de e-mail (confirmação de cadastro e recuperação de senha):
 
-- Em Authentication > URL Configuration, definir o Site URL e adicionar em
-  Redirect URLs o destino do link de recuperação (por exemplo o esquema do app,
-  `paceless://reset-password`).
-- Hoje o app não tem a tela que recebe o link e define a nova senha, e a chamada
-  não envia `redirectTo`. Sem a Redirect URL cadastrada, o link abre o Site URL
-  padrão do projeto. A tela de nova senha (`updateUser({ password })`) fica para
-  uma próxima fase.
+- O app envia `emailRedirectTo`/`redirectTo` = `https://paceless.pages.dev/conta-confirmada/`
+  (constante única em `lib/authRedirect.ts`).
+- Essa página (`docs/site/conta-confirmada/index.html`, publicada no Cloudflare
+  Pages) repassa query e hash para `paceless://auth/callback`, onde a tela
+  `app/auth/callback.tsx` troca o `code`/tokens (inclusive `type=recovery`).
+  Também mostra "E-mail confirmado!" e o botão "Abrir o app", para quem abre o
+  e-mail no computador. Com `error`/`error_description` mostra a mensagem de link
+  expirado.
+- Supabase > Authentication > URL Configuration (aplicado via Management API em
+  2026-12-01): Site URL = `https://paceless.pages.dev/conta-confirmada/`;
+  Redirect URLs = `https://paceless.pages.dev/**`, `paceless://**`,
+  `exp+paceless://**`. Antes o Site URL era `http://localhost:3000` e a lista
+  estava vazia, então o link de confirmação abria localhost.

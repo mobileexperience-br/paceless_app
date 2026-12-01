@@ -1,6 +1,4 @@
-import * as Linking from 'expo-linking';
-
-export const authRedirectUrl = Linking.createURL('auth/callback');
+export const authRedirectUrl = 'https://paceless.pages.dev/conta-confirmada/';
 
 export function parseAuthParams(url: string): URLSearchParams {
   const [beforeHash, hash = ''] = url.split('#');

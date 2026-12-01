@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>E-mail confirmado | Paceless</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111111;--card:#1a1a1a;--text:#f2f2f2;--muted:#a6a6a6;--line:#2a2a2a;--accent:#BCD243}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{max-width:820px;margin:0 auto;padding:20px 16px 0}header a{color:var(--accent);font-weight:700;text-decoration:none;font-size:1.1rem}
+main{max-width:820px;margin:0 auto;padding:24px 16px 72px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px;letter-spacing:-.02em}
+h1::after{content:"";display:block;width:56px;height:4px;background:var(--accent);border-radius:2px;margin-top:16px}
+p{color:var(--text);margin:20px 0}
+.btn{display:inline-block;background:var(--accent);color:#111;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:999px;margin-top:8px}
+.hint{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header><a href="/">Paceless</a></header>
+<main>
+<h1 id="title">E-mail confirmado!</h1>
+<p id="message">Abra o app Paceless e entre com seu e-mail e senha.</p>
+<a id="open" class="btn" href="paceless://auth/callback">Abrir o app</a>
+<p class="hint">Se o app não abrir, abra o Paceless no seu celular e entre com seu e-mail e senha.</p>
+</main>
+<script>
+(function(){
+  var search = location.search || '';
+  var hash = location.hash || '';
+  var target = 'paceless://auth/callback' + search + hash;
+  var params = new URLSearchParams(search.slice(1) + '&' + hash.slice(1));
+  document.getElementById('open').href = target;
+  if (params.get('error') || params.get('error_description') || params.get('error_code')) {
+    document.getElementById('title').textContent = 'Link inválido';
+    document.getElementById('message').textContent = 'Este link expirou ou já foi usado. Abra o app e entre com seu e-mail e senha; se precisar, peça um novo link.';
+    return;
+  }
+  if (params.get('type') === 'recovery') {
+    document.getElementById('title').textContent = 'Redefinir senha';
+    document.getElementById('message').textContent = 'Abra este link no celular com o app Paceless instalado para criar uma nova senha.';
+  }
+  if (search || hash) { location.href = target; }
+})();
+</script>
+</body>
+</html>
