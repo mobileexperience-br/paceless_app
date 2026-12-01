@@ -27,3 +27,5 @@ export interface WatchReturn {
   ok: boolean;
   reason: WatchReturnReason | null;
 }
+
+export type WatchConnectResult = { ok: true; returned: WatchReturn | null } | { ok: false; failure: WatchFailure };

@@ -1,9 +1,17 @@
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { errorCodeOf } from '@/lib/functionErrorCode';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
-import { failureFromCode, parseConnections } from '@/lib/watchParse';
-import type { WatchConnection, WatchFailure, WatchProvider, WatchResult } from '@/types/watch';
+import { failureFromCode, parseConnections, parseReturn } from '@/lib/watchParse';
+import type {
+  WatchConnection,
+  WatchConnectResult,
+  WatchFailure,
+  WatchProvider,
+  WatchResult,
+  WatchReturn,
+} from '@/types/watch';
 
 export const WATCH_INTEGRATIONS_ENABLED = process.env.EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED === 'true';
 
@@ -43,16 +51,29 @@ function urlOf(data: unknown): string | null {
   return typeof data.url === 'string' ? data.url : null;
 }
 
-export async function connectWatch(provider: WatchProvider): Promise<WatchResult> {
-  const { data, failure } = await invoke('watch-oauth-start', { provider });
-  if (failure !== null) return failed(failure);
-  const url = urlOf(data);
-  if (url === null) return failed('unknown');
+function returnOf(url: string): WatchReturn | null {
+  return parseReturn(Linking.parse(url).queryParams ?? {});
+}
+
+async function openAuthSession(url: string): Promise<WatchConnectResult> {
   try {
-    await Linking.openURL(url);
-    return { ok: true };
+    const result = await WebBrowser.openAuthSessionAsync(url, Linking.createURL('watches'));
+    return { ok: true, returned: result.type === 'success' ? returnOf(result.url) : null };
   } catch {
-    return failed('unknown');
+    await Linking.openURL(url);
+    return { ok: true, returned: null };
+  }
+}
+
+export async function connectWatch(provider: WatchProvider): Promise<WatchConnectResult> {
+  const { data, failure } = await invoke('watch-oauth-start', { provider });
+  if (failure !== null) return { ok: false, failure };
+  const url = urlOf(data);
+  if (url === null) return { ok: false, failure: 'unknown' };
+  try {
+    return await openAuthSession(url);
+  } catch {
+    return { ok: false, failure: 'unknown' };
   }
 }
 
