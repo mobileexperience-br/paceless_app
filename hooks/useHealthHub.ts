@@ -22,6 +22,7 @@ const CONNECT_ERROR = 'Não foi possível conectar. Verifique as permissões e t
 const SAVE_ERROR = 'Não foi possível salvar a conexão. Tente novamente.';
 const SYNC_ERROR = 'Não foi possível sincronizar. Tente novamente.';
 const DISCONNECT_ERROR = 'Não foi possível desconectar. Tente novamente.';
+const LOAD_ERROR = 'Não foi possível carregar o status do Health Connect. Tente novamente.';
 
 export interface HealthHub {
   provider: HealthProvider | null;
@@ -30,6 +31,7 @@ export interface HealthHub {
   syncing: boolean;
   lastImported: number | null;
   error: string | null;
+  loadError: string | null;
   refresh: () => Promise<void>;
   connect: () => Promise<boolean>;
   sync: () => Promise<void>;
@@ -54,6 +56,7 @@ export function useHealthHub(): HealthHub {
   const [syncing, setSyncing] = useState<boolean>(false);
   const [lastImported, setLastImported] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const syncingRef = useRef<boolean>(false);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -63,8 +66,9 @@ export function useHealthHub(): HealthHub {
       setAvailability(current);
       const fetched = current === 'available' ? await fetchConnection(provider) : null;
       setConnection(await withAccessCheck(provider, fetched));
+      setLoadError(null);
     } catch {
-      return;
+      setLoadError(LOAD_ERROR);
     }
   }, [provider]);
 
@@ -130,6 +134,7 @@ export function useHealthHub(): HealthHub {
     syncing,
     lastImported,
     error,
+    loadError,
     refresh,
     connect,
     sync,

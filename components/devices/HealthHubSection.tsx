@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Watch } from 'lucide-react-native';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { InlineError } from '@/components/InlineError';
@@ -61,26 +62,39 @@ export function HealthHubSection({ hub }: HealthHubSectionProps): ReactElement {
         />
       ) : hub.availability !== null ? (
         <>
-          <HubCard
-            provider={provider}
-            availability={hub.availability}
-            connection={hub.connection}
-            syncing={hub.syncing}
-            lastImported={hub.lastImported}
-            now={now}
-            onConnect={(): void => {
-              router.push('/profile/health-consent');
-            }}
-            onSync={(): void => {
-              void hub.sync();
-            }}
-            onDisconnect={(): void => {
-              setDisconnectOpen(true);
-            }}
-            onOpenStore={(): void => {
-              void openStoreForUpdate();
-            }}
-          />
+          {hub.loadError !== null && hub.connection === null ? (
+            <View style={styles.section}>
+              <InlineError message={hub.loadError} />
+              <Button
+                label="Tentar de novo"
+                variant="text"
+                onPress={(): void => {
+                  void hub.refresh();
+                }}
+              />
+            </View>
+          ) : (
+            <HubCard
+              provider={provider}
+              availability={hub.availability}
+              connection={hub.connection}
+              syncing={hub.syncing}
+              lastImported={hub.lastImported}
+              now={now}
+              onConnect={(): void => {
+                router.push('/profile/health-consent');
+              }}
+              onSync={(): void => {
+                void hub.sync();
+              }}
+              onDisconnect={(): void => {
+                setDisconnectOpen(true);
+              }}
+              onOpenStore={(): void => {
+                void openStoreForUpdate();
+              }}
+            />
+          )}
           <InlineError message={hub.error} />
           {showRevokeHint ? (
             <Text variant="caption" color={colors.textSecondary}>
