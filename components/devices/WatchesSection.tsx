@@ -39,7 +39,7 @@ export function WatchesSection({ platformNote }: WatchesSectionProps): ReactElem
 function GarminSection({ info, platformNote }: WatchesSectionProps & { info: WatchProviderInfo }): ReactElement {
   const { colors } = useTheme();
   const { connections, loading, error, refresh } = useWatchConnections();
-  const { returned, setReturned } = useWatchReturn();
+  const { returned, accept, reset } = useWatchReturn();
   const [busy, setBusy] = useState<boolean>(false);
   const [message, setMessage] = useState<string | null>(null);
   const [notConfigured, setNotConfigured] = useState<boolean>(false);
@@ -68,12 +68,11 @@ function GarminSection({ info, platformNote }: WatchesSectionProps & { info: Wat
     setConfirmOpen(false);
     setBusy(true);
     setMessage(null);
+    reset();
     void connectWatch(info.id).then((result) => {
       setBusy(false);
       if (result.ok) {
-        if (result.returned === null) return;
-        setReturned(result.returned);
-        void refresh();
+        if (result.returned !== null && accept(result.returned)) void refresh();
         return;
       }
       if (result.failure === 'not_configured') setNotConfigured(true);

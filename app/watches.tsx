@@ -1,7 +1,10 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useSession } from '@/hooks/useSession';
 import { skipNextProfileRootReset } from '@/lib/profileTabReset';
+
+WebBrowser.maybeCompleteAuthSession();
 
 export default function WatchesReturnScreen(): ReactElement | null {
   const router = useRouter();

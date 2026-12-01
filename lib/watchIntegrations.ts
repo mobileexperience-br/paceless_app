@@ -1,9 +1,11 @@
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 import { errorCodeOf } from '@/lib/functionErrorCode';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
 import { failureFromCode, parseConnections, parseReturn } from '@/lib/watchParse';
+import { sessionResultCarriesReturn } from '@/lib/watchReturnGate';
 import type {
   WatchConnection,
   WatchConnectResult,
@@ -58,7 +60,8 @@ function returnOf(url: string): WatchReturn | null {
 async function openAuthSession(url: string): Promise<WatchConnectResult> {
   try {
     const result = await WebBrowser.openAuthSessionAsync(url, Linking.createURL('watches'));
-    return { ok: true, returned: result.type === 'success' ? returnOf(result.url) : null };
+    const carries = sessionResultCarriesReturn(Platform.OS, result.type) && 'url' in result;
+    return { ok: true, returned: carries ? returnOf(result.url) : null };
   } catch {
     await Linking.openURL(url);
     return { ok: true, returned: null };
