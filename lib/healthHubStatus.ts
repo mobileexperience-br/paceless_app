@@ -21,3 +21,14 @@ export function importedLabel(count: number): string {
   if (count === 0) return 'Nenhum treino novo nos últimos 30 dias.';
   return count === 1 ? '1 treino importado' : `${String(count)} treinos importados`;
 }
+
+export function reconcileAccess(
+  connection: DeviceConnection | null,
+  hasAccess: boolean,
+): DeviceConnection | null {
+  if (connection === null) return null;
+  if (connection.status === 'connected' && !hasAccess) {
+    return { ...connection, status: 'error' };
+  }
+  return connection;
+}

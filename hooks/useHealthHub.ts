@@ -7,9 +7,11 @@ import {
   saveConnection,
   type DeviceConnection,
 } from '@/lib/connectedDevices';
+import { reconcileAccess } from '@/lib/healthHubStatus';
 import { syncHub } from '@/lib/healthSync';
 import { withSyncLock } from '@/lib/healthSyncLock';
 import {
+  checkAccess,
   currentProvider,
   getAvailability,
   requestAccess,
@@ -34,6 +36,17 @@ export interface HealthHub {
   disconnect: (removeData: boolean) => Promise<void>;
 }
 
+async function withAccessCheck(
+  provider: HealthProvider,
+  connection: DeviceConnection | null,
+): Promise<DeviceConnection | null> {
+  if (connection?.status !== 'connected') return connection;
+  const hasAccess = await checkAccess().catch(() => null);
+  if (hasAccess === null) return connection;
+  if (!hasAccess) await markStatus(provider, 'error').catch(() => undefined);
+  return reconcileAccess(connection, hasAccess);
+}
+
 export function useHealthHub(): HealthHub {
   const provider = currentProvider();
   const [availability, setAvailability] = useState<HubAvailability | null>(null);
@@ -48,7 +61,8 @@ export function useHealthHub(): HealthHub {
     try {
       const current = await getAvailability();
       setAvailability(current);
-      setConnection(current === 'available' ? await fetchConnection(provider) : null);
+      const fetched = current === 'available' ? await fetchConnection(provider) : null;
+      setConnection(await withAccessCheck(provider, fetched));
     } catch {
       return;
     }
