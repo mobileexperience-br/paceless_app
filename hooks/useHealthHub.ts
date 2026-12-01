@@ -76,7 +76,10 @@ export function useHealthHub(): HealthHub {
     try {
       const outcome = await withSyncLock(() => syncHub(provider));
       if (outcome?.status === 'ok') setLastImported(outcome.imported);
-      if (outcome?.status === 'failed') setError(SYNC_ERROR);
+      if (outcome?.status === 'failed') {
+        setError(SYNC_ERROR);
+        setLastImported(null);
+      }
       if (outcome?.status === 'revoked') setLastImported(null);
       await refresh();
     } finally {
