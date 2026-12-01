@@ -58,13 +58,19 @@ function returnOf(url: string): WatchReturn | null {
 }
 
 async function openAuthSession(url: string): Promise<WatchConnectResult> {
+  const android = Platform.OS === 'android';
+  if (android) await WebBrowser.warmUpAsync().catch((): undefined => undefined);
   try {
-    const result = await WebBrowser.openAuthSessionAsync(url, Linking.createURL('watches'));
+    const result = await WebBrowser.openAuthSessionAsync(url, Linking.createURL('watches'), {
+      showInRecents: true,
+      createTask: false,
+    });
     const carries = sessionResultCarriesReturn(Platform.OS, result.type) && 'url' in result;
     return { ok: true, returned: carries ? returnOf(result.url) : null };
   } catch {
-    await Linking.openURL(url);
-    return { ok: true, returned: null };
+    return { ok: false, failure: 'unknown' };
+  } finally {
+    if (android) await WebBrowser.coolDownAsync().catch((): undefined => undefined);
   }
 }
 

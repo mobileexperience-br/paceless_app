@@ -1,5 +1,5 @@
-import { useCallback, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, type ReactElement } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -29,6 +29,15 @@ export default function DevicesScreen(): ReactElement {
       void refresh();
     }, [refresh]),
   );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state): void => {
+      if (state === 'active') void refresh();
+    });
+    return (): void => {
+      subscription.remove();
+    };
+  }, [refresh]);
 
   return (
     <Screen scroll flush>

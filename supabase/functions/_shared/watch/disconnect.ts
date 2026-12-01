@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
-import { deleteConnection, findByUser } from './connections.ts';
+import { deleteConnectionById, findByUser, findRowId } from './connections.ts';
 import { getProvider } from './registry.ts';
 import type { WatchProviderId } from './types.ts';
 
@@ -9,11 +9,14 @@ export async function disconnectProvider(
   provider: WatchProviderId,
   deleteImported: boolean,
 ): Promise<boolean> {
-  const connection = await findByUser(admin, userId, provider);
-  if (connection !== null) {
-    const handler = getProvider(provider);
-    if (handler.isConfigured()) await handler.revoke(connection).catch(() => undefined);
-    await deleteConnection(admin, connection);
+  const id = await findRowId(admin, userId, provider);
+  if (id !== null) {
+    const connection = await findByUser(admin, userId, provider).catch((): null => null);
+    if (connection !== null) {
+      const handler = getProvider(provider);
+      if (handler.isConfigured()) await handler.revoke(connection).catch(() => undefined);
+    }
+    await deleteConnectionById(admin, id);
   }
   if (!deleteImported) return true;
   const { error } = await admin.from('activities').delete().eq('user_id', userId).eq('source', provider);

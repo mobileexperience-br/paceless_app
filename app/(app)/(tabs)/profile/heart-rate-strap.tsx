@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Bluetooth } from 'lucide-react-native';
 import { Button, Card, EmptyState, InlineError, Screen, ScreenHeader, Text } from '@/components';
 import { StrapDeviceList } from '@/components/devices/StrapDeviceList';
+import { StrapNotFound } from '@/components/devices/StrapNotFound';
 import { useHeartRateStrap } from '@/hooks/useHeartRateStrap';
 import { useStrapPairing, type PairingPhase } from '@/hooks/useStrapPairing';
 import { openBluetoothSettings } from '@/lib/platform/heartRateBle';
@@ -90,12 +91,12 @@ export default function HeartRateStrapScreen(): ReactElement {
         />
       );
     }
-    if (phase === 'failed' || phase === 'notFound') {
-      const message = phase === 'failed' ? 'Não foi possível procurar cintas.' : 'Nenhuma cinta encontrada.';
+    if (phase === 'notFound') return <StrapNotFound onRetry={retry} />;
+    if (phase === 'failed') {
       return (
         <View style={styles.panel}>
-          <Text variant="bodyStrong">{message}</Text>
-          <Button label={phase === 'failed' ? 'Tentar de novo' : 'Procurar de novo'} onPress={retry} />
+          <Text variant="bodyStrong">Não foi possível procurar cintas.</Text>
+          <Button label="Tentar de novo" onPress={retry} />
         </View>
       );
     }
@@ -118,7 +119,9 @@ export default function HeartRateStrapScreen(): ReactElement {
             onSelect={select}
           />
           <InlineError message={error} />
-          <Button label="Usar esta cinta" disabled={selected === null || saving} onPress={() => { void confirmSelection(); }} />
+          {devices.length > 0 ? (
+            <Button label="Usar esta cinta" disabled={selected === null || saving} onPress={() => { void confirmSelection(); }} />
+          ) : null}
         </View>
       );
     }

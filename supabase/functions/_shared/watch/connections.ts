@@ -93,9 +93,28 @@ export async function saveConnection(
   return error === null;
 }
 
-export async function deleteConnection(admin: SupabaseClient, connection: Connection): Promise<void> {
-  const { error } = await admin.from('watch_connections').delete().eq('id', connection.id);
+export async function findRowId(
+  admin: SupabaseClient,
+  userId: string,
+  provider: WatchProviderId,
+): Promise<string | null> {
+  const { data, error } = await admin
+    .from('watch_connections')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('provider', provider)
+    .maybeSingle<{ id: string }>();
+  if (error !== null) throw new Error(`connection lookup failed: ${error.message}`);
+  return data ? data.id : null;
+}
+
+export async function deleteConnectionById(admin: SupabaseClient, id: string): Promise<void> {
+  const { error } = await admin.from('watch_connections').delete().eq('id', id);
   if (error !== null) throw new Error(`connection delete failed: ${error.message}`);
+}
+
+export async function deleteConnection(admin: SupabaseClient, connection: Connection): Promise<void> {
+  await deleteConnectionById(admin, connection.id);
 }
 
 export async function markReconnect(admin: SupabaseClient, connection: Connection): Promise<void> {

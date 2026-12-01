@@ -1,5 +1,6 @@
-import { useState, type ReactElement } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/dialog/Dialog';
 import { InlineError } from '@/components/InlineError';
@@ -45,12 +46,21 @@ function GarminSection({ info, platformNote }: WatchesSectionProps & { info: Wat
   const [notConfigured, setNotConfigured] = useState<boolean>(false);
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
   const [disconnectOpen, setDisconnectOpen] = useState<boolean>(false);
+  useFocusEffect(
+    useCallback(() => {
+      setMessage(null);
+      setNotConfigured(false);
+    }, []),
+  );
   const connection = connections.find((item) => item.provider === info.id) ?? null;
   const imported = useImportedCount(info.id, connection !== null);
   const ownReturn = returned?.provider === info.id ? returned : null;
   const confirmed = ownReturn?.ok === true && !loading && error === null && connection?.status === 'active';
   const denied = ownReturn?.reason === 'denied';
-  const returnError = ownReturn && !ownReturn.ok && ownReturn.reason && !denied ? returnMessage(ownReturn.reason) : null;
+  const returnError =
+    ownReturn && !ownReturn.ok && ownReturn.reason && !denied && ownReturn.reason !== 'not_configured'
+      ? returnMessage(ownReturn.reason)
+      : null;
 
   const state = garminCardState({
     description: info.description,
@@ -72,7 +82,7 @@ function GarminSection({ info, platformNote }: WatchesSectionProps & { info: Wat
     void connectWatch(info.id).then((result) => {
       setBusy(false);
       if (result.ok) {
-        if (result.returned !== null && accept(result.returned)) void refresh();
+        if (result.returned === null || accept(result.returned)) void refresh();
         return;
       }
       if (result.failure === 'not_configured') setNotConfigured(true);

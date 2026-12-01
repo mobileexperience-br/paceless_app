@@ -7,9 +7,11 @@ import {
   saveConnection,
   type DeviceConnection,
 } from '@/lib/connectedDevices';
+import { reconcileAccess } from '@/lib/healthHubStatus';
 import { syncHub } from '@/lib/healthSync';
 import { withSyncLock } from '@/lib/healthSyncLock';
 import {
+  checkAccess,
   currentProvider,
   getAvailability,
   requestAccess,
@@ -20,6 +22,7 @@ const CONNECT_ERROR = 'Não foi possível conectar. Verifique as permissões e t
 const SAVE_ERROR = 'Não foi possível salvar a conexão. Tente novamente.';
 const SYNC_ERROR = 'Não foi possível sincronizar. Tente novamente.';
 const DISCONNECT_ERROR = 'Não foi possível desconectar. Tente novamente.';
+const LOAD_ERROR = 'Não foi possível carregar o status do Health Connect. Tente novamente.';
 
 export interface HealthHub {
   provider: HealthProvider | null;
@@ -28,10 +31,23 @@ export interface HealthHub {
   syncing: boolean;
   lastImported: number | null;
   error: string | null;
+  loadError: string | null;
+  loaded: boolean;
   refresh: () => Promise<void>;
   connect: () => Promise<boolean>;
   sync: () => Promise<void>;
   disconnect: (removeData: boolean) => Promise<void>;
+}
+
+async function withAccessCheck(
+  provider: HealthProvider,
+  connection: DeviceConnection | null,
+): Promise<DeviceConnection | null> {
+  if (connection?.status !== 'connected') return connection;
+  const hasAccess = await checkAccess().catch(() => null);
+  if (hasAccess === null) return connection;
+  if (!hasAccess) await markStatus(provider, 'error').catch(() => undefined);
+  return reconcileAccess(connection, hasAccess);
 }
 
 export function useHealthHub(): HealthHub {
@@ -41,6 +57,8 @@ export function useHealthHub(): HealthHub {
   const [syncing, setSyncing] = useState<boolean>(false);
   const [lastImported, setLastImported] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<boolean>(false);
   const syncingRef = useRef<boolean>(false);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -48,9 +66,13 @@ export function useHealthHub(): HealthHub {
     try {
       const current = await getAvailability();
       setAvailability(current);
-      setConnection(current === 'available' ? await fetchConnection(provider) : null);
+      const fetched = current === 'available' ? await fetchConnection(provider) : null;
+      setConnection(await withAccessCheck(provider, fetched));
+      setLoadError(null);
     } catch {
-      return;
+      setLoadError(LOAD_ERROR);
+    } finally {
+      setLoaded(true);
     }
   }, [provider]);
 
@@ -62,7 +84,10 @@ export function useHealthHub(): HealthHub {
     try {
       const outcome = await withSyncLock(() => syncHub(provider));
       if (outcome?.status === 'ok') setLastImported(outcome.imported);
-      if (outcome?.status === 'failed') setError(SYNC_ERROR);
+      if (outcome?.status === 'failed') {
+        setError(SYNC_ERROR);
+        setLastImported(null);
+      }
       if (outcome?.status === 'revoked') setLastImported(null);
       await refresh();
     } finally {
@@ -113,6 +138,8 @@ export function useHealthHub(): HealthHub {
     syncing,
     lastImported,
     error,
+    loadError,
+    loaded,
     refresh,
     connect,
     sync,
