@@ -21,12 +21,12 @@
 
 - **Estado atual: desligada** (variável ausente ou diferente de `'true'`), em todos os ambientes EAS.
 - **Por quê:** não há credenciais de Garmin, Polar nem COROS, e as Edge Functions `watch-*` ainda não foram deployadas.
-- **Com a flag desligada:** a linha "Relógios conectados" não aparece em Perfil, a rota `/profile/watches` mostra "Indisponível por enquanto" e o botão "Enviar para o relógio" não aparece na sessão do plano.
+- **Com a flag desligada:** a seção de relógios não aparece em Perfil > Dispositivos e relógios (a rota antiga `/profile/watches` só redireciona para lá) e o botão "Enviar para o relógio" não aparece na sessão do plano.
 - **Com a flag ligada e sem secrets no servidor:** "Conectar" mostra "Integração não configurada" (resposta 503 `integration_not_configured`).
 - **Código:** `lib/watchIntegrations.ts` (`WATCH_INTEGRATIONS_ENABLED`).
 - **Para religar:** definir `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED=true` no ambiente EAS e publicar um `eas update` (sem build novo). Antes, aplicar a migration, cadastrar os secrets e deployar as funções (ver `integracoes-relogios/spec-implementacao.md`).
 
 ### Regras para agentes de QA
 
-- Com a flag desligada, **não registre como bug** a ausência de "Relógios conectados" e do botão de envio.
+- Com a flag desligada, **não registre como bug** a ausência da seção de relógios em "Dispositivos e relógios" e do botão de envio.
 - Com a flag ligada e sem credenciais, "Integração não configurada" é o comportamento esperado.

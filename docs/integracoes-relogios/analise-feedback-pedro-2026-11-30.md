@@ -145,6 +145,7 @@ A dedupe entre HealthKit/Health Connect e Garmin já funciona nos dois sentidos 
 - Atualizar `docs/relogios.md`, `feature-flags.md` e `estado-atual.md`.
 - Migration para incluir a contagem de treinos e a data do último em `my_watch_connections()`, com ajuste em `types/watch.ts` e `hooks/useWatchConnections.ts`. **Precisa de aprovação.**
 - Risco baixo. Antes de fechar: `tsc` e lint.
+- **Status (30/11/2026): entregue.** Menus unificados em Perfil > Dispositivos e relógios, novos estados do card e textos ajustados. Commit `563449c` (branch `feat/devices-unified`, mesclado na `main`), testado no aparelho via OTA preview (grupo `e2a5baef`/`518508ea`). A migration da contagem de treinos não entrou nesta etapa (a contagem usa `hooks/useImportedCount.ts`).
 
 **Etapa 2: login dentro do app (build nativo)**
 - Adicionar `expo-web-browser` e mudar `connectWatch` e o tratamento do retorno em `watches.tsx`. **Precisa de aprovação.**

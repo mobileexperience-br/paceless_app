@@ -139,7 +139,7 @@ A musculação não é perguntada (default `no`, editável em Configurações do
 | `(tabs)/activities` | Histórico real de `activities`, com filtros e pull to refresh | |
 | `(tabs)/nutrition` | Estado vazio | Tudo (por último no roadmap) |
 | `strength` (stack, fora das abas) | Diálogo "Em breve" | "Novo treino", biblioteca de exercícios |
-| `(tabs)/profile` | Conta (nome, foto), preferências (unidade e tema), Termos, Privacidade, FAQ, ajuda, gerenciar assinatura, sair e excluir conta | Notificações e Dispositivos conectados são estados vazios |
+| `(tabs)/profile` | Conta (nome, foto), preferências (unidade e tema), Termos, Privacidade, FAQ, ajuda, gerenciar assinatura, sair e excluir conta | Notificações é estado vazio. "Dispositivos e relógios" reúne sensores (Apple Saúde/Health Connect, cinta cardíaca) e relógios (Garmin etc., atrás da flag) |
 | `workout/[id]` | Rastreio por GPS em segundo plano, cronômetro sem contar a pausa, bloqueio, deslizar para finalizar | Contagem inicial e haptics (decisão pendente) |
 | `workout/summary` | Resumo, parciais por km e tipo de atividade; salva em `activities` com fila offline | |
 

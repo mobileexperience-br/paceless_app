@@ -58,7 +58,7 @@ Feito no código (sem build nativo ainda):
   compile e target 36), 7 permissões `android.permission.health.*`, Health na privacy manifest.
 - Migration `20261029130000_activities_external_source.sql` (não aplicada no remoto): `source`,
   `external_id`, `source_name`, FC média e máxima, unique `(user_id, source, external_id)`.
-- Perfil > Dispositivos conectados: conectar, status, última sincronização, "Sincronizar agora",
+- Perfil > Dispositivos e relógios: conectar, status, última sincronização, "Sincronizar agora",
   desconectar com opção de apagar importados, "Abrir Play Store" quando o Health Connect falta
   ou precisa de atualização, e guia por marca (Garmin, COROS, Polar, Samsung, Apple Watch).
 - Tela de consentimento `profile/health-consent` antes de qualquer permissão (LGPD).
@@ -96,7 +96,7 @@ Escolhas desta fase, além do pedido:
 
 - iOS: `@kingstinct/react-native-healthkit`; Android: `react-native-health-connect` (plugin Expo
   embutido desde a v4, minSdk 26). Compatibilidade com o SDK 58: verificar na hora de instalar.
-- Perfil > Dispositivos conectados: "Conectar Apple Saúde" ou "Conectar Health Connect", com texto
+- Perfil > Dispositivos e relógios: "Conectar Apple Saúde" ou "Conectar Health Connect", com texto
   explicando que relógios Garmin, Coros, Polar e Samsung também chegam por aqui se a sincronização
   estiver ligada no app da marca (com passo a passo por marca).
 - Importar corridas dos últimos 30 dias: início, duração, distância, FC média e máxima. Mostrar em
@@ -111,7 +111,7 @@ Escolhas desta fase, além do pedido:
 Entregue no código (branch `feat/wearables`, ainda sem commit):
 
 - Biblioteca `react-native-ble-plx` com config plugin (`central`, `neverForLocation`, sem `isBackgroundEnabled`).
-- Tela **Dispositivos conectados > Cinta cardíaca**: pareamento com scan filtrado pelo serviço 0x180D,
+- Tela **Dispositivos e relógios > Cinta cardíaca**: pareamento com scan filtrado pelo serviço 0x180D,
   prévia de bpm antes de salvar, troca e remoção da cinta. Dados em `connected_devices` (provider `ble_hr`).
 - Durante o treino: conexão automática com a cinta salva, bpm na tela, zona quando há FC máxima,
   aviso de desconexão e reconexão com backoff (1 s, 2 s, 5 s, depois a cada 10 s). Nunca bloqueia o treino.
@@ -136,7 +136,7 @@ Pendências (precisam de teste em aparelho):
 
 ### Fase 3: nuvem das marcas (Garmin e Polar)
 
-- **Status (07/11/2026): código pronto, desligado.** Implementada no branch `feat/watch-integrations` conforme [integracoes-relogios/spec-implementacao.md](./integracoes-relogios/spec-implementacao.md): migration, cinco Edge Functions `watch-*`, tela Perfil > Relógios conectados e envio de treino para a Garmin. Falta: credenciais das marcas, aplicar a migration, `supabase secrets set`, deploy (`watch-oauth-callback` e `watch-webhook` com `--no-verify-jwt`) e ligar a flag `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED`. Testes em aparelho do deep link pendentes.
+- **Status (07/11/2026): código pronto, desligado.** Implementada no branch `feat/watch-integrations` conforme [integracoes-relogios/spec-implementacao.md](./integracoes-relogios/spec-implementacao.md): migration, cinco Edge Functions `watch-*`, tela Perfil > Dispositivos e relógios (seção Relógios; antes "Relógios conectados") e envio de treino para a Garmin. Falta: credenciais das marcas, aplicar a migration, `supabase secrets set`, deploy (`watch-oauth-callback` e `watch-webhook` com `--no-verify-jwt`) e ligar a flag `EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED`. Testes em aparelho do deep link pendentes.
 
 - Pela regra do projeto, tudo no servidor: Edge Functions para OAuth, recebimento de webhook e
   importação. Segredos das marcas só como secret do Supabase.
