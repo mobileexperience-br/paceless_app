@@ -15,7 +15,7 @@ export type RuleId =
   | 'hold_consolidate'
   | 'advance'
   | 'cold_start_repeat'
-  | 'cold_start_hold'
+  | 'cold_start_hold';
 
 export type SkipReason = 'time' | 'fatigue' | 'pain' | 'weather' | 'motivation' | 'other';
 

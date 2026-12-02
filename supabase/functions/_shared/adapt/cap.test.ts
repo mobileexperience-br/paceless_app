@@ -48,3 +48,8 @@ test('locked advance is not capped because it is not applied', () => {
   const verdict = decideWeek(weekInputs({ isPlanLocked: true, nextWeekLongestSessionSeconds: 9999 }));
   assert.deepEqual([verdict.applicable, verdict.capped], [false, false]);
 });
+
+test('cap grows 110 percent for long histories', () => {
+  assert.equal(capSecondsFor(weekInputs({ longest30dSeconds: 3600 })), 3960);
+  assert.equal(capSecondsFor(weekInputs({ longest30dSeconds: 5400 })), 5940);
+});
