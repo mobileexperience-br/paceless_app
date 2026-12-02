@@ -45,8 +45,10 @@ export function useOnboarding(): UseOnboarding {
   if (!initialized && !profileLoading && userId !== null) {
     const restored = answersFromProfile(profile);
     const pending = pendingStep(restored);
+    const savedStrength = profile?.strength ?? undefined;
+    const resumed = pending === 'strength' && savedStrength !== undefined ? { ...restored, strength: savedStrength } : restored;
     setInitialized(true);
-    setAnswers(restored);
+    setAnswers(resumed);
     setStepIndex(pending === null ? lastIndex : onboardingFlowKeys.indexOf(pending));
   }
 

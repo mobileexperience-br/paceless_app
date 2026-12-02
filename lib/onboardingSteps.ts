@@ -1,9 +1,11 @@
 import { combosForGroup, trainingDayCombos } from '@/lib/trainingDayCombos';
-import type {
-  OnboardingAnswers,
-  OnboardingLabels,
-  OnboardingStepKey,
-  PartialOnboardingAnswers,
+import {
+  personalStepKey,
+  type OnboardingAnswers,
+  type OnboardingFlowKey,
+  type OnboardingLabels,
+  type OnboardingStepKey,
+  type PartialOnboardingAnswers,
 } from '@/types/onboarding';
 
 export const onboardingLabels: OnboardingLabels = {
@@ -46,12 +48,21 @@ export const daysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerW
   five_plus: runCapNote,
 };
 
-const onboardingDaysNote = 'No início, o plano usa até 3 desses dias para correr.';
+const onboardingDaysNote =
+  'Para quem está começando, usamos até 3 dias de corrida. Os outros ficam para descanso — ou para sua musculação por conta própria.';
 
 export const onboardingDaysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerWeek'], string>> = {
   four: onboardingDaysNote,
   five_plus: onboardingDaysNote,
 };
+
+export const strengthDescriptions: Record<OnboardingAnswers['strength'], string> = {
+  yes: 'Uma sessão curta por semana, junto da corrida',
+  maybe_later: 'Você pode ativar em Configurações do plano',
+  no: 'O plano fica só com corrida e caminhada',
+};
+
+export const personalStepTitle = 'Conte um pouco sobre você';
 
 export interface OnboardingOption {
   id: string;
@@ -84,22 +95,29 @@ export const onboardingSteps: readonly OnboardingStepConfig[] = [
   buildStep(
     'goal',
     'Qual é o seu objetivo?',
-    'Isso define o plano que vamos montar.',
+    'Seu objetivo define a meta e o ritmo do plano.',
     onboardingLabels.goal,
   ),
   buildStep(
     'daysPerWeek',
-    'Quantos dias por semana você pode treinar?',
-    'Mínimo de 2 dias. Você pode ajustar depois.',
+    'Quantos dias por semana você pode correr?',
+    'Conte só os dias de corrida. A musculação, se você quiser, entra como um treino curto nesses mesmos dias.',
     onboardingLabels.daysPerWeek,
     onboardingDaysPerWeekDescriptions,
   ),
   {
     key: 'trainingDays',
     title: 'Quais dias?',
-    subtitle: 'Escolha a combinação que cabe na sua semana.',
+    subtitle: 'Escolha os dias em que você vai correr.',
     options: trainingDayCombos.map(({ id, label }) => ({ id, label })),
   },
+  buildStep(
+    'strength',
+    'Quer incluir fortalecimento?',
+    'Exercícios curtos de força, feitos no mesmo dia de alguns treinos de corrida. Ajudam a prevenir lesões.',
+    onboardingLabels.strength,
+    strengthDescriptions,
+  ),
   buildStep(
     'level',
     'Como está seu preparo hoje?',
@@ -115,4 +133,9 @@ export function optionsForStep(
 ): OnboardingOption[] {
   if (step.key !== 'trainingDays') return step.options;
   return combosForGroup(answers.daysPerWeek).map(({ id, label }) => ({ id, label }));
+}
+
+export function flowStepTitle(key: OnboardingFlowKey): string {
+  if (key === personalStepKey) return personalStepTitle;
+  return onboardingSteps.find((step) => step.key === key)?.title ?? '';
 }

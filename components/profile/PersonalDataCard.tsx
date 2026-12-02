@@ -11,6 +11,7 @@ import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { useUpdatePersonalData } from '@/hooks/useUpdatePersonalData';
 import { cachedFieldLabel } from '@/lib/cachedFieldLabel';
 import type { ViewInstance } from '@/lib/keyboardReveal';
+import type { PersonalField } from '@/lib/personalCompletion';
 import { ageFromBirthDate, formatBirthDate, formatWeightKg } from '@/lib/personalData';
 import {
   buildPatch,
@@ -91,7 +92,7 @@ export function PersonalDataCard({
     onOpen();
   };
 
-  const handleFieldFocus = (_field: keyof DraftErrors, anchor: ViewInstance | null): void => {
+  const handleFieldFocus = (_field: PersonalField, anchor: ViewInstance | null): void => {
     focusedField.current = anchor;
     onRevealEditor(anchor, actionsRef.current, keyboardHeight);
   };

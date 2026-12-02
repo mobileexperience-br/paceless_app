@@ -4,13 +4,14 @@ import { useGeneratePlan, type PlanSummary } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
 import { track } from '@/lib/analytics';
-import { answersFromProfile, pendingStep } from '@/lib/onboardingProgress';
+import { answersFromProfile, pendingRequiredStep } from '@/lib/onboardingProgress';
+import { isPersonalComplete } from '@/lib/personalCompletion';
 import { offerReminderPermission, planReminderDays, syncReminders } from '@/lib/notificationSettings';
 import { registerPushToken } from '@/lib/pushTokens';
 import { parseProfileRow } from '@/lib/profileRow';
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/timeout';
-import { onboardingStepKeys, type OnboardingStepKey } from '@/types/onboarding';
+import { personalStepKey, type OnboardingFlowKey } from '@/types/onboarding';
 import type { ProfileRow } from '@/types/database';
 
 export type CompletionStatus = 'idle' | 'generating' | 'ready' | 'unavailable' | 'incomplete' | 'failed';
@@ -19,32 +20,40 @@ interface UseCompleteOnboarding {
   status: CompletionStatus;
   error: string | null;
   summary: PlanSummary | null;
-  missingStep: OnboardingStepKey;
+  missingStep: OnboardingFlowKey;
   run: () => Promise<void>;
 }
 
 const completionError = 'Não foi possível concluir. Tente novamente.';
+const freshProfileColumns =
+  'id,created_at,updated_at,goal,level,days_per_week,training_days,strength,birth_date,sex,height_cm,weight_kg';
 
 async function readFreshProfile(userId: string): Promise<ProfileRow | null> {
   if (!supabase) return null;
   try {
-    const result = await withTimeout(supabase.from('profiles').select('id,created_at,updated_at,goal,level,days_per_week,training_days').eq('id', userId).maybeSingle());
+    const result = await withTimeout(supabase.from('profiles').select(freshProfileColumns).eq('id', userId).maybeSingle());
     return result.error ? null : parseProfileRow(result.data);
   } catch {
     return null;
   }
 }
 
+function missingRequiredStep(profile: ProfileRow): OnboardingFlowKey | null {
+  const pending = pendingRequiredStep(answersFromProfile(profile));
+  if (pending !== null) return pending;
+  return isPersonalComplete(profile) ? null : personalStepKey;
+}
+
 export function useCompleteOnboarding(): UseCompleteOnboarding {
   const { user } = useSession();
   const userId = user?.id ?? null;
-  const { profile, refresh, applyLocal } = useProfile();
+  const { refresh, applyLocal } = useProfile();
   const { reload } = useActivePlan();
   const { generate } = useGeneratePlan();
   const [status, setStatus] = useState<CompletionStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<PlanSummary | null>(null);
-  const missingStep = pendingStep(answersFromProfile(profile)) ?? onboardingStepKeys[0] ?? 'goal';
+  const [missingStep, setMissingStep] = useState<OnboardingFlowKey>('goal');
 
   const markCompleted = useCallback(async (): Promise<string | null> => {
     if (!supabase || userId === null) return null;
@@ -75,6 +84,18 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
   const run = useCallback(async (): Promise<void> => {
     setStatus('generating');
     setError(null);
+    const fresh = userId === null ? null : await readFreshProfile(userId);
+    if (fresh === null) {
+      setStatus('failed');
+      setError(completionError);
+      return;
+    }
+    const missing = missingRequiredStep(fresh);
+    if (missing !== null) {
+      setMissingStep(missing);
+      setStatus('incomplete');
+      return;
+    }
     const result = await generate();
     setSummary(result.summary);
     if (result.code === 'profile_incomplete') {
@@ -96,16 +117,15 @@ export function useCompleteOnboarding(): UseCompleteOnboarding {
     }
     applyLocal({ onboarding_completed_at: completedAt });
     await refresh();
-    const current = (userId === null ? null : await readFreshProfile(userId)) ?? profile;
-    if (current?.goal && current.level && current.days_per_week) {
-      track('onboarding_completed', { goal: current.goal, level: current.level, days_count: current.training_days.length });
+    if (fresh.goal && fresh.level && fresh.days_per_week) {
+      track('onboarding_completed', { goal: fresh.goal, level: fresh.level, days_count: fresh.training_days.length });
     }
     if (target === 'ready') {
       await reload();
       await remindIfReady();
     }
     setStatus(target);
-  }, [applyLocal, generate, markCompleted, profile, refresh, reload, remindIfReady, userId]);
+  }, [applyLocal, generate, markCompleted, refresh, reload, remindIfReady, userId]);
 
   return { status, error, summary, missingStep, run };
 }

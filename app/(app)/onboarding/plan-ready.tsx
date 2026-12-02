@@ -5,9 +5,12 @@ import { AlertTriangle, CalendarCheck, ClipboardList, Hourglass } from 'lucide-r
 import { Button, InlineError, Screen, Text } from '@/components';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
 import type { PlanSummary } from '@/hooks/useGeneratePlan';
+import { useProfile } from '@/hooks/useProfile';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { paywallEnabled } from '@/lib/featureFlags';
-import { onboardingSteps } from '@/lib/onboardingSteps';
+import { answersFromProfile } from '@/lib/onboardingProgress';
+import { flowStepTitle } from '@/lib/onboardingSteps';
+import { planStructureLines } from '@/lib/planStructureCopy';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
 function weeksLabel(count: number): string {
@@ -27,8 +30,14 @@ export default function PlanReadyScreen(): ReactElement {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const { status, error, summary, missingStep, run } = useCompleteOnboarding();
+  const { profile } = useProfile();
   const started = useRef(false);
-  const missingTitle = onboardingSteps.find((step) => step.key === missingStep)?.title ?? '';
+  const missingTitle = flowStepTitle(missingStep);
+  const structure = planStructureLines({
+    trainingDays: answersFromProfile(profile).trainingDays ?? null,
+    strength: profile?.strength ?? null,
+    level: profile?.level ?? null,
+  });
 
   useEffect(() => {
     if (started.current) return;
@@ -53,6 +62,11 @@ export default function PlanReadyScreen(): ReactElement {
               <Text variant="body" center color={colors.textSecondary}>
                 {planReadyCopy(summary)}
               </Text>
+              {structure.map((line) => (
+                <Text key={line} variant="body" center color={colors.textSecondary}>
+                  {line}
+                </Text>
+              ))}
             </View>
             <View style={styles.footer}>
               <Button
@@ -61,6 +75,9 @@ export default function PlanReadyScreen(): ReactElement {
                   router.replace(paywallEnabled ? '/plan-paywall' : '/(app)');
                 }}
               />
+              <Text variant="caption" center color={colors.textSecondary}>
+                Tudo isso pode ser ajustado depois.
+              </Text>
             </View>
           </>
         ) : null}
@@ -146,6 +163,7 @@ const makeStyles = createStyles(() =>
     footer: {
       alignSelf: 'stretch',
       paddingBottom: spacing.xxl,
+      gap: spacing.sm,
     },
     cta: {
       alignSelf: 'stretch',

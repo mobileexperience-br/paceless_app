@@ -29,6 +29,7 @@ export default function OnboardingScreen(): ReactElement {
     setPersonalEdits,
     selected,
     isFirst,
+    isLast,
     saving,
     error,
     answer,
@@ -77,7 +78,11 @@ export default function OnboardingScreen(): ReactElement {
 
   return (
     <Screen flush>
-      <ScreenHeader showBack={!isFirst} onBack={onHeaderBack} centerLabel={`${stepIndex + 1} / ${stepCount}`} />
+      <ScreenHeader
+        showBack={!isFirst}
+        onBack={onHeaderBack}
+        centerLabel={isLast ? 'Última etapa' : `${String(stepIndex + 1)} de ${String(stepCount)}`}
+      />
       <View style={styles.progressArea}>
         <ProgressBar progress={(stepIndex + 1) / stepCount} style={styles.progress} />
       </View>
