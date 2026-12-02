@@ -98,8 +98,10 @@ Trocar no App Store Connect por uma página no ar com contato, por exemplo `http
 
 ## Pendências
 
-- Publicar `docs/site/suporte/` no Pages e confirmar `https://paceless.pages.dev/suporte/` com status 200 e o título "Suporte". Motivo: o manifesto de upload direto exige hash dos arquivos e reenviar as páginas existentes pela API de upload não coube neste passo. Alternativa: `wrangler pages deploy` com token da conta.
+- Publicado em 2026-12-02 pelo MCP da Cloudflare: `https://paceless.pages.dev/suporte/` responde 200 com o título "Suporte | Paceless" e o contato@mxpbr.com.br.
+- Incidente no deploy: a primeira tentativa (deployment `a0bf3989-d164-49bd-91d9-d913d7e71d31`) só enviou `suporte/index.html`. As outras páginas deram 500. Foi feito rollback para o deployment de produção anterior (`109e53ac-4e08-42e2-b760-68ded87519af`), e todas as rotas voltaram a 200. Antes de qualquer novo deploy, é preciso enviar todos os arquivos de `docs/site` no manifesto, não só o novo.
 - Atenção: o domínio responde 200 para qualquer caminho (fallback para `index.html`). Um 200 sozinho não prova que a página existe.
+- Supabase: `supabase config diff` (somente leitura) mostra `auth.external.apple` sem diferença em relação ao `supabase/config.toml` (`enabled = true`, `client_id = "com.paceless.app"`). Nenhum PATCH foi feito, porque o provedor já está ligado.
 - Trocar a Support URL no App Store Connect por `https://paceless.pages.dev/suporte/`, depois da publicação.
 - Build 17 com as mudanças de Google Play. Login Apple não depende de build.
 - Vídeo do pareamento de hardware (item 3) e resposta à Apple (itens 3 e 4): ainda não enviados.
