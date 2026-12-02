@@ -9,7 +9,7 @@ describe('scrub', () => {
     assert.equal(isSensitiveKey('accessToken'), true);
     assert.equal(isSensitiveKey('device_id'), true);
     assert.equal(isSensitiveKey('lat'), true);
-    assert.equal(isSensitiveKey('device_name'), false);
+    assert.equal(isSensitiveKey('device_name'), true);
     assert.equal(isSensitiveKey('latency_ms'), false);
     assert.equal(isSensitiveKey('duration_ms'), false);
     assert.equal(isSensitiveKey('long_run'), false);
@@ -31,6 +31,6 @@ describe('scrub', () => {
       device_name: 'HRM 600-1234',
       fn: () => 1,
     });
-    assert.deepEqual(result, { bpm: 72, bad: null, user: { plan: { week: { day: {} } } }, device_name: 'HRM 600-1234' });
+    assert.deepEqual(result, { bpm: 72, bad: null, user: { plan: { week: { day: {} } } } });
   });
 });

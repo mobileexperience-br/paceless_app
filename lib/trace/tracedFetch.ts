@@ -19,12 +19,11 @@ async function responseDetails(response: Response, info: FetchInfo): Promise<Tra
   const shape = bodyShape(body);
   details['rows'] = rows ?? shape.rows;
   details['keys'] = shape.keys;
-  if (!response.ok && typeof body === 'object' && body !== null) {
+  details['types'] = shape.types;
+  if (!response.ok && typeof body === 'object' && body !== null && !Array.isArray(body)) {
     const source = body as Record<string, unknown>;
     details['code'] = source['code'] ?? source['error'] ?? null;
     details['message'] = source['message'] ?? null;
-  } else if (Array.isArray(body)) {
-    details['sample'] = body.slice(0, 2);
   }
   return details;
 }

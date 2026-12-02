@@ -21,6 +21,6 @@ describe('fetchInfo', () => {
     assert.equal(rowsFromRange('0-0/*'), 1);
     assert.equal(rowsFromRange('*/0'), 0);
     assert.equal(rowsFromRange(null), null);
-    assert.deepEqual(bodyShape([{ a: 1, b: 2 }, {}]), { rows: 2, keys: ['a', 'b'] });
+    assert.deepEqual(bodyShape([{ a: 1, b: 'x', c: null }, {}]), { rows: 2, keys: ['a', 'b', 'c'], types: { a: 'number', b: 'string', c: 'null' } });
   });
 });

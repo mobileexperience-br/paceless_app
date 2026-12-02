@@ -21,7 +21,7 @@ Status: implementado só em código e testado no Supabase local. Nada em produç
   mesmo código nos dois lados).
 - Chaves bloqueadas por token (`full_name`, `accessToken`, `lat`...), e-mail/JWT/CPF dentro de
   strings viram `<redacted>`, strings até 64 caracteres, profundidade até 4.
-- Corpo de resposta só é lido em `full` ou em erro; em `full` no máximo 2 linhas, já limpas.
+- Corpo de resposta só é lido em `full` ou em erro; em `full` só nomes e tipos das colunas da 1a linha, nunca valores (decisão: texto livre, notas e métricas de treino não saem do aparelho pelo trace de chamadas).
 - RLS ligado e sem policies; `anon`/`authenticated` sem grant. Só a função escreve.
 
 ## Retenção

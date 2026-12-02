@@ -14,13 +14,19 @@ let failures = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let sending = false;
 
+function deviceModel(): string | null {
+  if (Platform.OS !== 'android') return null;
+  const constants = Platform.constants as { Brand?: string; Model?: string };
+  return [constants.Brand, constants.Model].filter(Boolean).join(' ').slice(0, 64) || null;
+}
+
 function sessionInfo(installId: string): Record<string, string | null> {
   return {
     session_id: traceSessionId(),
     install_id: installId,
     platform: Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web',
     os_version: String(Platform.Version),
-    device_model: null,
+    device_model: deviceModel(),
     app_version: Constants.expoConfig?.version ?? '0.0.0',
     runtime_version: Updates.runtimeVersion,
     update_id: Updates.updateId,

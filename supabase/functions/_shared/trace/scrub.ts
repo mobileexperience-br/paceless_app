@@ -11,7 +11,6 @@ const sensitiveTokens = new Set([
   'avatar', 'birth', 'birthdate', 'weight', 'height', 'address',
 ]);
 
-const allowedKeys = new Set(['device_name']);
 const blockedKeys = new Set(['device_id', 'ip', 'mac']);
 
 const jwtPattern = /eyJ[\w-]+\.[\w-]+\.[\w-]+/g;
@@ -27,7 +26,6 @@ export function keyTokens(key: string): string[] {
 }
 
 export function isSensitiveKey(key: string): boolean {
-  if (allowedKeys.has(key)) return false;
   if (blockedKeys.has(key.toLowerCase())) return true;
   return keyTokens(key).some((token) => sensitiveTokens.has(token));
 }

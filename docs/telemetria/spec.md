@@ -115,12 +115,12 @@ insert into public.trace_config default values;
     removidos (`id=eq.<redacted>`);
   - status, `duration_ms`, bytes, linhas (`content-range` ou tamanho do array), chaves de
     topo da resposta, `code`/`message` em >= 400;
-  - em `full`: até 2 linhas da resposta já limpas. Corpo lido por `response.clone()` só em
-    `full` ou erro;
+  - em `full`: só o formato da 1a linha (`types`: chave -> tipo, ex. `{"bpm":"number"}`),
+    nunca valores. Corpo lido por `response.clone()` só em `full` ou erro;
   - `/auth/v1/*`: só status e duração. Ignora o próprio endpoint de trace.
-  - Risco: [supabase-js#1620](https://github.com/supabase/supabase-js/issues/1620) relata
-    `global.fetch` não pegando `/rest/v1`. Testar primeiro no local; se reproduzir, envolver
-    os hooks de dados.
+  - [supabase-js#1620](https://github.com/supabase/supabase-js/issues/1620) não se aplica na
+    2.118.0: teste com `createClient(..., { global: { fetch } })` mostrou o fetch próprio
+    recebendo `/rest/v1/<tabela>`, `/rest/v1/rpc/...`, `/functions/v1/...` e `/storage/v1/...`.
 - BLE: `onTrace` opcional na sessão BLE (eventos na `docs/cinta/spec-v2.md`, seção 8).
 - Navegação: `components/TraceTracker.tsx` como o `ClarityTracker`, com `usePathname()`;
   grava o template da rota (`/treino/[id]`), nunca valores.
@@ -147,7 +147,8 @@ insert into public.trace_config default values;
 - FC é dado sensível (LGPD art. 11): em `sampled` só agregados; crua só em `full`.
 - Scrub (client e servidor):
   - remove chaves que casam `/email|name|phone|token|password|lat|lng|lon|route|avatar|birth|weight|height|address/i`
-    (exceção na allowlist: `device_name` da cinta, ex. "HRM 600-xxxx");
+    (sem exceção: `device_name` também sai, nome de aparelho pode ter nome de pessoa,
+    ex. "iPhone de Fulano"; para a cinta usar `device_kind`/`model`);
   - regex para e-mail e JWT dentro de strings -> `<redacted>`;
   - strings até 64 caracteres; profundidade até 4; valores de query removidos;
   - id BLE com hash (no Android é o MAC).
@@ -241,7 +242,12 @@ Script `scripts/trace-show.sh <session_id|user_id> [--since 2h]` usando
 - Diferenças da proposta: buffer único de 2.000 (sem anel separado de 500); sem
   `InteractionManager` (removido do RN do SDK 58); filtro de chaves por token em vez do regex
   solto (o regex pegava `latency`); sem allowlist tipada por evento, o scrub é a barreira;
-  rejeições de promessa não tratadas ainda não são capturadas.
+  rejeições de promessa não tratadas capturadas via `HermesInternal.enablePromiseRejectionTracker`
+  (`error.unhandled_rejection`); `device_model` = marca + modelo no Android
+  (`Platform.constants`), `null` no iOS (precisaria de `expo-device`, não instalado).
+- Falhas da função: erro ao ler `trace_config`, `trace_overrides` ou ao contar cotas responde
+  503 (fail closed, nada gravado; o client re-tenta com backoff). `link_install_traces` roda
+  uma vez por `install_id`+usuário por instância da função, erro só vai para o log.
 - Ponto de integração da cinta: `traceSink` (`TraceSink` em `traceTypes.ts`) com
   `event(kind, name, payload, level)` e `isFull()`. A branch da cinta define a mesma forma
   localmente e recebe o `traceSink` depois.

@@ -50,12 +50,27 @@ export function rowsFromRange(contentRange: string | null): number | null {
   return Number(match[2]) - Number(match[1]) + 1;
 }
 
-export function bodyShape(body: unknown): { rows: number | null; keys: string[] } {
-  if (Array.isArray(body)) {
-    const first: unknown = body[0];
-    const keys = typeof first === 'object' && first !== null ? Object.keys(first).slice(0, 20) : [];
-    return { rows: body.length, keys };
-  }
-  if (typeof body === 'object' && body !== null) return { rows: null, keys: Object.keys(body).slice(0, 20) };
-  return { rows: null, keys: [] };
+export interface BodyShape {
+  rows: number | null;
+  keys: string[];
+  types: Record<string, string>;
+}
+
+function valueType(value: unknown): string {
+  if (value === null) return 'null';
+  return Array.isArray(value) ? 'array' : typeof value;
+}
+
+function shapeOf(source: unknown): Pick<BodyShape, 'keys' | 'types'> {
+  if (typeof source !== 'object' || source === null || Array.isArray(source)) return { keys: [], types: {} };
+  const entries = Object.entries(source as Record<string, unknown>).slice(0, 20);
+  return {
+    keys: entries.map(([key]) => key),
+    types: Object.fromEntries(entries.map(([key, value]) => [key, valueType(value)])),
+  };
+}
+
+export function bodyShape(body: unknown): BodyShape {
+  if (Array.isArray(body)) return { rows: body.length, ...shapeOf(body[0]) };
+  return { rows: null, ...shapeOf(body) };
 }
