@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { clearActivePlanCache } from '@/hooks/useActivePlan';
+import { subscribeActivityChanges } from '@/lib/activityQueue';
 import { trackOnce } from '@/lib/analytics';
 import { isWeeklyGoalCompleted, weeklyGoalKey } from '@/lib/analyticsRules';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
@@ -36,6 +37,10 @@ if (supabase) {
   });
 }
 
+subscribeActivityChanges(() => {
+  weekCache = null;
+});
+
 export interface UsePlanWeekStatus {
   status: PlanWeekStatus | null;
   loading: boolean;
@@ -61,8 +66,8 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
     try {
       const day = localToday();
       const next = await fetchPlanWeekStatus(day);
-      weekCache = { day, status: next, fetchedAt: Date.now() };
       if (!isLatest()) return;
+      weekCache = { day, status: next, fetchedAt: Date.now() };
       if (next !== null && isWeeklyGoalCompleted(next)) {
         void trackOnce(weeklyGoalKey(next), 'weekly_goal_completed', { plan_id: next.userPlanId, week_index: next.currentWeek });
       }
@@ -109,6 +114,14 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
       }
       void reload();
     }, [reload]),
+  );
+
+  useEffect(
+    (): (() => void) =>
+      subscribeActivityChanges(() => {
+        void reload();
+      }),
+    [reload],
   );
 
   useEffect((): (() => void) => {
