@@ -184,7 +184,7 @@ export const strapStore = {
     }
     previewTarget = null;
     holders.delete('preview');
-    traceStrap('strap.saved', { name: strap.name, id_hash: hashDeviceId(strap.id) });
+    traceStrap('strap.saved', { id_hash: hashDeviceId(strap.id) });
     strapStore.setStrap(strap);
   },
   reset: (): void => {

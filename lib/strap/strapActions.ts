@@ -44,7 +44,7 @@ export async function forgetStrap(): Promise<boolean> {
   const current = strapStore.getSnapshot().strap;
   try {
     await removeStrap();
-    if (current !== null) traceStrap('strap.forgotten', { name: current.name, id_hash: hashDeviceId(current.id) });
+    if (current !== null) traceStrap('strap.forgotten', { id_hash: hashDeviceId(current.id) });
     strapStore.setStrap(null);
     return true;
   } catch {
