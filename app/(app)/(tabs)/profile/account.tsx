@@ -67,7 +67,7 @@ export default function AccountScreen(): ReactElement {
     void confirm({
       title: 'Excluir conta',
       message:
-        'Esta ação é permanente. Sua conta e todos os seus dados serão apagados e não poderão ser recuperados. Uma assinatura ativa não é cancelada ao excluir a conta: cancele-a nos ajustes de assinaturas da App Store ou do Google Play.',
+        'Esta ação é permanente. Sua conta e todos os seus dados serão apagados e não poderão ser recuperados. Uma assinatura ativa não é cancelada ao excluir a conta: cancele-a nos ajustes de assinaturas da App Store ou da loja de apps do Android.',
       confirmLabel: 'Excluir',
       cancelLabel: 'Cancelar',
       destructive: true,

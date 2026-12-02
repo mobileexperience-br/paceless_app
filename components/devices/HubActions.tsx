@@ -45,7 +45,7 @@ export function HubActions({
         <Text variant="caption" color={colors.textSecondary}>
           Instale ou atualize o Health Connect para continuar.
         </Text>
-        <Button label="Abrir Play Store" onPress={onOpenStore} />
+        <Button label="Abrir loja de apps" onPress={onOpenStore} />
       </View>
     );
   }
