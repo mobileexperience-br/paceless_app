@@ -2,6 +2,7 @@ import type { StrapViewModel } from './strapView.ts';
 
 export const NO_STRAP_LINE = 'Nenhuma cinta pareada';
 export const STALE_HINT = 'Ajuste a cinta no peito.';
+export const WATCH_HINT = 'Se a cinta estiver conectada a um relógio, desconecte ou ative o modo aberto.';
 
 export function strapStatusLine(name: string | null, model: StrapViewModel): string {
   if (name === null || model.view === 'none') return NO_STRAP_LINE;

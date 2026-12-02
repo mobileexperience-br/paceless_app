@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { AppState } from 'react-native';
+import { useReconnectedNotice } from '@/hooks/useReconnectedNotice';
 import { useStrap } from '@/hooks/useStrap';
 import { clearActiveSamples, loadActiveSamples, saveActiveSamples } from '@/lib/activeHeartRate';
 import { addSample, summarize } from '@/lib/heartRate/heartRateStats.ts';
@@ -14,6 +15,7 @@ export interface WorkoutHeartRate {
   status: WorkoutStrapStatus;
   bpm: number | null;
   dimmed: boolean;
+  reconnected: boolean;
   zone: HeartRateZone | null;
   peek: () => HeartRateSummary | null;
   finish: () => HeartRateSummary | null;
@@ -37,6 +39,7 @@ export function useWorkoutHeartRate({
   sessionKey,
 }: WorkoutHeartRateOptions): WorkoutHeartRate {
   const { view } = useStrap();
+  const reconnected = useReconnectedNotice(view.view);
   const samplesRef = useRef<HeartRateSample[]>([]);
   const runningRef = useRef<boolean>(running);
   const closedRef = useRef<boolean>(false);
@@ -101,5 +104,5 @@ export function useWorkoutHeartRate({
   const bpm = view.bpm;
   const zone = bpm !== null && maxHeartRate !== null ? zoneFor(bpm, maxHeartRate) : null;
 
-  return { status: view.view, bpm, dimmed: view.dimmed, zone, peek, finish, discard };
+  return { status: view.view, bpm, dimmed: view.dimmed, reconnected, zone, peek, finish, discard };
 }

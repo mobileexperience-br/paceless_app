@@ -5,10 +5,12 @@ import { Bluetooth } from 'lucide-react-native';
 import { Button, Card, EmptyState, InlineError, Screen, ScreenHeader, Text } from '@/components';
 import { StrapDeviceList } from '@/components/devices/StrapDeviceList';
 import { StrapNotFound } from '@/components/devices/StrapNotFound';
+import { useSlowConnect } from '@/hooks/useSlowConnect';
 import { useStrap } from '@/hooks/useStrap';
 import { useStrapPairing, type PairingPhase } from '@/hooks/useStrapPairing';
 import { openBluetoothSettings } from '@/lib/platform/heartRateBle';
 import { saveSelectedStrap } from '@/lib/strap/strapActions';
+import { WATCH_HINT } from '@/lib/strap/strapCopy.ts';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -29,6 +31,7 @@ export default function HeartRateStrapScreen(): ReactElement {
   const [saving, setSaving] = useState<boolean>(false);
   const selected = devices.find((device) => device.id === selectedId) ?? null;
   const hasReading = selected !== null && readingDeviceId === selected.id;
+  const slowConnect = useSlowConnect(selectedId, !hasReading || view.view === 'reconnecting');
 
   useFocusEffect(useCallback((): (() => void) => stop, [stop]));
 
@@ -118,6 +121,7 @@ export default function HeartRateStrapScreen(): ReactElement {
             hasReading={hasReading}
             onSelect={select}
           />
+          {slowConnect ? <Text variant="caption" color={colors.textSecondary}>{WATCH_HINT}</Text> : null}
           <InlineError message={error} />
           {devices.length > 0 ? (
             <Button label="Usar esta cinta" disabled={!hasReading || saving} onPress={() => { void confirmSelection(); }} />

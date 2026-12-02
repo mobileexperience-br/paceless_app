@@ -20,7 +20,7 @@ export function WorkoutStatsBlock({ tracker, distanceUnit, heartRate }: WorkoutS
     <View style={styles.stats}>
       <StatRow stats={buildWorkoutStats(tracker, distanceUnit)} dark />
       <GpsNotice tracker={tracker} />
-      <HeartRateNotice status={heartRate.status} bpm={heartRate.bpm} zone={heartRate.zone} dimmed={heartRate.dimmed} />
+      <HeartRateNotice status={heartRate.status} bpm={heartRate.bpm} zone={heartRate.zone} dimmed={heartRate.dimmed} reconnected={heartRate.reconnected} />
     </View>
   );
 }

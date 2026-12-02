@@ -1,7 +1,7 @@
 import { BleErrorCode, State, type BleError, type Characteristic, type Subscription } from 'react-native-ble-plx';
 import { parseHeartRate, type HeartRateReading } from '@/lib/heartRate/parseHeartRate.ts';
 import { reconnectDelayMs } from '@/lib/strap/reconnectDelay.ts';
-import { hashDeviceId, traceStrap } from '@/lib/strap/strapTrace.ts';
+import { hashDeviceId, traceRawPacket, traceStrap } from '@/lib/strap/strapTrace.ts';
 import type { StrapStatus } from '@/types/heartRate';
 import { getBleManager, HEART_RATE_MEASUREMENT, HEART_RATE_SERVICE, waitForState } from './bleManager';
 import { connectWithCap, errorCodeOf } from './connectStrap';
@@ -74,6 +74,7 @@ export function startHeartRateSession(device: StrapDevice, handlers: SessionHand
       return;
     }
     const value = characteristic?.value;
+    if (value) traceRawPacket(value);
     const reading = value ? parseHeartRate(value) : null;
     if (reading !== null) handlers.onReading(reading, Date.now());
   }

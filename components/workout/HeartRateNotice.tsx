@@ -3,11 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { Heart, HeartOff } from 'lucide-react-native';
 import { Text } from '@/components/Text';
 import type { WorkoutHeartRate } from '@/hooks/useWorkoutHeartRate';
+import { STALE_HINT } from '@/lib/strap/strapCopy.ts';
 import { zoneLabels } from '@/lib/heartRate/heartRateZones.ts';
 import { sizes, spacing, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-type HeartRateNoticeProps = Pick<WorkoutHeartRate, 'status' | 'bpm' | 'zone' | 'dimmed'>;
+type HeartRateNoticeProps = Pick<WorkoutHeartRate, 'status' | 'bpm' | 'zone' | 'dimmed' | 'reconnected'>;
 
 const captions = {
   connecting: 'Conectando à cinta...',
@@ -15,9 +16,10 @@ const captions = {
   unauthorized: 'Sem permissão de Bluetooth. Ative em Dispositivos e relógios.',
 } as const;
 
+const RECONNECTED_CAPTION = 'Cinta reconectada';
 const unavailableCaption = 'Frequência cardíaca indisponível';
 
-export function HeartRateNotice({ status, bpm, zone, dimmed }: HeartRateNoticeProps): ReactElement {
+export function HeartRateNotice({ status, bpm, zone, dimmed, reconnected }: HeartRateNoticeProps): ReactElement {
   const { colors } = useTheme();
   if (status === 'none' || status === 'paired') {
     return <HeartRateUnavailable />;
@@ -31,6 +33,12 @@ export function HeartRateNotice({ status, bpm, zone, dimmed }: HeartRateNoticePr
         <Text variant="metric" color={colors.ink}>{shown}</Text>
         {zone !== null && !dimmed ? (
           <Text variant="captionStrong" color={colors.primary}>{zoneLabels[zone]}</Text>
+        ) : null}
+        {reconnected ? (
+          <Text variant="caption" center color={colors.textSecondary} style={styles.fullRow}>{RECONNECTED_CAPTION}</Text>
+        ) : null}
+        {status === 'stale' && bpm === null ? (
+          <Text variant="caption" center color={colors.textSecondary} style={styles.fullRow}>{STALE_HINT}</Text>
         ) : null}
       </View>
     );
@@ -74,6 +82,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+  },
+  fullRow: {
+    width: '100%',
   },
   dimmed: {
     opacity: workout.disabledOpacity,

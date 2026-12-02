@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashDeviceId, setStrapTraceSink, traceStrap, type TraceAttrs } from './strapTrace.ts';
+import { hashDeviceId, setStrapTraceSink, traceRawPacket, traceStrap, type TraceAttrs } from './strapTrace.ts';
 import { addToWindow, carryWindow, emptyWindow, windowSummary } from './readingWindow.ts';
 
 describe('hashDeviceId', () => {
@@ -23,6 +23,20 @@ describe('traceStrap', () => {
     assert.doesNotThrow(() => { traceStrap('x'); });
     setStrapTraceSink(null);
     assert.deepEqual(seen, [['ble.state', { from: 'idle', to: 'searching' }]]);
+  });
+});
+
+describe('traceRawPacket', () => {
+  it('só emite em modo full: 30 primeiros e depois 1 a cada 10', () => {
+    const seen: string[] = [];
+    setStrapTraceSink((event) => { seen.push(event); });
+    traceRawPacket('AEg=');
+    assert.equal(seen.length, 0);
+    setStrapTraceSink((event) => { seen.push(event); }, 'full');
+    for (let index = 0; index < 50; index += 1) traceRawPacket('AEg=');
+    setStrapTraceSink(null);
+    assert.equal(seen.length, 32);
+    assert.ok(seen.every((event) => event === 'ble.reading.raw'));
   });
 });
 

@@ -1,4 +1,5 @@
 import { BleErrorCode, type BleError } from 'react-native-ble-plx';
+import { hashDeviceId, traceStrap } from '@/lib/strap/strapTrace.ts';
 import type { ScannedStrap } from '@/types/heartRate';
 import { getBleManager, HEART_RATE_SERVICE } from './bleManager';
 
@@ -41,6 +42,7 @@ export function scanHeartRateDevices(
       }
       if (device === null || seen.has(device.id)) return;
       seen.add(device.id);
+      traceStrap('ble.scan.result', { id_hash: hashDeviceId(device.id), rssi: device.rssi ?? null });
       onDevice({ id: device.id, name: device.name ?? device.localName ?? UNNAMED_DEVICE });
     })
     .catch(() => {
