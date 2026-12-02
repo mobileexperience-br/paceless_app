@@ -5,6 +5,7 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { subscribeActivityChanges } from '@/lib/activityQueue';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { fetchActivePlan } from '@/lib/planQueries';
+import { isFresh, keepIfSame } from '@/lib/sameData';
 import { withTimeout } from '@/lib/timeout';
 import type { ActivePlan } from '@/types/training';
 import { supabase } from '@/lib/supabase';
@@ -19,6 +20,7 @@ interface PlanCache {
 
 let cache: PlanCache | null = null;
 let lastUserId: string | null = null;
+let fetchedAt = 0;
 
 function currentCache(): PlanCache | null {
   return cache !== null && cache.userId === lastUserId ? cache : null;
@@ -28,6 +30,7 @@ function handleAuthChange(event: AuthChangeEvent, session: Session | null): void
   const userId = session?.user.id ?? null;
   if (event === 'SIGNED_OUT' || userId !== lastUserId || userId !== (cache?.userId ?? null)) {
     cache = null;
+    fetchedAt = 0;
   }
   lastUserId = userId;
 }
@@ -38,6 +41,7 @@ if (supabase) {
 
 export function clearActivePlanCache(): void {
   cache = null;
+  fetchedAt = 0;
 }
 
 export interface UseActivePlan {
@@ -72,7 +76,8 @@ export function useActivePlan({ live = true }: UseActivePlanOptions = {}): UseAc
       const next = await withTimeout(fetchActivePlan());
       if (!isLatest()) return next;
       cache = userId ? { userId, plan: next } : null;
-      setPlan(next);
+      fetchedAt = cache ? Date.now() : 0;
+      setPlan((previous) => keepIfSame(previous, next));
       setError(null);
       return next;
     } catch {
@@ -89,7 +94,14 @@ export function useActivePlan({ live = true }: UseActivePlanOptions = {}): UseAc
 
   useFocusEffect(
     useCallback((): void => {
-      if (live) void reload();
+      if (!live) return;
+      const fresh = currentCache();
+      if (fresh !== null && isFresh(fetchedAt)) {
+        setPlan((previous) => keepIfSame(previous, fresh.plan));
+        setLoading(false);
+        return;
+      }
+      void reload();
     }, [live, reload]),
   );
 

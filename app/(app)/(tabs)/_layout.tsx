@@ -63,6 +63,7 @@ export default function TabsLayout(): ReactElement {
       })}
       screenOptions={{
         headerShown: false,
+        freezeOnBlur: true,
         sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primaryDeep,
         tabBarInactiveTintColor: colors.textSecondary,

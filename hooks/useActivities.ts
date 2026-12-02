@@ -15,6 +15,7 @@ import { useSession } from '@/hooks/useSession';
 import { isNetworkFailure } from '@/lib/functionErrorCode';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
+import { keepIfSame } from '@/lib/sameData';
 import { withTimeout } from '@/lib/timeout';
 
 const FETCH_LIMIT = 200;
@@ -45,7 +46,8 @@ export function useActivities(): UseActivities {
     const queue = await readQueue();
     if (queue === null) return;
     const mine = queue.filter((draft) => draft.user_id === userId);
-    setPending(mine.map(draftToActivity));
+    const drafts = mine.map(draftToActivity);
+    setPending((previous) => keepIfSame(previous, drafts));
     setQuotaBlocked(mine.length > 0 && activityQuotaBlocked());
   }, [userId]);
 
@@ -80,7 +82,8 @@ export function useActivities(): UseActivities {
         setError(isNetworkFailure(queryError) ? OFFLINE_MESSAGE : 'Não foi possível carregar suas atividades.');
         return;
       }
-      setRemote(parseActivities(data));
+      const parsed = parseActivities(data);
+      setRemote((previous) => keepIfSame(previous, parsed));
       setError(null);
     } catch {
       if (!isLatest()) return;

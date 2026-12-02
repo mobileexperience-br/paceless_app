@@ -6,6 +6,8 @@ import { trackOnce } from '@/lib/analytics';
 import { isWeeklyGoalCompleted, weeklyGoalKey } from '@/lib/analyticsRules';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { localToday } from '@/lib/planDates';
+import { isFresh, keepIfSame } from '@/lib/sameData';
+import { supabase } from '@/lib/supabase';
 import {
   advancePlanWeek,
   fetchPlanWeekStatus,
@@ -15,6 +17,24 @@ import type { PlanWeekStatus } from '@/types/planWeek';
 
 const LOAD_ERROR = OFFLINE_MESSAGE;
 const ACTION_ERROR = 'Não foi possível atualizar a semana.';
+
+interface WeekCache {
+  day: string;
+  status: PlanWeekStatus | null;
+  fetchedAt: number;
+}
+
+let weekCache: WeekCache | null = null;
+
+function freshWeekCache(): WeekCache | null {
+  return weekCache !== null && weekCache.day === localToday() && isFresh(weekCache.fetchedAt) ? weekCache : null;
+}
+
+if (supabase) {
+  supabase.auth.onAuthStateChange(() => {
+    weekCache = null;
+  });
+}
 
 export interface UsePlanWeekStatus {
   status: PlanWeekStatus | null;
@@ -27,8 +47,8 @@ export interface UsePlanWeekStatus {
 }
 
 export function usePlanWeekStatus(): UsePlanWeekStatus {
-  const [status, setStatus] = useState<PlanWeekStatus | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [status, setStatus] = useState<PlanWeekStatus | null>(() => freshWeekCache()?.status ?? null);
+  const [loading, setLoading] = useState<boolean>(() => freshWeekCache() === null);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef<number>(0);
@@ -39,12 +59,14 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
     const requestId = requestRef.current;
     const isLatest = (): boolean => requestId === requestRef.current;
     try {
-      const next = await fetchPlanWeekStatus(localToday());
+      const day = localToday();
+      const next = await fetchPlanWeekStatus(day);
+      weekCache = { day, status: next, fetchedAt: Date.now() };
       if (!isLatest()) return;
       if (next !== null && isWeeklyGoalCompleted(next)) {
         void trackOnce(weeklyGoalKey(next), 'weekly_goal_completed', { plan_id: next.userPlanId, week_index: next.currentWeek });
       }
-      setStatus(next);
+      setStatus((previous) => keepIfSame(previous, next));
       setError(null);
     } catch {
       if (isLatest()) setError(LOAD_ERROR);
@@ -59,6 +81,7 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
       actingRef.current = true;
       setBusy(true);
       try {
+        weekCache = null;
         setStatus(await action(localToday()));
         setError(null);
         clearActivePlanCache();
@@ -78,6 +101,12 @@ export function usePlanWeekStatus(): UsePlanWeekStatus {
 
   useFocusEffect(
     useCallback((): void => {
+      const fresh = freshWeekCache();
+      if (fresh !== null) {
+        setStatus((previous) => keepIfSame(previous, fresh.status));
+        setLoading(false);
+        return;
+      }
       void reload();
     }, [reload]),
   );

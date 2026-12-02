@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarDays, CircleCheck, Lock } from 'lucide-react-native';
@@ -22,7 +22,7 @@ function weekRangeLabel(plan: ActivePlan, week: ActivePlan['weeks'][number]): st
   return `${formatDayCaption(start)} – ${formatDayCaption(addDays(start, 6))}`;
 }
 
-export function WeekList({ plan }: WeekListProps): ReactElement {
+function WeekListView({ plan }: WeekListProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -94,3 +94,5 @@ const makeStyles = createStyles(() =>
     },
   }),
 );
+
+export const WeekList = memo(WeekListView);
