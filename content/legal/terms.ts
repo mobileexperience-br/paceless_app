@@ -35,9 +35,9 @@ export const terms: LegalContent = {
       heading: '5. Assinatura premium',
       bullets: [
         'Planos: mensal e anual, com preço e período exibidos na tela de assinatura antes da compra, em moeda local, conforme a loja.',
-        'Pagamento: cobrado pela Apple (App Store) ou pelo Google (Google Play) ao confirmar a compra.',
-        'Renovação automática: a assinatura renova sozinha, pelo mesmo período e preço vigente, até que você a cancele. A cobrança da renovação ocorre em até 24 horas antes do fim do período atual (regra da Apple; no Google, conforme o Play).',
-        'Cancelamento: feito por você na loja, e não pelo app. No iPhone: Ajustes > seu nome > Assinaturas. No Android: Google Play > Pagamentos e assinaturas > Assinaturas. O acesso premium segue até o fim do período já pago.',
+        'Pagamento: cobrado pela Apple (App Store) ou pela loja de apps do Android ao confirmar a compra.',
+        'Renovação automática: a assinatura renova sozinha, pelo mesmo período e preço vigente, até que você a cancele. A cobrança da renovação ocorre em até 24 horas antes do fim do período atual (regra da Apple; no Android, conforme a loja).',
+        'Cancelamento: feito por você na loja, e não pelo app. No iPhone: Ajustes > seu nome > Assinaturas. No Android: loja de apps > Pagamentos e assinaturas > Assinaturas. O acesso premium segue até o fim do período já pago.',
         'Reembolso: as lojas decidem e processam reembolsos, conforme as regras delas. [Advogado: conferir o direito de arrependimento de 7 dias (CDC art. 49) para compras digitais e como será tratado.]',
         'Teste grátis (se houver): [descrever duração e cobrança após o teste].',
         'Restaurar compras: use o botão "Restaurar compras" na tela de assinatura.',

@@ -37,7 +37,7 @@ export const faq: FaqEntry[] = [
   {
     question: 'Como funciona a assinatura premium?',
     answer:
-      'Há planos mensal e anual. O preço e o período aparecem na tela de assinatura antes da compra. O pagamento é cobrado pela App Store ou pelo Google Play e a assinatura renova automaticamente até ser cancelada.',
+      'Há planos mensal e anual. O preço e o período aparecem na tela de assinatura antes da compra. O pagamento é cobrado pela App Store ou pela loja de apps do Android e a assinatura renova automaticamente até ser cancelada.',
   },
   {
     question: 'Como restauro uma compra?',
@@ -47,7 +47,7 @@ export const faq: FaqEntry[] = [
   {
     question: 'Como cancelo a assinatura?',
     answer:
-      'O cancelamento é feito na loja, não no app. No iPhone: Ajustes > seu nome > Assinaturas. No Android: Google Play > Pagamentos e assinaturas > Assinaturas. Você também pode abrir esse caminho em Perfil > Gerenciar assinatura. O acesso premium segue até o fim do período já pago.',
+      'O cancelamento é feito na loja, não no app. No iPhone: Ajustes > seu nome > Assinaturas. No Android: loja de apps > Pagamentos e assinaturas > Assinaturas. Você também pode abrir esse caminho em Perfil > Gerenciar assinatura. O acesso premium segue até o fim do período já pago.',
   },
   {
     question: 'Como excluo minha conta?',

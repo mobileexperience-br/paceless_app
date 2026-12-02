@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
-import { Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 import { useOpenLink } from './useOpenLink';
 import { usePremium } from './usePremium';
-import { ANDROID_SUBSCRIPTIONS_URL, IOS_SUBSCRIPTIONS_URL } from '@/lib/links';
+import { SUBSCRIPTIONS_STORE_URL } from '@/lib/storeLinks';
 import { ensurePurchases } from '@/lib/purchases';
 
 interface ManageSubscription {
@@ -12,19 +11,15 @@ interface ManageSubscription {
   manage: () => Promise<void>;
 }
 
-function fallbackUrl(): string {
-  return Platform.OS === 'ios' ? IOS_SUBSCRIPTIONS_URL : ANDROID_SUBSCRIPTIONS_URL;
-}
-
 async function resolveUrl(): Promise<string> {
   if (!ensurePurchases()) {
-    return fallbackUrl();
+    return SUBSCRIPTIONS_STORE_URL;
   }
   try {
     const info = await Purchases.getCustomerInfo();
-    return info.managementURL ?? fallbackUrl();
+    return info.managementURL ?? SUBSCRIPTIONS_STORE_URL;
   } catch {
-    return fallbackUrl();
+    return SUBSCRIPTIONS_STORE_URL;
   }
 }
 

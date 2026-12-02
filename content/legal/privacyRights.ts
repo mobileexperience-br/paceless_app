@@ -12,7 +12,7 @@ export const privacyRightsSections: LegalSection[] = [
     bullets: [
       'No app: Perfil > Conta > Excluir conta. Apaga conta, perfil, atividades e status da assinatura.',
       'Sem o app: [URL DA PÁGINA DE EXCLUSÃO] ou e-mail [E-MAIL DE CONTATO] com o e-mail da conta.',
-      'Assinatura: excluir a conta não cancela a assinatura. Cancele na App Store (Ajustes > seu nome > Assinaturas) ou no Google Play (Pagamentos e assinaturas > Assinaturas) para não ser cobrado.',
+      'Assinatura: excluir a conta não cancela a assinatura. Cancele na App Store (Ajustes > seu nome > Assinaturas) ou na loja de apps do Android (Pagamentos e assinaturas > Assinaturas) para não ser cobrado.',
     ],
   },
   {

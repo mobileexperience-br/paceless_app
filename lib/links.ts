@@ -43,5 +43,3 @@ export function buildSupportMailto(email: string): string {
   return `mailto:${email}?subject=${encodeURIComponent('Suporte Paceless')}`;
 }
 
-export const IOS_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
-export const ANDROID_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions';

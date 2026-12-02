@@ -9,11 +9,9 @@ import {
   hasReadSessionAccess,
   requestHealthConnectPermissions,
 } from '@/lib/platform/healthConnectClient';
+import { HEALTH_CONNECT_STORE_URLS } from '@/lib/platform/healthConnectStoreLinks';
 import type { HubAvailability } from '@/types/healthHub';
 
-const PLAY_STORE_PACKAGE = 'com.google.android.apps.healthdata';
-const MARKET_URL = `market://details?id=${PLAY_STORE_PACKAGE}&url=healthconnect%3A%2F%2Fonboarding`;
-const WEB_STORE_URL = `https://play.google.com/store/apps/details?id=${PLAY_STORE_PACKAGE}`;
 
 export async function getAvailability(): Promise<HubAvailability> {
   try {
@@ -51,9 +49,12 @@ async function openStoreSafely(): Promise<void> {
 }
 
 export async function openStoreForUpdate(): Promise<void> {
-  try {
-    await Linking.openURL(MARKET_URL);
-  } catch {
-    await Linking.openURL(WEB_STORE_URL);
+  for (const url of HEALTH_CONNECT_STORE_URLS) {
+    try {
+      await Linking.openURL(url);
+      return;
+    } catch {
+      continue;
+    }
   }
 }

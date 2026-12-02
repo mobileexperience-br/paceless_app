@@ -23,7 +23,7 @@ function accountLabel(): string {
 function cancelSteps(): string {
   return Platform.OS === 'ios'
     ? 'Ajustes do iPhone > seu nome > Assinaturas'
-    : 'Google Play > Perfil > Pagamentos e assinaturas > Assinaturas';
+    : 'loja de apps do Android > Perfil > Pagamentos e assinaturas > Assinaturas';
 }
 
 export function SubscriptionDisclosure({ plan }: SubscriptionDisclosureProps): ReactElement {

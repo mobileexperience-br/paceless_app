@@ -35,7 +35,7 @@ export async function googleSignIn(onToken: () => void): Promise<SocialResult> {
       return cancelled;
     }
     if (hasCode(error) && error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      return failure('Serviços do Google Play indisponíveis neste aparelho.');
+      return failure('Login com Google indisponível neste aparelho.');
     }
     return failure(translateSocialError(error));
   }
