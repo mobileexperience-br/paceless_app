@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSession } from '@/hooks/useSession';
 import { takePlanRootReset } from '@/lib/planTabReset';
 import { takeProfileRootReset } from '@/lib/profileTabReset';
+import { canPopStack, stackKeyOf } from '@/lib/tabStack';
 
 interface TabRoute {
   key: string;
@@ -29,14 +30,9 @@ type StackAction =
   | { type: 'POP_TO_TOP'; target: string | undefined }
   | { type: 'RESET'; payload: TabState };
 
-function stackKeyOf(route: object): string | undefined {
-  const state: unknown = Reflect.get(route, 'state');
-  if (typeof state !== 'object' || state === null || !('key' in state)) return undefined;
-  return typeof state.key === 'string' ? state.key : undefined;
-}
-
-function popStackToRoot(navigation: TabNavigation, stackKey: string | undefined): void {
-  navigation.dispatch({ type: 'POP_TO_TOP', target: stackKey });
+function popStackToRoot(navigation: TabNavigation, route: object): void {
+  if (!canPopStack(route)) return;
+  navigation.dispatch({ type: 'POP_TO_TOP', target: stackKeyOf(route) });
 }
 
 function resetProfileToRoot(navigation: TabNavigation): void {
@@ -58,10 +54,10 @@ export default function TabsLayout(): ReactElement {
       screenListeners={({ navigation, route }: { navigation: TabNavigation; route: { name: string } & object }) => ({
         tabPress: (): void => {
           if (route.name === 'profile') resetProfileToRoot(navigation);
-          else if (navigation.isFocused()) popStackToRoot(navigation, stackKeyOf(route));
+          else if (navigation.isFocused()) popStackToRoot(navigation, route);
         },
         focus: (): void => {
-          if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, stackKeyOf(route));
+          if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, route);
           if (route.name === 'profile' && takeProfileRootReset()) resetProfileToRoot(navigation);
         },
       })}
