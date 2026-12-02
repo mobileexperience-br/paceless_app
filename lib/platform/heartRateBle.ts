@@ -1,6 +1,5 @@
 import { Linking, Platform } from 'react-native';
-import { isUsableReading } from '@/lib/heartRate/heartRateFilter.ts';
-import type { BluetoothPreparation, StrapStatus } from '@/types/heartRate';
+import type { BluetoothPreparation } from '@/types/heartRate';
 import { requestBlePermissions } from './ble/blePermissions';
 import { waitForBluetoothReady } from './ble/prepareBluetooth';
 import { startHeartRateSession } from './ble/hrSession';
@@ -36,19 +35,4 @@ export async function openBluetoothSettings(): Promise<void> {
   } catch {
     await Linking.openSettings();
   }
-}
-
-export function previewDevice(id: string, onBpm: (bpm: number | null) => void): () => void {
-  return startHeartRateSession(
-    { id, name: null },
-    {
-      onReading: (reading) => {
-        if (isUsableReading(reading)) onBpm(reading.bpm);
-      },
-      onStatus: (status: StrapStatus) => {
-        if (status === 'reconnecting' || status === 'bluetoothOff' || status === 'unauthorized') onBpm(null);
-      },
-      onDeviceIdChanged: () => undefined,
-    },
-  );
 }

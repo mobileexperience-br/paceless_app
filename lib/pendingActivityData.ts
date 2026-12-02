@@ -8,6 +8,7 @@ import { resetActiveProfileUser } from '@/lib/profileGuard';
 import { clearProfileCache } from '@/lib/profileCache';
 import { PREFERENCES_STORAGE_KEY } from '@/lib/preferencesStorage';
 import { clearHeartRateLocalData } from '@/lib/strapDevice';
+import { strapStore } from '@/lib/strap/strapStore';
 import { TRACK_BUFFER_KEY } from '@/lib/trackBuffer';
 import { discardTracking } from '@/lib/trackingSession';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -35,6 +36,7 @@ export async function clearTrackingData(): Promise<void> {
 
 export async function clearSessionCaches(): Promise<void> {
   resetActiveProfileUser();
+  strapStore.reset();
   await clearHeartRateLocalData();
   await clearProfileCache();
   await clearPreferencesCache();

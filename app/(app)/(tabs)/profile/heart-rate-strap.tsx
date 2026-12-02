@@ -5,9 +5,10 @@ import { Bluetooth } from 'lucide-react-native';
 import { Button, Card, EmptyState, InlineError, Screen, ScreenHeader, Text } from '@/components';
 import { StrapDeviceList } from '@/components/devices/StrapDeviceList';
 import { StrapNotFound } from '@/components/devices/StrapNotFound';
-import { useHeartRateStrap } from '@/hooks/useHeartRateStrap';
+import { useStrap } from '@/hooks/useStrap';
 import { useStrapPairing, type PairingPhase } from '@/hooks/useStrapPairing';
 import { openBluetoothSettings } from '@/lib/platform/heartRateBle';
+import { saveSelectedStrap } from '@/lib/strap/strapActions';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -23,21 +24,20 @@ const PERMISSION_TEXT =
 export default function HeartRateStrapScreen(): ReactElement {
   const { colors } = useTheme();
   const router = useRouter();
-  const { phase, devices, selectedId, bpm, readingTimedOut, scanEnded, start, rescan, select, stop } =
-    useStrapPairing();
-  const { save, error } = useHeartRateStrap();
+  const { phase, devices, selectedId, scanEnded, start, rescan, select, stop } = useStrapPairing();
+  const { error, view, readingDeviceId } = useStrap();
   const [saving, setSaving] = useState<boolean>(false);
   const selected = devices.find((device) => device.id === selectedId) ?? null;
+  const hasReading = selected !== null && readingDeviceId === selected.id;
 
   useFocusEffect(useCallback((): (() => void) => stop, [stop]));
 
   const confirmSelection = async (): Promise<void> => {
     if (selected === null || saving) return;
     setSaving(true);
-    const saved = await save({ id: selected.id, name: selected.name });
+    const saved = await saveSelectedStrap({ id: selected.id, name: selected.name });
     setSaving(false);
     if (!saved) return;
-    stop();
     router.back();
   };
 
@@ -114,13 +114,13 @@ export default function HeartRateStrapScreen(): ReactElement {
           <StrapDeviceList
             devices={devices}
             selectedId={selectedId}
-            bpm={bpm}
-            readingTimedOut={readingTimedOut}
+            model={view}
+            hasReading={hasReading}
             onSelect={select}
           />
           <InlineError message={error} />
           {devices.length > 0 ? (
-            <Button label="Usar esta cinta" disabled={selected === null || saving} onPress={() => { void confirmSelection(); }} />
+            <Button label="Usar esta cinta" disabled={!hasReading || saving} onPress={() => { void confirmSelection(); }} />
           ) : null}
         </View>
       );

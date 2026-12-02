@@ -7,7 +7,7 @@ import { zoneLabels } from '@/lib/heartRate/heartRateZones.ts';
 import { sizes, spacing, workout } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-type HeartRateNoticeProps = Pick<WorkoutHeartRate, 'status' | 'bpm' | 'zone'>;
+type HeartRateNoticeProps = Pick<WorkoutHeartRate, 'status' | 'bpm' | 'zone' | 'dimmed'>;
 
 const captions = {
   connecting: 'Conectando à cinta...',
@@ -17,19 +17,19 @@ const captions = {
 
 const unavailableCaption = 'Frequência cardíaca indisponível';
 
-export function HeartRateNotice({ status, bpm, zone }: HeartRateNoticeProps): ReactElement {
+export function HeartRateNotice({ status, bpm, zone, dimmed }: HeartRateNoticeProps): ReactElement {
   const { colors } = useTheme();
-  if (status === 'none' || status === 'idle') {
+  if (status === 'none' || status === 'paired') {
     return <HeartRateUnavailable />;
   }
 
-  if (status === 'connected') {
-    if (bpm === null || bpm <= 0) return <HeartRateUnavailable />;
+  if (status === 'connected' || status === 'stale') {
+    const shown = bpm !== null && bpm > 0 ? `${String(bpm)} bpm` : '-- bpm';
     return (
-      <View style={styles.metric}>
+      <View style={[styles.metric, dimmed ? styles.dimmed : null]}>
         <Heart size={workout.statusIconSize} color={colors.primary} strokeWidth={sizes.iconStroke} />
-        <Text variant="metric" color={colors.ink}>{`${String(bpm)} bpm`}</Text>
-        {zone !== null ? (
+        <Text variant="metric" color={colors.ink}>{shown}</Text>
+        {zone !== null && !dimmed ? (
           <Text variant="captionStrong" color={colors.primary}>{zoneLabels[zone]}</Text>
         ) : null}
       </View>
@@ -39,9 +39,9 @@ export function HeartRateNotice({ status, bpm, zone }: HeartRateNoticeProps): Re
   if (status === 'reconnecting') {
     return (
       <View style={styles.notice}>
-        <HeartOff size={workout.statusIconSize} color={colors.danger} strokeWidth={sizes.iconStroke} />
+        <HeartOff size={workout.statusIconSize} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
         <Text variant="caption" center color={colors.textSecondary}>
-          Cinta desconectada. Tentando reconectar...
+          Reconectando à cinta...
         </Text>
       </View>
     );
@@ -74,6 +74,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+  },
+  dimmed: {
+    opacity: workout.disabledOpacity,
   },
   notice: {
     marginTop: spacing.md,

@@ -4,30 +4,29 @@ import { Card } from '@/components/Card';
 import { ListRow } from '@/components/ListRow';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
+import { pairingRowSubtitle } from '@/lib/strap/strapCopy.ts';
+import type { StrapViewModel } from '@/lib/strap/strapView.ts';
 import type { ScannedStrap } from '@/types/heartRate';
-import { layout } from '@/theme';
+import { layout, workout } from '@/theme';
 
 interface StrapDeviceListProps {
   devices: ScannedStrap[];
   selectedId: string | null;
-  bpm: number | null;
-  readingTimedOut: boolean;
+  model: StrapViewModel;
+  hasReading: boolean;
   onSelect: (device: ScannedStrap) => void;
 }
 
-function previewSubtitle(bpm: number | null, timedOut: boolean): string {
-  if (bpm !== null) return `${bpm} bpm`;
-  return timedOut ? 'Sem leitura. Verifique se a cinta está no peito.' : 'Conectando...';
-}
-
-export function StrapDeviceList({
-  devices,
-  selectedId,
-  bpm,
-  readingTimedOut,
-  onSelect,
-}: StrapDeviceListProps): ReactElement {
+export function StrapDeviceList({ devices, selectedId, model, hasReading, onSelect }: StrapDeviceListProps): ReactElement {
   const { colors } = useTheme();
+  const trailing = (): ReactElement => {
+    if (!hasReading || model.bpm === null) return <ActivityIndicator color={colors.primary} style={styles.spinner} />;
+    return (
+      <Text variant="metric" color={colors.primary} style={model.dimmed ? styles.dimmed : undefined}>
+        {model.bpm}
+      </Text>
+    );
+  };
   return (
     <Card flush>
       {devices.map((device, index) => {
@@ -36,24 +35,14 @@ export function StrapDeviceList({
           <ListRow
             key={device.id}
             title={device.name}
-            subtitle={selected ? previewSubtitle(bpm, readingTimedOut) : ''}
+            subtitle={selected ? pairingRowSubtitle(model, hasReading) : ''}
             divider={index < devices.length - 1}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => {
               onSelect(device);
             }}
-            trailing={
-              selected ? (
-                bpm !== null ? (
-                  <Text variant="metric" color={colors.primary}>
-                    {bpm}
-                  </Text>
-                ) : (
-                  <ActivityIndicator color={colors.primary} style={styles.spinner} />
-                )
-              ) : null
-            }
+            trailing={selected ? trailing() : null}
           />
         );
       })}
@@ -64,5 +53,8 @@ export function StrapDeviceList({
 const styles = StyleSheet.create({
   spinner: {
     marginHorizontal: layout.cardPadding / 2,
+  },
+  dimmed: {
+    opacity: workout.disabledOpacity,
   },
 });

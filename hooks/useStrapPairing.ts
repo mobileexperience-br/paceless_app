@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import {
   prepareBluetooth,
-  previewDevice,
   scanHeartRateDevices,
   type BluetoothPreparation,
   type ScannedStrap,
 } from '@/lib/platform/heartRateBle';
+import { strapStore } from '@/lib/strap/strapStore';
+import { traceStrap } from '@/lib/strap/strapTrace.ts';
 
 const SCAN_WINDOW_MS = 20000;
-const READING_TIMEOUT_MS = 10000;
 
 export type PairingPhase =
   | 'intro'
@@ -21,8 +21,6 @@ export interface StrapPairing {
   phase: PairingPhase;
   devices: ScannedStrap[];
   selectedId: string | null;
-  bpm: number | null;
-  readingTimedOut: boolean;
   scanEnded: boolean;
   start: () => Promise<void>;
   rescan: () => void;
@@ -34,38 +32,34 @@ export function useStrapPairing(): StrapPairing {
   const [phase, setPhase] = useState<PairingPhase>('intro');
   const [devices, setDevices] = useState<ScannedStrap[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [bpm, setBpm] = useState<number | null>(null);
-  const [readingTimedOut, setReadingTimedOut] = useState<boolean>(false);
   const [scanEnded, setScanEnded] = useState<boolean>(false);
   const devicesRef = useRef<ScannedStrap[]>([]);
+  const selectedRef = useRef<string | null>(null);
   const stopScanRef = useRef<(() => void) | null>(null);
-  const stopPreviewRef = useRef<(() => void) | null>(null);
   const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const readingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const stopPreview = useCallback((): void => {
-    if (readingTimerRef.current !== null) clearTimeout(readingTimerRef.current);
-    readingTimerRef.current = null;
-    stopPreviewRef.current?.();
-    stopPreviewRef.current = null;
-  }, []);
+  const scanStartedRef = useRef<number>(0);
 
   const stopScan = useCallback((): void => {
     if (scanTimerRef.current !== null) clearTimeout(scanTimerRef.current);
     scanTimerRef.current = null;
-    stopScanRef.current?.();
+    if (stopScanRef.current === null) return;
+    stopScanRef.current();
     stopScanRef.current = null;
+    traceStrap('ble.scan.end', { found: devicesRef.current.length, duration_ms: Date.now() - scanStartedRef.current });
   }, []);
 
   const stop = useCallback((): void => {
     stopScan();
-    stopPreview();
-  }, [stopScan, stopPreview]);
+    selectedRef.current = null;
+    strapStore.release('preview');
+  }, [stopScan]);
 
   const launchScan = useCallback((): void => {
     stopScan();
     setScanEnded(false);
     setPhase('scanning');
+    scanStartedRef.current = Date.now();
+    traceStrap('ble.scan.start', { filter: '180d' });
     stopScanRef.current = scanHeartRateDevices(
       (device) => {
         if (devicesRef.current.some((known) => known.id === device.id)) return;
@@ -95,7 +89,6 @@ export function useStrapPairing(): StrapPairing {
     devicesRef.current = [];
     setDevices([]);
     setSelectedId(null);
-    setBpm(null);
     launchScan();
   }, [launchScan, stop]);
 
@@ -105,18 +98,15 @@ export function useStrapPairing(): StrapPairing {
 
   const select = useCallback(
     (device: ScannedStrap): void => {
-      stopPreview();
+      stopScan();
+      setScanEnded(true);
+      if (selectedRef.current === device.id) return;
+      selectedRef.current = device.id;
       setSelectedId(device.id);
-      setBpm(null);
-      setReadingTimedOut(false);
-      stopPreviewRef.current = previewDevice(device.id, setBpm);
-      readingTimerRef.current = setTimeout(() => {
-        readingTimerRef.current = null;
-        setReadingTimedOut(true);
-      }, READING_TIMEOUT_MS);
+      strapStore.preview(device);
     },
-    [stopPreview],
+    [stopScan],
   );
 
-  return { phase, devices, selectedId, bpm, readingTimedOut, scanEnded, start, rescan, select, stop };
+  return { phase, devices, selectedId, scanEnded, start, rescan, select, stop };
 }

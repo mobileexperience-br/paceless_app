@@ -25,7 +25,3 @@ export function scanHeartRateDevices(): () => undefined {
 export function startHeartRateSession(): () => undefined {
   return () => undefined;
 }
-
-export function previewDevice(): () => undefined {
-  return () => undefined;
-}
