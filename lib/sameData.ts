@@ -11,7 +11,7 @@ export function keepIfSame<T>(previous: T, next: T): T {
   return sameData(previous, next) ? previous : next;
 }
 
-export const FOCUS_FRESH_MS = 15000;
+export const FOCUS_FRESH_MS = 45000;
 
 export function isFresh(fetchedAt: number, now: number = Date.now()): boolean {
   return fetchedAt > 0 && now - fetchedAt < FOCUS_FRESH_MS;
