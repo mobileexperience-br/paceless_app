@@ -19,6 +19,7 @@ interface MenuItem {
 const menu: MenuItem[] = [
   { label: 'Minha conta', href: '/profile/account' },
   { label: 'Preferências', href: '/profile/preferences' },
+  { label: 'Privacidade', href: '/profile/privacy-settings' },
   { label: 'Dispositivos e relógios', href: '/profile/devices' },
   { label: 'Notificações', href: '/notifications' },
   { label: 'Ajuda e suporte', href: '/profile/help' },
