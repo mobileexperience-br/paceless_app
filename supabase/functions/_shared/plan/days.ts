@@ -41,7 +41,32 @@ export function longRunDay(runDays: readonly number[]): number {
   return runDays.at(-1) ?? 0;
 }
 
-export function strengthDays(runDays: readonly number[], longDay: number, key: number | null): number[] {
-  const candidates = runDays.filter((day) => day !== longDay && day !== key);
-  return candidates.filter((_, index) => index === 0 || index === 2);
+const weekDays: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+
+function strengthPool(trainingDays: readonly number[], runDays: readonly number[]): number[] {
+  const spare = trainingDays.filter((day) => !runDays.includes(day));
+  const rest = weekDays.filter((day) => !trainingDays.includes(day));
+  return (spare.length > 0 ? spare : rest).sort((a, b) => a - b);
+}
+
+function strengthScore(day: number, runDays: readonly number[], betweenRuns: boolean): number {
+  const first = runDays[0] ?? 0;
+  const longDay = longRunDay(runDays);
+  const beforeLongRun = nextDay(day) === longDay ? 2 : 0;
+  const afterLongRun = day === nextDay(longDay) ? 1 : 0;
+  const beforeFirstRun = betweenRuns && day < first ? 1 : 0;
+  return beforeLongRun + afterLongRun + beforeFirstRun;
+}
+
+export function strengthDays(trainingDays: readonly number[], runDays: readonly number[]): number[] {
+  if (runDays.length === 0) return [];
+  const pool = strengthPool(normalizeDays(trainingDays), runDays);
+  const first = runDays[0] ?? 0;
+  const last = longRunDay(runDays);
+  const betweenRuns = pool.some((day) => day > first && day < last);
+  const best = pool.reduce<number | null>((chosen, day) => {
+    if (chosen === null) return day;
+    return strengthScore(day, runDays, betweenRuns) < strengthScore(chosen, runDays, betweenRuns) ? day : chosen;
+  }, null);
+  return best === null ? [] : [best];
 }

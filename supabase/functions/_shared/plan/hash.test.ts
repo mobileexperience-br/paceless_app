@@ -11,12 +11,16 @@ const beginner: SettingsInput = {
   tier: 'full',
 };
 
-test('iniciante com as mesmas corridas efetivas tem o mesmo hash', () => {
-  const sameRuns = [[1, 3, 5], [1, 3, 5, 7], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7]].map((trainingDays) =>
-    settingsHash({ ...beginner, trainingDays }),
-  );
-  assert.deepEqual(new Set(sameRuns).size, 1);
-  assert.equal(sameRuns[0], 'v5|complete_5k|beginner|1,3,5|no|full');
+test('dias escolhidos em ordem diferente ou repetidos têm o mesmo hash', () => {
+  assert.equal(settingsHash({ ...beginner, trainingDays: [5, 1, 3, 3] }), settingsHash(beginner));
+  assert.equal(settingsHash(beginner), 'v6|complete_5k|beginner|1,3,5|no|full');
+});
+
+test('mudar só um dia escolhido sem corrida muda o hash', () => {
+  const withSpareDay = { ...beginner, trainingDays: [1, 3, 5, 7] };
+  assert.deepEqual(runDaysFor(withSpareDay), runDaysFor(beginner));
+  assert.notEqual(settingsHash(withSpareDay), settingsHash(beginner));
+  assert.notEqual(settingsHash(beginner), settingsHash({ ...beginner, trainingDays: [1, 3, 5, 6] }));
 });
 
 test('mudanças que alteram as corridas efetivas mudam o hash', () => {

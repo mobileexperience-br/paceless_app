@@ -11,10 +11,10 @@ interface ActivitiesEmptyProps {
 const filteredTitles: Record<string, string> = {
   Corrida: 'Nenhuma corrida registrada',
   Caminhada: 'Nenhuma caminhada registrada',
-  Musculação: 'Nenhum treino de musculação registrado',
+  Fortalecimento: 'Nenhum treino de fortalecimento registrado',
 };
 
-const strengthFilter = 'Musculação';
+const strengthFilter = 'Fortalecimento';
 
 export function ActivitiesEmpty({ filter, allFilter }: ActivitiesEmptyProps): ReactElement {
   const { starting, startWorkout } = useStartWorkout();

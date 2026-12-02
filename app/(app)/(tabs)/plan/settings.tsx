@@ -139,8 +139,8 @@ export default function PlanSettingsScreen(): ReactElement {
               onSelect={setLevel}
             />
             <OptionSection
-              title="Musculação"
-              subtitle="Treino de força reduz lesão e melhora o ritmo."
+              title="Fortalecimento"
+              subtitle="Exercícios curtos em casa, em dia sem corrida. Ajudam a evitar lesões."
               options={strengthOptions}
               selected={draft.strength}
               disabled={saving}

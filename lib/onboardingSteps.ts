@@ -49,7 +49,7 @@ export const daysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerW
 };
 
 const onboardingDaysNote =
-  'Para quem está começando, usamos até 3 dias de corrida. Os outros ficam para descanso — ou para sua musculação por conta própria.';
+  'Para quem está começando, usamos até 3 dias de corrida. Os outros ficam para descanso — ou para o fortalecimento.';
 
 export const onboardingDaysPerWeekDescriptions: Partial<Record<OnboardingAnswers['daysPerWeek'], string>> = {
   four: onboardingDaysNote,
@@ -57,7 +57,7 @@ export const onboardingDaysPerWeekDescriptions: Partial<Record<OnboardingAnswers
 };
 
 export const strengthDescriptions: Record<OnboardingAnswers['strength'], string> = {
-  yes: 'Uma sessão curta por semana, junto da corrida',
+  yes: 'Uma sessão curta por semana, num dia sem corrida',
   maybe_later: 'Você pode ativar em Configurações do plano',
   no: 'O plano fica só com corrida e caminhada',
 };
@@ -101,7 +101,7 @@ export const onboardingSteps: readonly OnboardingStepConfig[] = [
   buildStep(
     'daysPerWeek',
     'Quantos dias por semana você pode correr?',
-    'Conte só os dias de corrida. A musculação, se você quiser, entra como um treino curto nesses mesmos dias.',
+    'Conte só os dias de corrida. O fortalecimento, se você quiser, fica em outro dia, para o corpo descansar entre as corridas.',
     onboardingLabels.daysPerWeek,
     onboardingDaysPerWeekDescriptions,
   ),
@@ -114,7 +114,7 @@ export const onboardingSteps: readonly OnboardingStepConfig[] = [
   buildStep(
     'strength',
     'Quer incluir fortalecimento?',
-    'Exercícios curtos de força, feitos no mesmo dia de alguns treinos de corrida. Ajudam a prevenir lesões.',
+    'Corrida treina coração e fôlego. Fortalecimento são exercícios curtos em casa, sem equipamento, que deixam pernas e core mais firmes e ajudam a evitar lesões.',
     onboardingLabels.strength,
     strengthDescriptions,
   ),

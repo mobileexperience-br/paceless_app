@@ -13,7 +13,7 @@ export type PerceivedEffort = 'very_easy' | 'easy' | 'moderate' | 'hard' | 'very
 export const activityLabels: Record<ActivityType, string> = {
   run: 'Corrida',
   walk: 'Caminhada',
-  strength: 'Musculação',
+  strength: 'Fortalecimento',
 };
 
 export interface ActivityDraft {

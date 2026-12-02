@@ -51,5 +51,5 @@ export function goalDescription(meters: number): string {
 }
 
 export function strengthDescription(seconds: number): string {
-  return `Faça 3 rodadas: agachamento 45 s, elevação de quadril 45 s, prancha 30 s, panturrilha 45 s e descanse 60 s. Duração total: ${formatDuration(seconds)}.`;
+  return `Feito em casa, sem equipamento. Não substitui a corrida. Faça 3 rodadas: agachamento 45 s, elevação de quadril 45 s, prancha 30 s, panturrilha 45 s e descanse 60 s. Duração total: ${formatDuration(seconds)}.`;
 }

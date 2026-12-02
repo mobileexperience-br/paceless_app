@@ -22,9 +22,9 @@ function sessionFor(schedule: PlanSchedule, week: number, day: number): RunSessi
 }
 
 function buildWeek(schedule: PlanSchedule, week: number): GeneratedWeek {
-  const { input, runDays, anchor, longDay } = schedule;
+  const { input, runDays, anchor } = schedule;
   const runs = runDays.map((day) => runWorkout(sessionFor(schedule, week, day), day, dateFor(anchor, week, day)));
-  const strengthOn = input.strength === 'yes' ? strengthDays(runDays, longDay, null) : [];
+  const strengthOn = input.strength === 'yes' ? strengthDays(input.trainingDays, runDays) : [];
   const strength = strengthOn.map((day) => strengthWorkout(day, dateFor(anchor, week, day)));
   const workouts: GeneratedWorkout[] = [...runs, ...strength].sort(
     (a, b) => a.day_of_week - b.day_of_week || a.position - b.position,

@@ -62,7 +62,7 @@ describe('progresso do plano', () => {
     assert.deepEqual(planProgress(plan), { done: 1, total: 3 });
   });
 
-  it('musculacao e sessoes canceladas nao entram na contagem', () => {
+  it('fortalecimento e sessoes canceladas nao entram na contagem', () => {
     const weeks = [
       {
         weekNumber: 1,
@@ -115,7 +115,7 @@ describe('proxima sessao', () => {
     assert.equal(nextSession(plan, today)?.id, 'tomorrow');
   });
 
-  it('pula concluidas e musculacao perdida', () => {
+  it('pula concluidas e fortalecimento perdido', () => {
     const plan = planWith([
       session('2026-11-01', 'completed', 'done'),
       session('2026-11-01', 'scheduled', 'str', 'strength'),

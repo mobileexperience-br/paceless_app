@@ -48,7 +48,7 @@ describe('elegibilidade do onboarding', () => {
 });
 
 describe('ordem e aplicação das respostas', () => {
-  it('musculação entre os dias e o preparo', () => {
+  it('fortalecimento entre os dias e o preparo', () => {
     const order = onboardingStepKeys;
     assert.ok(order.indexOf('trainingDays') < order.indexOf('strength'));
     assert.ok(order.indexOf('strength') < order.indexOf('level'));
@@ -60,7 +60,7 @@ describe('ordem e aplicação das respostas', () => {
     assert.equal(pendingStep({ ...answers, strength: 'yes' }), 'level');
   });
 
-  it('aceita as três opções de musculação e ignora valor inválido', () => {
+  it('aceita as três opções de fortalecimento e ignora valor inválido', () => {
     assert.deepEqual(applyAnswer({}, 'strength', 'yes'), { strength: 'yes' });
     assert.deepEqual(applyAnswer({}, 'strength', 'maybe_later'), { strength: 'maybe_later' });
     assert.deepEqual(applyAnswer({}, 'strength', 'no'), { strength: 'no' });

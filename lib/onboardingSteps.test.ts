@@ -4,7 +4,7 @@ import { flowStepTitle, onboardingSteps, personalStepTitle, strengthDescriptions
 import { onboardingStepKeys } from '@/types/onboarding';
 
 describe('passos do onboarding', () => {
-  it('segue a ordem de onboardingStepKeys, com musculação antes do preparo', () => {
+  it('segue a ordem de onboardingStepKeys, com fortalecimento antes do preparo', () => {
     assert.deepEqual(
       onboardingSteps.map((step) => step.key),
       ['goal', 'daysPerWeek', 'trainingDays', 'strength', 'level'],
@@ -12,7 +12,7 @@ describe('passos do onboarding', () => {
     assert.deepEqual(onboardingSteps.map((step) => step.key), [...onboardingStepKeys]);
   });
 
-  it('passo de musculação tem as três opções com descrição', () => {
+  it('passo de fortalecimento tem as três opções com descrição', () => {
     const strength = onboardingSteps.find((step) => step.key === 'strength');
     assert.equal(strength?.title, 'Quer incluir fortalecimento?');
     assert.deepEqual(
@@ -29,6 +29,8 @@ describe('passos do onboarding', () => {
     const days = onboardingSteps.find((step) => step.key === 'daysPerWeek');
     assert.equal(days?.title, 'Quantos dias por semana você pode correr?');
     assert.match(days?.subtitle ?? '', /dias de corrida/);
+    assert.equal(days?.subtitle.includes('mesmos dias'), false);
+    assert.equal(strengthDescriptions.yes, 'Uma sessão curta por semana, num dia sem corrida');
     const trainingDays = onboardingSteps.find((step) => step.key === 'trainingDays');
     assert.equal(trainingDays?.subtitle, 'Escolha os dias em que você vai correr.');
   });
