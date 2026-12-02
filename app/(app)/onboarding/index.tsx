@@ -7,7 +7,7 @@ import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
-import { onboardingSteps, optionsForStep } from '@/lib/onboardingSteps';
+import { onboardingSteps, optionsForStep, stepSubtitle } from '@/lib/onboardingSteps';
 import { createStyles, layout, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -106,7 +106,7 @@ export default function OnboardingScreen(): ReactElement {
         <View style={styles.intro}>
           <Text variant="title1">{current?.title}</Text>
           <Text variant="body" color={colors.textSecondary}>
-            {current?.subtitle}
+            {current ? stepSubtitle(current, answers) : null}
           </Text>
         </View>
 

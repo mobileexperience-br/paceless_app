@@ -1,5 +1,6 @@
 import { effectiveRunDays } from '@/lib/planRunDays';
 import { trainingDaysFor, type TrainingDayComboId } from '@/lib/trainingDayCombos';
+import type { PlanSummary } from '@/hooks/useGeneratePlan';
 import type { OnboardingAnswers } from '@/types/onboarding';
 
 interface PlanStructureInput {
@@ -8,7 +9,13 @@ interface PlanStructureInput {
   level: OnboardingAnswers['level'] | null;
 }
 
-const shortDayNames: Readonly<Record<number, string>> = {
+export interface PlanStructureFacts {
+  runDays: number[];
+  strengthDay: number | null;
+  walkRun: boolean;
+}
+
+export const shortDayNames: Readonly<Record<number, string>> = {
   1: 'seg',
   2: 'ter',
   3: 'qua',
@@ -18,7 +25,7 @@ const shortDayNames: Readonly<Record<number, string>> = {
   7: 'dom',
 };
 
-const dayNames: Readonly<Record<number, string>> = {
+export const dayNames: Readonly<Record<number, string>> = {
   1: 'segunda',
   2: 'terça',
   3: 'quarta',
@@ -40,9 +47,21 @@ const dayPrepositions: Readonly<Record<number, string>> = {
 
 const weekDays: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
 
-function joinNames(names: readonly string[]): string {
+export function joinDayNames(names: readonly string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} e ${names.at(-1) ?? ''}`;
+}
+
+export function dayPhrase(day: number): string {
+  return `${dayPrepositions[day] ?? ''} ${dayNames[day] ?? ''}`;
+}
+
+export function weeksLabel(count: number): string {
+  return count === 1 ? '1 semana' : `${String(count)} semanas`;
+}
+
+export function hasLockedWeeks(summary: PlanSummary): boolean {
+  return summary.tier === 'free' && summary.fullWeeks > summary.weeks;
 }
 
 function nextDay(day: number): number {
@@ -73,21 +92,19 @@ export function strengthDaysFor(trainingDays: readonly number[], runDays: readon
   return best === null ? [] : [best];
 }
 
-function strengthLine(day: number): string {
-  return `Fortalecimento curto ${dayPrepositions[day] ?? ''} ${dayNames[day] ?? ''}, um dia sem corrida.`;
+export function planStructureFacts({ trainingDays, strength, level }: PlanStructureInput): PlanStructureFacts {
+  const runDays = trainingDays === null ? [] : effectiveRunDays(trainingDays);
+  const strengthDay =
+    strength === 'yes' && trainingDays !== null
+      ? (strengthDaysFor([...trainingDaysFor(trainingDays)], runDays).at(0) ?? null)
+      : null;
+  return {
+    runDays,
+    strengthDay,
+    walkRun: level === 'total_beginner' || level === 'beginner',
+  };
 }
 
-export function planStructureLines({ trainingDays, strength, level }: PlanStructureInput): string[] {
-  if (trainingDays === null) return [];
-  const runDays = effectiveRunDays(trainingDays);
-  const lines = [
-    `${String(runDays.length)} treinos de corrida por semana (${joinNames(runDays.map((day) => shortDayNames[day] ?? ''))}).`,
-  ];
-  const strengthDay = strength === 'yes' ? strengthDaysFor([...trainingDaysFor(trainingDays)], runDays).at(0) : undefined;
-  if (strengthDay !== undefined) lines.push(strengthLine(strengthDay));
-  if (level === 'total_beginner' || level === 'beginner') {
-    lines.push('Cada corrida alterna trotes e caminhadas — é assim que se começa.');
-  }
-  lines.push('Você pode mudar dias e fortalecimento em Configurações do plano.');
-  return lines;
+export function shortDayName(day: number): string {
+  return shortDayNames[day] ?? '';
 }

@@ -1,53 +1,60 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { planStructureLines, strengthDaysFor } from './planStructureCopy.ts';
+import { dayPhrase, hasLockedWeeks, joinDayNames, planStructureFacts, strengthDaysFor, weeksLabel } from './planStructureCopy.ts';
 
-const settingsLine = 'Você pode mudar dias e fortalecimento em Configurações do plano.';
-const beginnerLine = 'Cada corrida alterna trotes e caminhadas — é assim que se começa.';
-
-describe('estrutura da semana no plano pronto', () => {
-  it('dois dias com fortalecimento: corridas, fortalecimento em dia sem corrida e ajuda do iniciante', () => {
-    const lines = planStructureLines({ trainingDays: 'two_tue_fri', strength: 'yes', level: 'beginner' });
-    assert.deepEqual(lines, [
-      '2 treinos de corrida por semana (ter e sex).',
-      'Fortalecimento curto na quarta, um dia sem corrida.',
-      beginnerLine,
-      settingsLine,
-    ]);
+describe('fatos da estrutura da semana no plano pronto', () => {
+  it('dois dias com fortalecimento: corridas, fortalecimento em dia sem corrida e trote para iniciante', () => {
+    assert.deepEqual(planStructureFacts({ trainingDays: 'two_tue_fri', strength: 'yes', level: 'beginner' }), {
+      runDays: [2, 5],
+      strengthDay: 3,
+      walkRun: true,
+    });
   });
 
   it('o fortalecimento cai no dia escolhido sem corrida, que é o mais cedo entre as corridas', () => {
     assert.equal(
-      planStructureLines({ trainingDays: 'three_mon_wed_fri', strength: 'yes', level: 'total_beginner' })[1],
-      'Fortalecimento curto na terça, um dia sem corrida.',
+      planStructureFacts({ trainingDays: 'three_mon_wed_fri', strength: 'yes', level: 'total_beginner' }).strengthDay,
+      2,
     );
     assert.equal(
-      planStructureLines({ trainingDays: 'three_tue_thu_sat', strength: 'yes', level: 'beginner' })[1],
-      'Fortalecimento curto na quarta, um dia sem corrida.',
+      planStructureFacts({ trainingDays: 'three_tue_thu_sat', strength: 'yes', level: 'beginner' }).strengthDay,
+      3,
     );
   });
 
-  it('o dia de fortalecimento usa "no" para sábado e domingo', () => {
+  it('o fortalecimento pode cair no domingo', () => {
     assert.equal(
-      planStructureLines({ trainingDays: 'four_mon_wed_fri_sun', strength: 'yes', level: 'intermediate' })[1],
-      'Fortalecimento curto no domingo, um dia sem corrida.',
+      planStructureFacts({ trainingDays: 'four_mon_wed_fri_sun', strength: 'yes', level: 'intermediate' }).strengthDay,
+      7,
     );
   });
 
-  it('cinco dias ou mais para iniciante usa até três corridas', () => {
-    const lines = planStructureLines({ trainingDays: 'five_mon_tue_thu_fri_sat', strength: 'no', level: 'beginner' });
-    assert.match(lines[0] ?? '', /^3 treinos de corrida por semana/);
+  it('cinco dias ou mais usa até três corridas em qualquer nível', () => {
+    const facts = planStructureFacts({ trainingDays: 'five_mon_tue_thu_fri_sat', strength: 'no', level: 'advanced' });
+    assert.equal(facts.runDays.length, 3);
+    assert.equal(facts.walkRun, false);
   });
 
-  it('sem fortalecimento quando a resposta é não ou talvez depois', () => {
+  it('sem fortalecimento quando a resposta é não, talvez depois ou ausente', () => {
     for (const strength of ['no', 'maybe_later', null] as const) {
-      const lines = planStructureLines({ trainingDays: 'three_tue_thu_sat', strength, level: 'beginner' });
-      assert.equal(lines.some((line) => line.startsWith('Fortalecimento')), false);
+      assert.equal(
+        planStructureFacts({ trainingDays: 'three_tue_thu_sat', strength, level: 'beginner' }).strengthDay,
+        null,
+      );
     }
   });
 
-  it('sem dias escolhidos não há linhas', () => {
-    assert.deepEqual(planStructureLines({ trainingDays: null, strength: 'yes', level: 'beginner' }), []);
+  it('trote e caminhada só para iniciante total e iniciante', () => {
+    assert.equal(planStructureFacts({ trainingDays: 'two_mon_thu', strength: null, level: 'total_beginner' }).walkRun, true);
+    assert.equal(planStructureFacts({ trainingDays: 'two_mon_thu', strength: null, level: 'intermediate' }).walkRun, false);
+  });
+
+  it('sem dias escolhidos não há corridas nem fortalecimento', () => {
+    assert.deepEqual(planStructureFacts({ trainingDays: null, strength: 'yes', level: 'beginner' }), {
+      runDays: [],
+      strengthDay: null,
+      walkRun: true,
+    });
   });
 
   it('fortalecimento nunca cai em dia de corrida', () => {
@@ -57,11 +64,18 @@ describe('estrutura da semana no plano pronto', () => {
     assert.deepEqual(strengthDaysFor([], []), []);
   });
 
-  it('nenhuma linha do plano pronto usa o nome antigo do fortalecimento', () => {
-    for (const trainingDays of ['two_tue_fri', 'four_mon_wed_fri_sun', 'seven_every_day'] as const) {
-      for (const line of planStructureLines({ trainingDays, strength: 'yes', level: 'beginner' })) {
-        assert.doesNotMatch(line, /usculaç/i);
-      }
-    }
+  it('frases de dia e junção de nomes', () => {
+    assert.equal(dayPhrase(7), 'no domingo');
+    assert.equal(dayPhrase(3), 'na quarta');
+    assert.equal(joinDayNames(['seg', 'qua', 'sex']), 'seg, qua e sex');
+    assert.equal(joinDayNames(['ter', 'sex']), 'ter e sex');
+  });
+
+  it('semanas bloqueadas só no plano gratuito com semanas a mais', () => {
+    assert.equal(weeksLabel(1), '1 semana');
+    assert.equal(weeksLabel(8), '8 semanas');
+    assert.equal(hasLockedWeeks({ weeks: 2, fullWeeks: 8, tier: 'free' }), true);
+    assert.equal(hasLockedWeeks({ weeks: 8, fullWeeks: 8, tier: 'free' }), false);
+    assert.equal(hasLockedWeeks({ weeks: 8, fullWeeks: 8, tier: 'full' }), false);
   });
 });

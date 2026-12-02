@@ -1,6 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { flowStepTitle, onboardingSteps, personalStepTitle, strengthDescriptions } from './onboardingSteps.ts';
+import {
+  flowStepTitle,
+  onboardingSteps,
+  optionsForStep,
+  personalStepTitle,
+  stepSubtitle,
+  strengthDescriptions,
+  trainingDaysSubtitle,
+} from './onboardingSteps.ts';
 import { onboardingStepKeys } from '@/types/onboarding';
 
 describe('passos do onboarding', () => {
@@ -31,8 +39,29 @@ describe('passos do onboarding', () => {
     assert.match(days?.subtitle ?? '', /dias de corrida/);
     assert.equal(days?.subtitle.includes('mesmos dias'), false);
     assert.equal(strengthDescriptions.yes, 'Uma sessão curta por semana, num dia sem corrida');
+  });
+
+  it('subtítulo de dias muda com a quantidade de dias, sem citar iniciante', () => {
     const trainingDays = onboardingSteps.find((step) => step.key === 'trainingDays');
-    assert.equal(trainingDays?.subtitle, 'Escolha os dias em que você vai correr.');
+    assert.ok(trainingDays);
+    assert.equal(stepSubtitle(trainingDays, { daysPerWeek: 'two' }), 'Escolha os dias em que você vai correr.');
+    assert.equal(stepSubtitle(trainingDays, { daysPerWeek: 'three' }), 'Escolha os dias em que você vai correr.');
+    assert.equal(
+      trainingDaysSubtitle('four'),
+      'Escolha seus dias livres. Vamos usar 3 para correr; os outros ficam para descanso ou fortalecimento.',
+    );
+    assert.equal(trainingDaysSubtitle('five_plus'), trainingDaysSubtitle('four'));
+    assert.doesNotMatch(trainingDaysSubtitle('four'), /iniciante|começando/);
+  });
+
+  it('opções de 4+ dias mostram os dias de corrida efetivos, opções de 2 e 3 não', () => {
+    const trainingDays = onboardingSteps.find((step) => step.key === 'trainingDays');
+    assert.ok(trainingDays);
+    const fourDay = optionsForStep(trainingDays, { daysPerWeek: 'four' });
+    assert.equal(fourDay.find((option) => option.id === 'four_mon_wed_fri_sun')?.description, 'Corrida: seg, qua e sex');
+    for (const option of optionsForStep(trainingDays, { daysPerWeek: 'two' })) {
+      assert.equal(option.description, undefined);
+    }
   });
 
   it('nenhuma copy do onboarding diz Opcional', () => {

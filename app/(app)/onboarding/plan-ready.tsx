@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AlertTriangle, CalendarCheck, ClipboardList, Hourglass } from 'lucide-react-native';
-import { Button, InlineError, Screen, Text } from '@/components';
+import { AlertTriangle, CalendarCheck, ClipboardList, Hourglass, Settings2 } from 'lucide-react-native';
+import { Button, IconBadge, InlineError, Screen, Text } from '@/components';
+import { PlanSummaryCard } from '@/components/onboarding/PlanSummaryCard';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
 import type { PlanSummary } from '@/hooks/useGeneratePlan';
 import { useProfile } from '@/hooks/useProfile';
@@ -10,19 +11,13 @@ import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { paywallEnabled } from '@/lib/featureFlags';
 import { answersFromProfile } from '@/lib/onboardingProgress';
 import { flowStepTitle } from '@/lib/onboardingSteps';
-import { planStructureLines } from '@/lib/planStructureCopy';
+import { hasLockedWeeks, planStructureFacts, weeksLabel } from '@/lib/planStructureCopy';
 import { createStyles, layout, sizes, spacing } from '@/theme';
 
-function weeksLabel(count: number): string {
-  return count === 1 ? '1 semana' : `${count} semanas`;
-}
-
 function planReadyCopy(summary: PlanSummary | null): string {
-  if (summary === null) return 'Seu plano personalizado já está pronto para começar.';
-  if (summary.tier === 'free' && summary.fullWeeks > summary.weeks) {
-    return `São ${weeksLabel(summary.fullWeeks)} de treino. As ${String(summary.weeks)} primeiras semanas já estão liberadas.`;
-  }
-  return `São ${weeksLabel(summary.weeks)} de treino, todas liberadas.`;
+  if (summary === null) return 'Seu plano personalizado está pronto.';
+  if (hasLockedWeeks(summary)) return `${weeksLabel(summary.fullWeeks)} para você começar a correr.`;
+  return `${weeksLabel(summary.weeks)}, todas liberadas.`;
 }
 
 export default function PlanReadyScreen(): ReactElement {
@@ -33,7 +28,7 @@ export default function PlanReadyScreen(): ReactElement {
   const { profile } = useProfile();
   const started = useRef(false);
   const missingTitle = flowStepTitle(missingStep);
-  const structure = planStructureLines({
+  const facts = planStructureFacts({
     trainingDays: answersFromProfile(profile).trainingDays ?? null,
     strength: profile?.strength ?? null,
     level: profile?.level ?? null,
@@ -55,18 +50,24 @@ export default function PlanReadyScreen(): ReactElement {
         {status === 'ready' ? (
           <>
             <View style={styles.center}>
-              <CalendarCheck size={sizes.iconHero} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
-              <Text variant="title1" center>
-                Seu plano está pronto
-              </Text>
-              <Text variant="body" center color={colors.textSecondary}>
-                {planReadyCopy(summary)}
-              </Text>
-              {structure.map((line) => (
-                <Text key={line} variant="body" center color={colors.textSecondary}>
-                  {line}
+              <View style={styles.header}>
+                <IconBadge tone="soft" size={sizes.badgeLg + spacing.sm}>
+                  <CalendarCheck size={sizes.iconXl} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
+                </IconBadge>
+                <Text variant="title1" center>
+                  Seu plano está pronto
                 </Text>
-              ))}
+                <Text variant="body" center color={colors.textSecondary}>
+                  {planReadyCopy(summary)}
+                </Text>
+              </View>
+              <PlanSummaryCard summary={summary} facts={facts} />
+              <View style={styles.note}>
+                <Settings2 size={sizes.iconSm} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
+                <Text variant="caption" color={colors.textSecondary} style={styles.noteText}>
+                  Dias e fortalecimento podem ser mudados em Configurações do plano.
+                </Text>
+              </View>
             </View>
             <View style={styles.footer}>
               <Button
@@ -75,9 +76,6 @@ export default function PlanReadyScreen(): ReactElement {
                   router.replace(paywallEnabled ? '/plan-paywall' : '/(app)');
                 }}
               />
-              <Text variant="caption" center color={colors.textSecondary}>
-                Tudo isso pode ser ajustado depois.
-              </Text>
             </View>
           </>
         ) : null}
@@ -156,9 +154,21 @@ const makeStyles = createStyles(() =>
     },
     center: {
       flex: 1,
-      alignItems: 'center',
+      alignSelf: 'stretch',
       justifyContent: 'center',
+      gap: layout.sectionGap,
+    },
+    header: {
+      alignItems: 'center',
       gap: spacing.md,
+    },
+    note: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+    },
+    noteText: {
+      flex: 1,
     },
     footer: {
       alignSelf: 'stretch',
