@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, ProgressBar, Text } from '@/components';
 import { planStartsCopy } from '@/lib/planStartCopy';
@@ -16,7 +16,7 @@ interface PlanHeroProps {
   attempt: number;
 }
 
-export function PlanHero({
+function PlanHeroView({
   name,
   weekNumber,
   fullWeeks,
@@ -80,3 +80,5 @@ const makeStyles = createStyles((colors) =>
     },
   }),
 );
+
+export const PlanHero = memo(PlanHeroView);

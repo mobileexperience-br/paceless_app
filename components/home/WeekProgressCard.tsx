@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, useMemo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
@@ -38,9 +38,9 @@ function planLines(status: PlanWeekStatus): string {
   return `${count} • aderência ${String(Math.round(status.adherence * 100))}%`;
 }
 
-export function WeekProgressCard({ activities, status, loading, startsOn, attempt, weekNumber }: WeekProgressCardProps): ReactElement {
+function WeekProgressCardView({ activities, status, loading, startsOn, attempt, weekNumber }: WeekProgressCardProps): ReactElement {
   const { distanceUnit: unit } = usePreferences();
-  const week = summarizeWeek(activities, new Date(), planWeekWindow(status));
+  const week = useMemo(() => summarizeWeek(activities, new Date(), planWeekWindow(status)), [activities, status]);
   const { colors } = useTheme();
   const totals = `${formatWeekDistance(week.distanceMeters, unit)} ${distanceLabel(unit)} • ${formatDuration(week.durationSeconds)}`;
   const hasPlan = status !== null && status.eligible > 0 && startsOn === null;
@@ -102,3 +102,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+
+export const WeekProgressCard = memo(WeekProgressCardView);

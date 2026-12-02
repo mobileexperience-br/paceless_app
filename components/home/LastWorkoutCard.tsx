@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityRow } from '@/components/activities/ActivityRow';
 import { Text } from '@/components/Text';
@@ -9,7 +9,7 @@ interface LastWorkoutCardProps {
   activity: Activity;
 }
 
-export function LastWorkoutCard({ activity }: LastWorkoutCardProps): ReactElement {
+function LastWorkoutCardView({ activity }: LastWorkoutCardProps): ReactElement {
   return (
     <View style={styles.wrapper}>
       <Text variant="captionStrong">Último treino</Text>
@@ -23,3 +23,5 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
 });
+
+export const LastWorkoutCard = memo(LastWorkoutCardView);

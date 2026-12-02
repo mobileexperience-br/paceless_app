@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight, ClipboardList } from 'lucide-react-native';
@@ -13,7 +13,7 @@ interface PlanCardProps {
   loading: boolean;
 }
 
-export function PlanCard({ plan, loading }: PlanCardProps): ReactElement {
+function PlanCardView({ plan, loading }: PlanCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -87,3 +87,5 @@ const makeStyles = createStyles((colors) =>
     },
   }),
 );
+
+export const PlanCard = memo(PlanCardView);

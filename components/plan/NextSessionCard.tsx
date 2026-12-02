@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints } from 'lucide-react-native';
@@ -42,7 +42,7 @@ function emptyCopyOf(delayed: boolean, canAdvance: boolean, advance: boolean, lo
   return { title: 'Plano concluído', detail: 'Gere um novo plano nas configurações.', paywall: false };
 }
 
-export function NextSessionCard({ session, isToday, locked, advance, canAdvance, delayed }: NextSessionCardProps): ReactElement {
+function NextSessionCardView({ session, isToday, locked, advance, canAdvance, delayed }: NextSessionCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -129,3 +129,5 @@ const makeStyles = createStyles(() =>
     },
   }),
 );
+
+export const NextSessionCard = memo(NextSessionCardView);

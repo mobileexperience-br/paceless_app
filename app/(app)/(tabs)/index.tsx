@@ -1,4 +1,4 @@
-import { useCallback, type ReactElement } from 'react';
+import { useCallback, useMemo, type ReactElement } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Bell } from 'lucide-react-native';
@@ -46,8 +46,8 @@ export default function HomeScreen(): ReactElement {
   const levelUnavailable = level !== null && !isEligibleLevel(level);
   const { starting, startWorkout } = useStartWorkout();
   const hasRunToday = startableRunToday(plan, today) !== null;
-  const weekStatus = status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null;
-  const startsOn = plan ? planStartsOn(plan, today) : null;
+  const weekStatus = useMemo(() => (status && plan ? withRunCounts(status, currentWeekRunCounts(plan)) : null), [status, plan]);
+  const startsOn = useMemo(() => (plan ? planStartsOn(plan, today) : null), [plan, today]);
   const attempt = status?.currentAttempt ?? 1;
   const weekNumber = plan ? currentWeekNumber(plan) : 1;
   const startLabel = hasRunToday || planLoading ? 'Iniciar treino' : 'Corrida livre';

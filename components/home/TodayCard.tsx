@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react-native';
@@ -25,7 +25,7 @@ const iconByKey: Record<TodayIcon, LucideIcon> = {
   dumbbell: Dumbbell,
 };
 
-export function TodayCard({ plan, loading, today, startsOn, attempt, levelUnavailable, canAdvance }: TodayCardProps): ReactElement {
+function TodayCardView({ plan, loading, today, startsOn, attempt, levelUnavailable, canAdvance }: TodayCardProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -82,3 +82,5 @@ const makeStyles = createStyles((colors) =>
     },
   }),
 );
+
+export const TodayCard = memo(TodayCardView);
