@@ -114,13 +114,13 @@
 - Consentimento é por dispositivo (AsyncStorage), não por conta; **não** apagar em `clearSignedOutData` (é preferência do aparelho, como tema).
 
 ## Mascaramento
-**No código (`pause()` enquanto a tela estiver ativa):** Login, Cadastro, EsqueciSenha, NovaSenha, VerificarEmail, AuthCallback (email/senha); MinhaConta (foto, nome, CPF, dados pessoais, **exclusão de conta**); FrequenciaCardiaca, CintaCardiaca, ConsentimentoSaude (saúde/zonas/Health Connect/Apple Health); Dispositivos, Relogios (contas de saúde conectadas).
+**No código (`pause()` enquanto a tela estiver ativa):** Login, Cadastro, EsqueciSenha, NovaSenha, VerificarEmail, AuthCallback (email/senha); MinhaConta (foto, nome, CPF, dados pessoais, **exclusão de conta**); Perfil (foto); Preferencias (FC máxima); Treino, CorridaLivre, ResumoTreino (mapa, GPS, FC ao vivo); FrequenciaCardiaca, CintaCardiaca, ConsentimentoSaude (saúde/zonas/Health Connect/Apple Health); Dispositivos, Relogios (contas de saúde conectadas).
 
-**No dashboard do Clarity (projeto zmx8rmad1w, manual, fora do código):** Settings > Masking > **Strict** (mascara todo texto e imagens por padrão). Isso cobre Treino/CorridaLivre/ResumoTreino (FC, zonas, pace, splits, texto de localização/GPS), avatar no Perfil e no Inicio, e qualquer texto não previsto. Responsável: dono do projeto Clarity. Não é console de loja.
+**No dashboard do Clarity (projeto zmx8rmad1w, manual, fora do código):** Settings > Masking > **Strict** (mascara todo texto e imagens por padrão). Isso cobre o Inicio (avatar) e qualquer texto não previsto. Responsável: dono do projeto Clarity. Não é console de loja.
 
 **Mapa/rota GPS:** o app não tem componente de mapa hoje (sem `react-native-maps`). Se um mapa entrar no futuro, a tela que o exibe vai para `PAUSED_SCREENS`.
 
-**Tradeoff (decisão a validar):** Treino e CorridaLivre **não** são pausados, porque são as telas de maior valor para UX; dependem do modo Strict. Se o usuário quiser garantia em código, adicionar `Treino`, `CorridaLivre` e `ResumoTreino` a `PAUSED_SCREENS`.
+**Decisão desta revisão:** Treino, CorridaLivre e ResumoTreino entram em `PAUSED_SCREENS` (mapa, rota GPS, FC ao vivo e zonas). Perfil (foto de perfil) e Preferencias (FC máxima) também são pausadas. Inicio continua gravando com o modo Strict, porque é a tela de maior volume e tem avatar; se a foto no Inicio precisar de garantia em código, pausar também. Trade-off: perde-se a telemetria desses fluxos.
 
 ## Testes (node test runner, `lib/**/*.test.ts`, descrições em PT sem acento como os existentes)
 - `lib/clarityConsent.test.ts`

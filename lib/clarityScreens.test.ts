@@ -39,10 +39,18 @@ describe('isPausedScreen', () => {
     assert.equal(isPausedScreen('MinhaConta'), true);
     assert.equal(isPausedScreen('Login'), true);
     assert.equal(isPausedScreen('FrequenciaCardiaca'), true);
+    assert.equal(isPausedScreen('Perfil'), true);
+    assert.equal(isPausedScreen('Preferencias'), true);
+  });
+
+  it('treino, corrida livre e resumo ficam pausados (mapa, GPS e FC ao vivo)', () => {
+    assert.equal(isPausedScreen('Treino'), true);
+    assert.equal(isPausedScreen('CorridaLivre'), true);
+    assert.equal(isPausedScreen('ResumoTreino'), true);
   });
 
   it('telas comuns continuam gravando', () => {
     assert.equal(isPausedScreen('Inicio'), false);
-    assert.equal(isPausedScreen('Treino'), false);
+    assert.equal(isPausedScreen('Plano'), false);
   });
 });

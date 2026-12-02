@@ -36,12 +36,14 @@ A gravação é pausada (`Clarity.pause()`) enquanto o usuário está nestas tel
 |---|---|
 | Login, Cadastro, EsqueciSenha, NovaSenha, VerificarEmail, AuthCallback | campos de e-mail e senha |
 | MinhaConta | dados da conta, foto de perfil, exclusão de conta |
+| Perfil | foto de perfil |
+| Preferencias | FC máxima |
+| Treino, CorridaLivre, ResumoTreino | mapa, rota GPS, FC ao vivo, zonas |
 | FrequenciaCardiaca, CintaCardiaca | dados de saúde (FC, zonas) |
 | ConsentimentoSaude | Health Connect / Apple Health |
 | Dispositivos, Relogios | conexão com relógios e dados de saúde |
 
 ## Pendências conhecidas
 
-- Treino e CorridaLivre (mapa, rota GPS, FC ao vivo) e ResumoTreino ainda **não** estão pausadas nem mascaradas. Precisam de pausa ou de máscara por view antes de liberar para produção.
-- A foto de perfil na tela Perfil não está mascarada.
-- Texto de localização e zonas de FC fora das telas acima precisam ser revisados.
+- Avatar no Inicio não é pausado em código; depende do modo Strict no dashboard do Clarity.
+- Teste real no Galaxy A12 não foi executado nesta branch (exige dev build EAS).

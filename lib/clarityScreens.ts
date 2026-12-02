@@ -46,11 +46,16 @@ const PAUSED_SCREEN_NAMES: readonly string[] = [
   'VerificarEmail',
   'AuthCallback',
   'MinhaConta',
+  'Perfil',
+  'Preferencias',
   'FrequenciaCardiaca',
   'CintaCardiaca',
   'ConsentimentoSaude',
   'Dispositivos',
   'Relogios',
+  'Treino',
+  'CorridaLivre',
+  'ResumoTreino',
 ];
 
 export const PAUSED_SCREENS: ReadonlySet<string> = new Set(PAUSED_SCREEN_NAMES);
