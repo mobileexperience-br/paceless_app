@@ -1,9 +1,11 @@
 import { isUsableReading } from '@/lib/heartRate/heartRateFilter.ts';
 import type { HeartRateReading } from '@/lib/heartRate/parseHeartRate.ts';
 import { checkBlePermissions, startHeartRateSession } from '@/lib/platform/heartRateBle';
-import type { SavedStrap, StrapStatus } from '@/types/heartRate';
+import type { SavedStrap } from '@/types/heartRate';
 import { addToWindow, carryWindow, emptyWindow, READING_WINDOW_MS, windowSummary } from './readingWindow.ts';
+import { statusEvent } from './statusEvent.ts';
 import { reduceStrap, type StrapEvent } from './strapMachine.ts';
+import { blockedByGiveUp, desiredTarget, gaveUpAfterAcquire, PROMOTE_GRACE_MS } from './strapHolds.ts';
 import { initialSnapshot, sameView, type StrapHolder, type StrapSnapshot } from './strapSnapshot.ts';
 import { hashDeviceId, traceStrap } from './strapTrace.ts';
 import { viewOf } from './strapView.ts';
@@ -24,6 +26,7 @@ let session: ActiveSession | null = null;
 let gaveUpId: string | null = null;
 let ticker: ReturnType<typeof setInterval> | null = null;
 let windowTimer: ReturnType<typeof setInterval> | null = null;
+let promoteTimer: ReturnType<typeof setTimeout> | null = null;
 let readingWindow = emptyWindow;
 let onDeviceIdChanged: DeviceIdListener | null = null;
 const holders = new Set<StrapHolder>();
@@ -38,9 +41,7 @@ function commit(next: Partial<StrapSnapshot>): void {
   const merged = { ...snapshot, ...next };
   const view = viewOf(hasStrap(), merged.machine, merged.bpm, Date.now());
   snapshot = sameView(view, merged.view) ? merged : { ...merged, view };
-  listeners.forEach((listener) => {
-    listener();
-  });
+  for (const listener of listeners) listener();
 }
 
 function dispatch(event: StrapEvent, extra: Partial<StrapSnapshot> = {}): void {
@@ -62,14 +63,6 @@ function flushWindow(): void {
   readingWindow = carryWindow(readingWindow);
 }
 
-function onStatus(status: StrapStatus): void {
-  if (status === 'connecting') dispatch({ type: 'connecting' });
-  else if (status === 'connected') dispatch({ type: 'linkUp' });
-  else if (status === 'reconnecting') dispatch({ type: 'linkDown', at: Date.now() });
-  else if (status === 'bluetoothOff' || status === 'unauthorized') dispatch({ type: status });
-  else dispatch({ type: 'stop' });
-}
-
 function onReading(sessionId: string, reading: HeartRateReading, at: number): void {
   if (session?.id !== sessionId) return;
   readingWindow = addToWindow(readingWindow, { bpm: reading.bpm, contact: reading.contact, rrCount: reading.rrMs.length, at });
@@ -78,9 +71,7 @@ function onReading(sessionId: string, reading: HeartRateReading, at: number): vo
     return;
   }
   dispatch({ type: 'reading', at }, { bpm: reading.bpm, readingDeviceId: sessionId });
-  readingListeners.forEach((listener) => {
-    listener(reading, at);
-  });
+  for (const listener of readingListeners) listener(reading, at);
 }
 
 function closeSession(): void {
@@ -111,7 +102,7 @@ function openSession(target: SavedStrap): void {
     }
     active.stop = startHeartRateSession(target, {
       onReading: (reading, at) => { onReading(active.id, reading, at); },
-      onStatus: (status) => { if (session === active) onStatus(status); },
+      onStatus: (status) => { if (session === active) dispatch(statusEvent(status, Date.now())); },
       onDeviceIdChanged: (id, name) => {
         if (session !== active) return;
         active.id = id;
@@ -125,15 +116,14 @@ function openSession(target: SavedStrap): void {
   });
 }
 
-function desiredTarget(): SavedStrap | null {
-  if (holders.has('preview') && previewTarget !== null) return previewTarget;
-  if ((holders.has('workout') || holders.has('devices')) && snapshot.strap !== null) return snapshot.strap;
-  return null;
+function clearPromoteTimer(): void {
+  if (promoteTimer !== null) clearTimeout(promoteTimer);
+  promoteTimer = null;
 }
 
 function sync(): void {
-  const target = desiredTarget();
-  if (target !== null && target.id === gaveUpId && session === null) return;
+  const target = desiredTarget(holders, previewTarget, snapshot.strap);
+  if (blockedByGiveUp(target, gaveUpId, session !== null)) return;
   if (target?.id === session?.id) return;
   if (session !== null) {
     closeSession();
@@ -163,6 +153,8 @@ export const strapStore = {
     commit({ error });
   },
   acquire: (holder: StrapHolder): void => {
+    if (holder === 'devices') clearPromoteTimer();
+    gaveUpId = gaveUpAfterAcquire(gaveUpId, holder, holders);
     holders.add(holder);
     sync();
   },
@@ -182,7 +174,14 @@ export const strapStore = {
     sync();
   },
   promotePreview: (strap: SavedStrap): void => {
-    if (previewTarget?.id === strap.id) holders.add('devices');
+    if (previewTarget?.id === strap.id && !holders.has('devices')) {
+      holders.add('devices');
+      clearPromoteTimer();
+      promoteTimer = setTimeout(() => {
+        promoteTimer = null;
+        strapStore.release('devices');
+      }, PROMOTE_GRACE_MS);
+    }
     previewTarget = null;
     holders.delete('preview');
     traceStrap('strap.saved', { name: strap.name, id_hash: hashDeviceId(strap.id) });
@@ -190,6 +189,7 @@ export const strapStore = {
   },
   reset: (): void => {
     holders.clear();
+    clearPromoteTimer();
     previewTarget = null;
     gaveUpId = null;
     closeSession();
