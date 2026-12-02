@@ -39,7 +39,7 @@ export function useSummaryExit({
     const pendingEffort = unsavedEffort.current;
     if (activityId !== null && pendingEffort !== null) await savePerceivedEffort(activityId, pendingEffort);
     requestPlanRootReset();
-    router.dismissAll();
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/');
     return true;
   };
