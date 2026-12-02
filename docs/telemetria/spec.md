@@ -245,6 +245,8 @@ Script `scripts/trace-show.sh <session_id|user_id> [--since 2h]` usando
   rejeições de promessa não tratadas capturadas via `HermesInternal.enablePromiseRejectionTracker`
   (`error.unhandled_rejection`); `device_model` = marca + modelo no Android
   (`Platform.constants`), `null` no iOS (precisaria de `expo-device`, não instalado).
+- Navegação grava `{ screen }`: a chave `route` era removida pelo scrub (token de GPS) e o
+  evento chegava vazio (achado no teste no A12).
 - Falhas da função: erro ao ler `trace_config`, `trace_overrides` ou ao contar cotas responde
   503 (fail closed, nada gravado; o client re-tenta com backoff). `link_install_traces` roda
   uma vez por `install_id`+usuário por instância da função, erro só vai para o log.

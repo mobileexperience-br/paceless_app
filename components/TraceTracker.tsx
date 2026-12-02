@@ -27,7 +27,7 @@ export function TraceTracker(): null {
   }, []);
 
   useEffect(() => {
-    traceEvent('nav', 'nav.screen', { route });
+    traceEvent('nav', 'nav.screen', { screen: route });
   }, [route]);
 
   return null;
