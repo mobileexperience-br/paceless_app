@@ -46,7 +46,7 @@
    - `export function clarityScreenName(pathname: string, params: { session?: string }): string` — mapa estável:
      | pathname | nome |
      |---|---|
-     | `/welcome` | Boas-vindas |→ usar ASCII: `BoasVindas` |
+     | `/welcome` | `BoasVindas` |
      | `/login` `/signup` `/forgot-password` `/new-password` `/verify-email` | `Login` `Cadastro` `EsqueciSenha` `NovaSenha` `VerificarEmail` |
      | `/onboarding` `/onboarding/plan-ready` | `Onboarding` `PlanoPronto` |
      | `/plan-paywall` | `Paywall` |
@@ -56,7 +56,7 @@
      | `/workout/*` com `session` | `Treino` ; sem `session` | `CorridaLivre` |
      | `/workout/summary` | `ResumoTreino` |
      | `/strength` `/nutrition` `/achievements` `/notifications` | `Forca` `Nutricao` `Conquistas` `Notificacoes` |
-     | `/profile` | `Perfil` ; `/profile/<x>` → `Perfil` + PascalCase de x (`PerfilAccount`→ usar nomes: `MinhaConta`, `Preferencias`, `Dispositivos`, `Relogios`, `FrequenciaCardiaca`, `CintaCardiaca`, `ConsentimentoSaude`, `Privacidade`, `PoliticaPrivacidade`, `Termos`, `Ajuda`, `Faq`) |
+     | `/profile` | `Perfil` ; subtelas `/profile/<x>` (account, preferences, devices, watches, heart-rate, heart-rate-strap, health-consent, privacy-settings, privacy, terms, help, faq) → `MinhaConta`, `Preferencias`, `Dispositivos`, `Relogios`, `FrequenciaCardiaca`, `CintaCardiaca`, `ConsentimentoSaude`, `Privacidade`, `PoliticaPrivacidade`, `Termos`, `Ajuda`, `Faq` |
      | `/legal/terms` `/legal/privacy` `/auth/callback` `/watches` | `Termos` `PoliticaPrivacidade` `AuthCallback` `Relogios` |
      | qualquer outro | `Outra` (nunca o pathname cru: pode ter ids) |
      - Ordem: `/workout/summary` antes de `/workout/*`. Ids dinâmicos nunca entram no nome.
