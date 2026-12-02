@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactElement } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AlertTriangle, CalendarCheck, ClipboardList, Hourglass, Settings2 } from 'lucide-react-native';
 import { Button, IconBadge, InlineError, Screen, Text } from '@/components';
@@ -49,7 +49,11 @@ export default function PlanReadyScreen(): ReactElement {
       <View style={styles.body}>
         {status === 'ready' ? (
           <>
-            <View style={styles.center}>
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+            >
               <View style={styles.header}>
                 <IconBadge tone="soft" size={sizes.badgeLg + spacing.sm}>
                   <CalendarCheck size={sizes.iconXl} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
@@ -68,7 +72,7 @@ export default function PlanReadyScreen(): ReactElement {
                   Dias e fortalecimento podem ser mudados em Configurações do plano.
                 </Text>
               </View>
-            </View>
+            </ScrollView>
             <View style={styles.footer}>
               <Button
                 label="Continuar"
@@ -152,9 +156,12 @@ const makeStyles = createStyles(() =>
       gap: spacing.md,
       paddingHorizontal: layout.screenPadding,
     },
-    center: {
+    scroll: {
       flex: 1,
       alignSelf: 'stretch',
+    },
+    scrollContent: {
+      flexGrow: 1,
       justifyContent: 'center',
       gap: layout.sectionGap,
     },
