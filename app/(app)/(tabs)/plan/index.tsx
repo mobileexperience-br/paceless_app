@@ -8,6 +8,8 @@ import { NoPlanState, PlanError, PlanLoading } from '@/components/plan/PlanState
 import { PlanHero } from '@/components/plan/PlanHero';
 import { WeekList } from '@/components/plan/WeekList';
 import { WeekStatusCard } from '@/components/plan/WeekStatusCard';
+import { AdaptationCards } from '@/components/plan/AdaptationCards';
+import { useAdaptation } from '@/hooks/useAdaptation';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { useProfile } from '@/hooks/useProfile';
 import { usePlanWeekStatus } from '@/hooks/usePlanWeekStatus';
@@ -34,6 +36,7 @@ export default function PlanScreen(): ReactElement {
   const router = useRouter();
   const { plan, loading, error, reload } = useActivePlan();
   const week = usePlanWeekStatus();
+  const adaptation = useAdaptation();
   const { confirm } = useDialog();
   const { profile } = useProfile();
   const today = localToday();
@@ -88,6 +91,8 @@ export default function PlanScreen(): ReactElement {
           startsOn={startsOn}
           attempt={week.status?.currentAttempt ?? 1}
         />
+
+        <AdaptationCards adaptation={adaptation} onChanged={() => { void reload(); void week.reload(); }} />
 
         {week.status !== null && startsOn === null ? (
           <WeekStatusCard

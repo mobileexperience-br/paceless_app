@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarCheck, Check, CloudOff, HeartOff } from 'lucide-
 import { Button, FocusedSystemBars, Screen, StatRow, Text, type Stat } from '@/components';
 import { HeartRateSummaryCard } from '@/components/workout/HeartRateSummaryCard';
 import { SplitsTable } from '@/components/workout/SplitsTable';
-import { PerceivedEffortPicker } from '@/components/workout/PerceivedEffortPicker';
+import { SessionFeedback } from '@/components/workout/SessionFeedback';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
 import { useSaveActivity } from '@/hooks/useSaveActivity';
 import { useSummaryExit } from '@/hooks/useSummaryExit';
@@ -137,7 +137,7 @@ function WorkoutSummaryContent(): ReactElement {
 
       {failed ? null : (
         <View style={styles.effort}>
-          <PerceivedEffortPicker activityId={summary.draft.id} unsavedRef={unsavedEffortRef} synced={status === 'saved' || status === 'saved_unlinked'} />
+          <SessionFeedback activityId={summary.draft.id} sessionId={summary.draft.user_plan_workout_id ?? null} unsavedRef={unsavedEffortRef} status={status} />
         </View>
       )}
 
