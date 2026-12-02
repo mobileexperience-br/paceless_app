@@ -10,6 +10,7 @@ import {
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import { PurchasesSync } from '@/components/PurchasesSync';
+import { TraceTracker } from '@/components/TraceTracker';
 import { DialogProvider } from '@/providers/DialogProvider';
 import '@/lib/trackingTask';
 import { PreferencesProvider } from '@/providers/PreferencesProvider';
@@ -46,6 +47,7 @@ export default function RootLayout(): ReactElement | null {
           <ThemeProvider>
             <DialogProvider>
               <PurchasesSync />
+              <TraceTracker />
               <ThemedStack>
                 <Stack.Screen name="(pre-auth)" />
                 <Stack.Screen name="(app)" />

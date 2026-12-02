@@ -1,6 +1,6 @@
 # Telemetria e trace do app: especificação
 
-Status: proposta, aguardando aprovação. Nada aqui foi implementado nem aplicado em produção.
+Status: implementado na branch `feat/telemetry` (ver seção 12). Nada aplicado em produção.
 Migrações e funções são testadas só no Supabase local.
 
 ## 1. Objetivo
@@ -229,3 +229,19 @@ Script `scripts/trace-show.sh <session_id|user_id> [--since 2h]` usando
 - Traces antes do cadastro ficam e são ligados à conta no signup.
 - FC crua só em `full`.
 - Nenhuma lib nova.
+
+## 12. Implementação (branch `feat/telemetry`)
+
+- Migração `20261202120000_app_traces.sql`: tabelas, `link_install_traces`, view
+  `trace_sessions`, retenção pg_cron. Coluna `mode` adicionada para a retenção de 30 dias.
+- Função `trace-ingest` + lógica pura em `supabase/functions/_shared/trace/` (scrub, validação,
+  nível, cotas). O client importa o mesmo `scrub.ts`.
+- Client em `lib/trace/`: `trace.ts` (API), `traceBuffer.ts`, `traceRules.ts`, `traceStorage.ts`,
+  `traceFlush.ts`, `tracedFetch.ts`, `fetchInfo.ts`, `errorHandler.ts`. `TraceTracker` no layout raiz.
+- Diferenças da proposta: buffer único de 2.000 (sem anel separado de 500); sem
+  `InteractionManager` (removido do RN do SDK 58); filtro de chaves por token em vez do regex
+  solto (o regex pegava `latency`); sem allowlist tipada por evento, o scrub é a barreira;
+  rejeições de promessa não tratadas ainda não são capturadas.
+- Ponto de integração da cinta: `traceSink` (`TraceSink` em `traceTypes.ts`) com
+  `event(kind, name, payload, level)` e `isFull()`. A branch da cinta define a mesma forma
+  localmente e recebe o `traceSink` depois.
