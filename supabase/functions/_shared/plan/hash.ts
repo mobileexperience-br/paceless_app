@@ -2,7 +2,7 @@ import { normalizeDays, pickRunDays } from './days.ts';
 import { maxRunSessions } from './tables.ts';
 import type { BuildPlanInput } from './types.ts';
 
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
 
 export type SettingsInput = Pick<BuildPlanInput, 'goal' | 'level' | 'trainingDays' | 'strength' | 'tier'>;
 
@@ -16,7 +16,7 @@ export function settingsHash(input: SettingsInput): string {
     `v${GENERATOR_VERSION}`,
     input.goal,
     input.level,
-    runDaysFor(input).join(','),
+    normalizeDays(input.trainingDays).join(','),
     input.strength,
     input.tier,
   ].join('|');

@@ -15,6 +15,8 @@ import {
   type PartialOnboardingAnswers,
 } from '@/types/onboarding';
 
+const requiredStepKeys = onboardingStepKeys.filter((key) => key !== 'strength');
+
 export function answersFromProfile(row: ProfileRow | null): PartialOnboardingAnswers {
   if (!row) return {};
   const answers: PartialOnboardingAnswers = {};
@@ -30,6 +32,10 @@ export function answersFromProfile(row: ProfileRow | null): PartialOnboardingAns
 
 export function pendingStep(answers: PartialOnboardingAnswers): OnboardingStepKey | null {
   return onboardingStepKeys.find((key) => answers[key] === undefined) ?? null;
+}
+
+export function pendingRequiredStep(answers: PartialOnboardingAnswers): OnboardingStepKey | null {
+  return requiredStepKeys.find((key) => answers[key] === undefined) ?? null;
 }
 
 export function isEligibleLevel(level: OnboardingAnswers['level']): boolean {
@@ -64,6 +70,8 @@ export function applyAnswer(
       return isOption('goal', value) ? { ...answers, goal: value } : answers;
     case 'level':
       return isOption('level', value) ? { ...answers, level: value } : answers;
+    case 'strength':
+      return isOption('strength', value) ? { ...answers, strength: value } : answers;
     case 'daysPerWeek':
       return isOption('daysPerWeek', value) ? withDaysPerWeek(answers, value) : answers;
     case 'trainingDays':

@@ -160,7 +160,7 @@ function SessionContent({ plan, session, resumable }: SessionContentProps): Reac
         ) : null}
         {!isCompleted && !isRun ? (
           <Text variant="caption" color={colors.textSecondary} center>
-            Musculação ainda não tem treino guiado. Em breve você poderá marcá-la como concluída.
+            Fortalecimento ainda não tem treino guiado. Em breve você poderá marcá-lo como concluído.
           </Text>
         ) : null}
       </View>

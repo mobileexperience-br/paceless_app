@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPlan } from './generate.ts';
-import { pickRunDays } from './days.ts';
+import { pickRunDays, strengthDays } from './days.ts';
 import type { GeneratedWorkout } from './types.ts';
 
 const fourDayCombos: number[][] = [
@@ -96,5 +96,39 @@ test('todos os dias da semana geram corridas em 1, 3 e 5 e a primeira data é a 
   assert.equal(plan.weeks[0]?.workouts[0]?.scheduled_date, '2026-11-09');
   for (const workout of plan.weeks.flatMap((week) => week.workouts)) {
     assert.ok(workout.scheduled_date >= '2026-11-07');
+  }
+});
+
+test('strengthDays escolhe o dia pela pontuação, com empate indo para o dia mais cedo', () => {
+  assert.deepEqual(strengthDays([1, 3, 5], [1, 3, 5]), [2]);
+  assert.deepEqual(strengthDays([2, 5], [2, 5]), [3]);
+  assert.deepEqual(strengthDays([6, 7], [6, 7]), [2]);
+  assert.deepEqual(strengthDays([2, 4, 6], [2, 4, 6]), [3]);
+});
+
+test('strengthDays prefere um dia escolhido sem corrida ao invés de descanso', () => {
+  assert.deepEqual(strengthDays([1, 3, 5, 7], [1, 3, 5]), [7]);
+  assert.deepEqual(strengthDays([2, 3, 5, 6], [2, 3, 5]), [6]);
+});
+
+test('strengthDays usa os dias escolhidos sobrando entre as corridas do iniciante', () => {
+  const runs = pickRunDays([1, 2, 4, 5, 6], 3);
+  assert.deepEqual(runs, [1, 4, 6]);
+  assert.deepEqual(strengthDays([1, 2, 4, 5, 6], runs), [2]);
+});
+
+test('strengthDays devolve vazio quando não há corrida', () => {
+  assert.deepEqual(strengthDays([1, 2, 3], []), []);
+});
+
+test('strengthDays nunca cai em dia de corrida e sempre devolve um dia para todo conjunto de dias', () => {
+  for (let mask = 1; mask < 128; mask += 1) {
+    const days = [1, 2, 3, 4, 5, 6, 7].filter((day) => mask & (1 << (day - 1)));
+    const runs = pickRunDays(days, Math.min(days.length, 3));
+    const strength = strengthDays(days, runs);
+    assert.equal(strength.length, 1, `dias ${days.join(',')}`);
+    assert.equal(runs.includes(strength[0] ?? -1), false, `dias ${days.join(',')}`);
+    const spare = days.filter((day) => !runs.includes(day));
+    if (spare.length > 0) assert.ok(spare.includes(strength[0] ?? -1), `dias ${days.join(',')}`);
   }
 });

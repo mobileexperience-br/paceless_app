@@ -7,7 +7,7 @@ import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useProfile } from '@/hooks/useProfile';
 import { useSession } from '@/hooks/useSession';
-import { onboardingSteps, optionsForStep } from '@/lib/onboardingSteps';
+import { onboardingSteps, optionsForStep, stepSubtitle } from '@/lib/onboardingSteps';
 import { createStyles, layout, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
@@ -29,6 +29,7 @@ export default function OnboardingScreen(): ReactElement {
     setPersonalEdits,
     selected,
     isFirst,
+    isLast,
     saving,
     error,
     answer,
@@ -77,7 +78,11 @@ export default function OnboardingScreen(): ReactElement {
 
   return (
     <Screen flush>
-      <ScreenHeader showBack={!isFirst} onBack={onHeaderBack} centerLabel={`${stepIndex + 1} / ${stepCount}`} />
+      <ScreenHeader
+        showBack={!isFirst}
+        onBack={onHeaderBack}
+        centerLabel={isLast ? 'Última etapa' : `${String(stepIndex + 1)} de ${String(stepCount)}`}
+      />
       <View style={styles.progressArea}>
         <ProgressBar progress={(stepIndex + 1) / stepCount} style={styles.progress} />
       </View>
@@ -101,7 +106,7 @@ export default function OnboardingScreen(): ReactElement {
         <View style={styles.intro}>
           <Text variant="title1">{current?.title}</Text>
           <Text variant="body" color={colors.textSecondary}>
-            {current?.subtitle}
+            {current ? stepSubtitle(current, answers) : null}
           </Text>
         </View>
 

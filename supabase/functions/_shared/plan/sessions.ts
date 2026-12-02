@@ -59,7 +59,7 @@ export function strengthWorkout(dayOfWeek: number, scheduledDate: string): Gener
   const steps = buildStrengthSteps();
   return {
     day_of_week: dayOfWeek,
-    position: 2,
+    position: 1,
     title: sessionTitles.strength,
     description: strengthDescription(stepsSeconds(steps)),
     kind: 'strength',

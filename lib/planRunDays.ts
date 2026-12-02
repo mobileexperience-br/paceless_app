@@ -35,9 +35,12 @@ function pickRunDays(days: readonly number[], cap: number): number[] {
   );
 }
 
-export function effectiveRunDays(id: TrainingDayComboId): number[] {
-  const days = trainingDaysFor(id);
+export function runDaysFor(days: readonly number[]): number[] {
   return pickRunDays(days, Math.min(days.length, MAX_RUN_SESSIONS));
+}
+
+export function effectiveRunDays(id: TrainingDayComboId): number[] {
+  return runDaysFor(trainingDaysFor(id));
 }
 
 export function runsKey(id: TrainingDayComboId | null): string {

@@ -1,10 +1,11 @@
-import { useRef, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { ViewInstance } from '@/lib/keyboardReveal';
-import { Input } from '@/components/Input';
+import { Input, type InputRef } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { SelectableCard } from '@/components/paywall/SelectableCard';
 import { useTheme } from '@/hooks/useTheme';
+import type { PersonalField } from '@/lib/personalCompletion';
 import { ageFromBirthDate, maskBirthDate, maskWeightKg, parseBirthDate } from '@/lib/personalData';
 import type { DraftErrors, PersonalDraft } from '@/lib/personalDraft';
 import { layout, spacing } from '@/theme';
@@ -12,16 +13,22 @@ import { sexLabels, sexOptions } from '@/types/personalData';
 
 type ErrorField = keyof DraftErrors;
 
+export interface FocusRequest {
+  field: PersonalField;
+  nonce: number;
+}
+
 interface PersonalDataFormProps {
   draft: PersonalDraft;
   errors: DraftErrors;
   disabled?: boolean;
   onChange: (draft: PersonalDraft) => void;
   onClearError: (field?: ErrorField) => void;
-  onFieldLayout?: (field: ErrorField, y: number) => void;
-  onFieldFocus?: (field: ErrorField, anchor: ViewInstance | null) => void;
+  onFieldLayout?: (field: PersonalField, y: number) => void;
+  onFieldFocus?: (field: PersonalField, anchor: ViewInstance | null) => void;
   onSubmit?: () => void;
   autoFocusBirth?: boolean;
+  focusRequest?: FocusRequest | null;
 }
 
 function ageHelper(birth: string): string | undefined {
@@ -40,6 +47,7 @@ export function PersonalDataForm({
   onFieldFocus,
   onSubmit,
   autoFocusBirth,
+  focusRequest,
 }: PersonalDataFormProps): ReactElement {
   const { colors } = useTheme();
   const age = ageHelper(draft.birth);
@@ -50,7 +58,10 @@ export function PersonalDataForm({
   const birthAnchor = useRef<ViewInstance | null>(null);
   const heightAnchor = useRef<ViewInstance | null>(null);
   const weightAnchor = useRef<ViewInstance | null>(null);
-  const reportLayout = (field: ErrorField) => (event: LayoutChangeEvent): void => {
+  const birthInput = useRef<InputRef | null>(null);
+  const heightInput = useRef<InputRef | null>(null);
+  const weightInput = useRef<InputRef | null>(null);
+  const reportLayout = (field: PersonalField) => (event: LayoutChangeEvent): void => {
     onFieldLayout?.(field, event.nativeEvent.layout.y);
   };
   const errorText = (message: string | undefined): ReactElement | null =>
@@ -60,10 +71,17 @@ export function PersonalDataForm({
       </Text>
     ) : null;
 
+  useEffect(() => {
+    if (focusRequest?.field === 'birth') birthInput.current?.focus();
+    else if (focusRequest?.field === 'height') heightInput.current?.focus();
+    else if (focusRequest?.field === 'weight') weightInput.current?.focus();
+  }, [focusRequest]);
+
   return (
     <View style={styles.form}>
       <View ref={birthAnchor} style={styles.field} onLayout={reportLayout('birth')}>
         <Input
+          inputRef={birthInput}
           label="Data de nascimento"
           placeholder="DD/MM/AAAA"
           keyboardType="number-pad"
@@ -83,7 +101,7 @@ export function PersonalDataForm({
         {errorText(errors.birth)}
       </View>
 
-      <View style={styles.field}>
+      <View style={styles.field} onLayout={reportLayout('sex')}>
         <Text variant="captionStrong" color={colors.textSecondary}>
           Sexo
         </Text>
@@ -105,6 +123,7 @@ export function PersonalDataForm({
 
       <View ref={heightAnchor} style={styles.field} onLayout={reportLayout('height')}>
         <Input
+          inputRef={heightInput}
           label="Altura (cm)"
           placeholder="Ex.: 170"
           keyboardType="number-pad"
@@ -124,6 +143,7 @@ export function PersonalDataForm({
 
       <View ref={weightAnchor} style={styles.field} onLayout={reportLayout('weight')}>
         <Input
+          inputRef={weightInput}
           label="Peso (kg)"
           placeholder="Ex.: 65,5"
           keyboardType="decimal-pad"

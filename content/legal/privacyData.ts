@@ -16,7 +16,7 @@ export const privacyDataSections: LegalSection[] = [
     bullets: [
       'E-mail e senha (ou identificador do login com Google ou Apple): você informa ao criar a conta. Usado para criar e acessar sua conta.',
       'Nome: você informa (opcional). Usado para personalizar o app.',
-      'Respostas do onboarding (objetivo, nível de experiência, dias de treino por semana, interesse em musculação): você informa. Usadas para montar e adaptar seu plano.',
+      'Respostas do onboarding (objetivo, nível de experiência, dias de treino por semana, interesse em fortalecimento): você informa. Usadas para montar e adaptar seu plano.',
       'Localização precisa (GPS): vem do aparelho, somente com o app aberto e durante o treino, após sua permissão. Usada para medir distância, ritmo e desenhar a rota.',
       'Dados da atividade (data, duração, distância, ritmo médio, rota, tipo): gerados ao salvar um treino. Usados para histórico e evolução.',
       'Status e validade da assinatura, identificador de usuário na assinatura: vêm das lojas, via RevenueCat. Usados para liberar recursos premium.',

@@ -7,7 +7,7 @@ import { createStyles, layout, radius, sizes, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 const quickAccess = [
-  { label: 'Musculação', href: '/strength', Icon: Dumbbell },
+  { label: 'Fortalecimento', href: '/strength', Icon: Dumbbell },
   { label: 'Nutrição', href: '/nutrition', Icon: Apple },
   { label: 'Plano', href: '/plan', Icon: ClipboardList },
 ] as const;

@@ -19,13 +19,13 @@ export default function StrengthScreen(): ReactElement {
   const handleNewWorkout = (): void => {
     void alert({
       title: 'Em breve',
-      message: 'A criação de treinos de musculação estará disponível em breve.',
+      message: 'A criação de treinos de fortalecimento estará disponível em breve.',
     });
   };
 
   return (
     <Screen flush>
-      <ScreenHeader showBack title="Musculação" />
+      <ScreenHeader showBack title="Fortalecimento" />
 
       <SegmentedTabs items={tabs} value={tab} onChange={setTab} />
 

@@ -102,18 +102,31 @@ test('seis dias de treino geram no máximo 3 corridas por semana nos dois nívei
   }
 });
 
-test('força aparece no máximo 2 vezes por semana, nunca no último dia de corrida', () => {
-  const plan = buildPlan({ ...base, trainingDays: [1, 2, 3, 4, 5, 6, 7], strength: 'yes' });
-  for (const week of plan.weeks) {
-    const runs = runsOf(week.workouts);
-    const longDay = Math.max(...runs.map((run) => run.day_of_week));
-    const strength = week.workouts.filter((workout) => workout.kind === 'strength');
-    assert.ok(strength.length <= 2);
-    for (const session of strength) {
-      assert.notEqual(session.day_of_week, longDay);
+const strengthCombos: number[][] = [
+  [1, 3, 5, 7],
+  [2, 3, 5, 6],
+  [1, 2, 4, 6],
+  [1, 2, 4, 5, 6],
+  [2, 3, 5, 6, 7],
+  [1, 2, 3, 4, 5, 6],
+  [1, 2, 3, 4, 5, 6, 7],
+  [2, 4],
+  [2, 4, 6],
+];
+
+test('fortalecimento é uma sessão por semana, em dia sem corrida, sempre na posição 1', () => {
+  for (const days of strengthCombos) {
+    const plan = buildPlan({ ...base, trainingDays: days, strength: 'yes' });
+    for (const week of plan.weeks) {
+      const runDays = runsOf(week.workouts).map((workout) => workout.day_of_week);
+      const strength = week.workouts.filter((workout) => workout.kind === 'strength');
+      assert.equal(strength.length, 1, `dias ${days.join(',')}`);
+      const session = strength[0];
+      assert.ok(session !== undefined);
+      assert.equal(runDays.includes(session.day_of_week), false, `dias ${days.join(',')}`);
+      assert.equal(session.position, 1);
     }
   }
-  assert.ok(plan.weeks[0]?.workouts.some((workout) => workout.kind === 'strength'));
 });
 
 test('strength no não gera nenhum treino de força', () => {
@@ -123,7 +136,7 @@ test('strength no não gera nenhum treino de força', () => {
   }
 });
 
-test('settingsHash tem o formato v5 e muda quando cada entrada muda', () => {
+test('settingsHash tem o formato v6 e muda quando cada entrada muda', () => {
   const hashes = new Set([
     settingsHash(base),
     settingsHash({ ...base, goal: 'race' }),
@@ -133,11 +146,11 @@ test('settingsHash tem o formato v5 e muda quando cada entrada muda', () => {
     settingsHash({ ...base, tier: 'free' }),
   ]);
   assert.equal(hashes.size, 6);
-  assert.equal(settingsHash(base), 'v5|complete_5k|beginner|2,4,6|no|full');
+  assert.equal(settingsHash(base), 'v6|complete_5k|beginner|2,4,6|no|full');
 });
 
-test('plano gerado informa generator_version 5', () => {
-  assert.equal(buildPlan(base).generator_version, 5);
+test('plano gerado informa generator_version 6', () => {
+  assert.equal(buildPlan(base).generator_version, 6);
 });
 
 test('treinos caem só nos dias escolhidos e nunca antes do início', () => {

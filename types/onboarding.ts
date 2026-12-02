@@ -18,9 +18,15 @@ export type OnboardingAnswers = {
 
 export type PartialOnboardingAnswers = Partial<OnboardingAnswers>;
 
-export type OnboardingStepKey = 'goal' | 'daysPerWeek' | 'trainingDays' | 'level';
+export type OnboardingStepKey = 'goal' | 'daysPerWeek' | 'trainingDays' | 'strength' | 'level';
 
-export const onboardingStepKeys: readonly OnboardingStepKey[] = ['goal', 'daysPerWeek', 'trainingDays', 'level'];
+export const onboardingStepKeys: readonly OnboardingStepKey[] = [
+  'goal',
+  'daysPerWeek',
+  'trainingDays',
+  'strength',
+  'level',
+];
 
 export type LabeledField = Exclude<OnboardingField, 'trainingDays'>;
 
