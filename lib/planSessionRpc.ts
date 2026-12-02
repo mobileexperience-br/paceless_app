@@ -1,3 +1,4 @@
+import { clearPlanCaches } from '@/hooks/usePlanWeekStatus';
 import { notifyActivitiesChanged } from '@/lib/activityQueue';
 import { enqueueTransition, type InterruptReason, type SessionTransition } from '@/lib/planTransitionQueue';
 
@@ -11,6 +12,7 @@ export async function reportPlanSession(
   reason?: InterruptReason,
 ): Promise<void> {
   const sent = await enqueueTransition(sessionId, to, reason);
+  clearPlanCaches();
   if (sent && to === 'interrupted') notifyActivitiesChanged();
 }
 

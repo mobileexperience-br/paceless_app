@@ -41,6 +41,11 @@ subscribeActivityChanges(() => {
   weekCache = null;
 });
 
+export function clearPlanCaches(): void {
+  weekCache = null;
+  clearActivePlanCache();
+}
+
 export interface UsePlanWeekStatus {
   status: PlanWeekStatus | null;
   loading: boolean;
