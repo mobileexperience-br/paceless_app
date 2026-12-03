@@ -31,6 +31,7 @@ export interface AlertOptions {
 
 export interface DialogContextValue {
   confirm: (options: ConfirmOptions) => Promise<boolean>;
+  choose: (options: ConfirmOptions) => Promise<boolean | null>;
   alert: (options: AlertOptions) => Promise<void>;
 }
 
@@ -42,7 +43,7 @@ interface DialogRequest {
   tone?: DialogTone | undefined;
   dismissable: boolean;
   actions: { label: string; variant: DialogAction['variant']; result: boolean }[];
-  resolve: (result: boolean) => void;
+  resolve: (result: boolean | null) => void;
 }
 
 type DialogDraft = Omit<DialogRequest, 'id'>;
@@ -79,7 +80,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
   );
 
   const close = useCallback(
-    (closing: DialogRequest | null, result: boolean): void => {
+    (closing: DialogRequest | null, result: boolean | null): void => {
       if (!closing || active.current !== closing) {
         return;
       }
@@ -91,8 +92,8 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
     [showNext],
   );
 
-  const confirm = useCallback(
-    (options: ConfirmOptions): Promise<boolean> =>
+  const choose = useCallback(
+    (options: ConfirmOptions): Promise<boolean | null> =>
       new Promise((resolve) => {
         enqueue({
           title: options.title,
@@ -118,6 +119,11 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
     [enqueue],
   );
 
+  const confirm = useCallback(
+    (options: ConfirmOptions): Promise<boolean> => choose(options).then((result) => result === true),
+    [choose],
+  );
+
   const alert = useCallback(
     (options: AlertOptions): Promise<void> =>
       new Promise((resolve) => {
@@ -136,7 +142,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
     [enqueue],
   );
 
-  const value = useMemo<DialogContextValue>(() => ({ confirm, alert }), [confirm, alert]);
+  const value = useMemo<DialogContextValue>(() => ({ confirm, choose, alert }), [confirm, choose, alert]);
 
   return (
     <DialogContext.Provider value={value}>
@@ -157,7 +163,7 @@ export function DialogProvider({ children }: { children: ReactNode }): ReactElem
         }))}
         onDismiss={() => {
           if (shown?.dismissable === false) return;
-          close(shown, false);
+          close(shown, null);
         }}
       />
     </DialogContext.Provider>
