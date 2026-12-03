@@ -1,13 +1,10 @@
-import {
-  BleErrorCode,
-  State,
-  type BleError,
-  type Characteristic,
-  type Subscription,
-} from 'react-native-ble-plx';
+import { BleErrorCode, State, type BleError, type Characteristic, type Subscription } from 'react-native-ble-plx';
 import { parseHeartRate, type HeartRateReading } from '@/lib/heartRate/parseHeartRate.ts';
+import { reconnectDelayMs } from '@/lib/strap/reconnectDelay.ts';
+import { hashDeviceId, traceRawPacket, traceStrap } from '@/lib/strap/strapTrace.ts';
 import type { StrapStatus } from '@/types/heartRate';
 import { getBleManager, HEART_RATE_MEASUREMENT, HEART_RATE_SERVICE, waitForState } from './bleManager';
+import { connectWithCap, errorCodeOf } from './connectStrap';
 import { findNearbyStrap } from './fallbackScan';
 import { watchPowerState, type PowerCallbacks } from './hrPowerState';
 
@@ -22,9 +19,6 @@ export interface SessionHandlers {
   onDeviceIdChanged: (id: string, name: string | null) => void;
 }
 
-const CONNECT_TIMEOUT_MS = 10000;
-const RECONNECT_DELAYS_MS = [1000, 2000, 5000] as const;
-const RECONNECT_STEADY_MS = 10000;
 const FALLBACK_AFTER_FAILURES = 2;
 
 export function startHeartRateSession(device: StrapDevice, handlers: SessionHandlers): () => void {
@@ -37,6 +31,7 @@ export function startHeartRateSession(device: StrapDevice, handlers: SessionHand
   let connected = false;
   let hasConnected = false;
   let failures = 0;
+  let linkUpAt = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let cancelFallback: (() => void) | null = null;
   let monitorSub: Subscription | null = null;
@@ -62,19 +57,24 @@ export function startHeartRateSession(device: StrapDevice, handlers: SessionHand
     dropLink();
     cancelLink();
     handlers.onStatus('reconnecting');
+    const delayMs = reconnectDelayMs(failures);
+    traceStrap('ble.reconnect.scheduled', { attempt: failures, delay_ms: delayMs });
     retryTimer = setTimeout(() => {
       retryTimer = null;
       void connect();
-    }, RECONNECT_DELAYS_MS[failures] ?? RECONNECT_STEADY_MS);
+    }, delayMs);
   }
 
   function onMeasurement(error: BleError | null, characteristic: Characteristic | null): void {
     if (stopped) return;
     if (error) {
-      if (error.errorCode !== BleErrorCode.OperationCancelled) scheduleReconnect();
+      if (error.errorCode === BleErrorCode.OperationCancelled) return;
+      traceStrap('ble.monitor.error', { error_code: String(error.errorCode), message: error.message });
+      scheduleReconnect();
       return;
     }
     const value = characteristic?.value;
+    if (value) traceRawPacket(value);
     const reading = value ? parseHeartRate(value) : null;
     if (reading !== null) handlers.onReading(reading, Date.now());
   }
@@ -104,28 +104,30 @@ export function startHeartRateSession(device: StrapDevice, handlers: SessionHand
     if (stopped || !powered || connecting || connected) return;
     connecting = true;
     handlers.onStatus(hasConnected ? 'reconnecting' : 'connecting');
+    const startedAt = Date.now();
+    const idHash = hashDeviceId(deviceId);
+    traceStrap('ble.connect.start', { id_hash: idHash, attempt: failures });
     try {
-      await manager.connectToDevice(deviceId, { autoConnect: false, timeout: CONNECT_TIMEOUT_MS });
-      await manager.discoverAllServicesAndCharacteristicsForDevice(deviceId);
+      const via = await connectWithCap(manager, deviceId);
+      traceStrap('ble.connect.ok', { id_hash: idHash, attempt: failures, via, duration_ms: Date.now() - startedAt });
       if (isStopped()) {
         cancelLink();
         return;
       }
-      monitorSub = manager.monitorCharacteristicForDevice(
-        deviceId,
-        HEART_RATE_SERVICE,
-        HEART_RATE_MEASUREMENT,
-        onMeasurement,
-        `hr-${deviceId}`,
-      );
-      disconnectSub = manager.onDeviceDisconnected(deviceId, () => {
+      const transactionId = `hr-${deviceId}`;
+      monitorSub = manager.monitorCharacteristicForDevice(deviceId, HEART_RATE_SERVICE, HEART_RATE_MEASUREMENT, onMeasurement, transactionId);
+      disconnectSub = manager.onDeviceDisconnected(deviceId, (linkError) => {
+        traceStrap('ble.disconnect', { error_code: errorCodeOf(linkError), connected_for_ms: Date.now() - linkUpAt });
         if (!stopped) scheduleReconnect();
       });
       connected = true;
+      linkUpAt = Date.now();
       hasConnected = true;
       failures = 0;
       handlers.onStatus('connected');
-    } catch {
+    } catch (error: unknown) {
+      const failure = { id_hash: idHash, attempt: failures, error_code: errorCodeOf(error) };
+      traceStrap('ble.connect.fail', { ...failure, duration_ms: Date.now() - startedAt });
       if (isStopped() || !isPowered()) return;
       failures += 1;
       if (failures === FALLBACK_AFTER_FAILURES) runFallbackScan();
