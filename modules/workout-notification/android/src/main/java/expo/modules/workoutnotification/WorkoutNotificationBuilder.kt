@@ -52,7 +52,7 @@ object WorkoutNotificationBuilder {
 
   private fun launch(context: Context, action: String?, requestCode: Int): PendingIntent? {
     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-    intent.flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+    intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     action?.let { intent.putExtra(EXTRA_ACTION, it) }
     return PendingIntent.getActivity(context, requestCode, intent, flags())
   }
