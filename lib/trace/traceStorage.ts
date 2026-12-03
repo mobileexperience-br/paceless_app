@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
-import { applyTraceSettings, DEFAULT_SETTINGS, setTraceConsentState, traceBuffer } from './trace';
+import { applyTraceSettings, DEFAULT_SETTINGS, setTraceConsentState, traceBuffer, traceConsent } from './trace';
 import { parseLevel } from './traceRules';
 import type { TraceEvent, TraceSettings } from './traceTypes';
 
@@ -17,6 +17,7 @@ let pending = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
 let consentSnapshot = true;
+let loaded = false;
 
 function isEvent(value: unknown): value is TraceEvent {
   return typeof value === 'object' && value !== null && 'kind' in value && 'name' in value && 'occurred_at' in value;
@@ -50,10 +51,12 @@ export async function loadTraceStorage(): Promise<void> {
     const consent = value(CONSENT_KEY) !== 'false';
     setTraceConsentState(consent);
     consentSnapshot = consent;
+    loaded = true;
     listeners.forEach((listener) => {
       listener();
     });
     const stored = value(BUFFER_KEY);
+    if (!consent) await AsyncStorage.removeItem(BUFFER_KEY);
     if (consent && stored) {
       const parsed: unknown = JSON.parse(stored);
       if (Array.isArray(parsed)) traceBuffer.restore(parsed.filter(isEvent));
@@ -73,6 +76,11 @@ export async function persistTraceBuffer(): Promise<void> {
   pending = 0;
   lastPersist = Date.now();
   try {
+    if (!loaded) return;
+    if (!traceConsent()) {
+      await AsyncStorage.removeItem(BUFFER_KEY);
+      return;
+    }
     await AsyncStorage.setItem(BUFFER_KEY, JSON.stringify(traceBuffer.snapshot()));
   } catch {
     return;
