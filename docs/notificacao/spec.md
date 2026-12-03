@@ -137,3 +137,21 @@ próprio Samsung Health) e não reforça a marca. A já está no branch
 3. Fase 2 (nativo): módulo local com cronômetro, métricas e ações; build e
    teste no Galaxy A12.
 4. Fase 3: Live Activity iOS.
+
+## Implementação (fase 1 + 2)
+
+- Conteúdo e cadência: `lib/workoutNotificationContent.ts` (testado em
+  `lib/workoutNotificationContent.test.ts`). Atualiza na hora ao pausar/retomar;
+  fora isso só quando o texto muda e passaram 15 s ou 100 m.
+- Hook `hooks/useWorkoutNotification.ts`, chamado na tela de treino.
+- Módulo local `modules/workout-notification` (Kotlin, autolink do Expo, sem
+  config plugin: o receiver vem no manifest do próprio módulo). Substitui a
+  notificação do foreground service do `expo-location` pelo mesmo id, no mesmo
+  canal (não criei o canal `workout-live`).
+- Ações: Pausar/Retomar via broadcast; Finalizar abre o app e chama o mesmo
+  fluxo do botão de finalizar (pausa + confirmação). Finalizar aparece também
+  durante a corrida, não só pausado.
+- Tocar na notificação traz o app para frente (a tela de treino já é a do topo);
+  não usa deep link.
+- Sem a build nova o módulo é opcional: a notificação estática continua, agora
+  sem o card colorido.

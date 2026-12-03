@@ -12,7 +12,6 @@ import {
 } from 'expo-location';
 import { appendFixes, drainFixes } from '@/lib/trackBuffer';
 import { TRACKING_TASK, toFixes } from '@/lib/trackingTask';
-import { palettes } from '@/theme';
 
 export type LocationState = 'checking' | 'granted' | 'denied' | 'unavailable';
 export type TrackingMode = 'background' | 'foreground';
@@ -90,9 +89,8 @@ export async function startTracking(session: number, resume = false): Promise<Tr
         pausesUpdatesAutomatically: false,
         showsBackgroundLocationIndicator: true,
         foregroundService: {
-          notificationTitle: 'Paceless — treino em andamento',
-          notificationBody: 'Registrando distância e ritmo do seu treino.',
-          notificationColor: palettes.light.primary,
+          notificationTitle: 'Treino em andamento',
+          notificationBody: 'Registrando distância e ritmo.',
           killServiceOnDestroy: true,
         },
       });

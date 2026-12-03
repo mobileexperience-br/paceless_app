@@ -25,6 +25,7 @@ import { reportPlanSession } from '@/lib/planSessionRpc';
 import { SavingOverlay } from '@/components/workout/SavingOverlay';
 import { useWorkoutFinish } from '@/hooks/useWorkoutFinish';
 import { useWorkoutPresence } from '@/hooks/useWorkoutPresence';
+import { useWorkoutNotification } from '@/hooks/useWorkoutNotification';
 import { useWorkoutHeartRate } from '@/hooks/useWorkoutHeartRate';
 import { formatElapsed, useStopwatch } from '@/hooks/useStopwatch';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -115,7 +116,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   };
 
   const finishLocked = finishing || finished;
-
+  useWorkoutNotification({ type, stopwatch: state, tracker, bpm: heartRate.bpm, unit: distanceUnit, enabled: !finishLocked, onPause: pause, onResume: resume, onFinish: requestFinish });
   const discardIfIdle = useWorkoutDiscard(leave, finishLocked);
 
   useMountedHardwareBack((): void => { if (!locked) discardIfIdle(); });
