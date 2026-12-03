@@ -55,6 +55,8 @@ describe('buildSections', () => {
     assert.equal(value('Versão em execução (OTA)', 'Origem do código', embedded), 'Build nativo (embutido)');
     const disabled = { ...input, updatesEnabled: false };
     assert.equal(value('Versão em execução (OTA)', 'Origem do código', disabled), 'Atualizações desativadas');
+    const dev = { ...input, isDev: true };
+    assert.equal(value('Versão em execução (OTA)', 'Origem do código', dev), 'Servidor de desenvolvimento (Metro)');
   });
 
   it('nunca expoe dados sensiveis completos', () => {

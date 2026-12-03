@@ -1,5 +1,6 @@
 import { Dimensions, PixelRatio, Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { requireOptionalNativeModule } from 'expo';
 import * as Updates from 'expo-updates';
 import type { BuildInfoInput } from '@/lib/buildInfoSections';
 
@@ -39,6 +40,8 @@ function intlOptions(): Intl.ResolvedDateTimeFormatOptions | null {
 }
 
 function nativeBuild(): string | null {
+  const fromApplication = textField(requireOptionalNativeModule('ExpoApplication'), 'nativeBuildVersion');
+  if (fromApplication) return fromApplication;
   if (Platform.OS === 'ios') return textField(Constants.platform?.ios, 'buildNumber');
   if (Platform.OS === 'android') return textField(Constants.platform?.android, 'versionCode');
   return null;

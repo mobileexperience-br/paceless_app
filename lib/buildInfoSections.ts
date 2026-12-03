@@ -56,6 +56,7 @@ function row(label: string, value: string | number | boolean | null | undefined)
 }
 
 function updateSource(input: BuildInfoInput): string {
+  if (input.isDev) return 'Servidor de desenvolvimento (Metro)';
   if (!input.updatesEnabled) return 'Atualizações desativadas';
   return input.isEmbeddedLaunch ? 'Build nativo (embutido)' : 'Atualização OTA';
 }
