@@ -2,12 +2,14 @@ import { useMemo, type ReactElement } from 'react';
 import { CircleHelp, Flag, type LucideIcon } from 'lucide-react-native';
 import { useDialog } from '@/hooks/useDialog';
 import { palettes, sizes } from '@/theme';
+import { launchResumeChoice, type LaunchResumeChoice } from '@/lib/launchResume';
 
 interface WorkoutDialogs {
   confirmDiscard: (onConfirm: () => void, onCancel?: () => void) => void;
   confirmStop: (onConfirm: () => void, onCancel: () => void) => Promise<void>;
   showGpsHelp: () => void;
   askResume: () => Promise<boolean>;
+  askLaunchResume: (message: string) => Promise<LaunchResumeChoice>;
 }
 
 const gpsHelpMessage = [
@@ -22,7 +24,7 @@ function renderIcon(Icon: LucideIcon): ReactElement {
 }
 
 export function useWorkoutDialogs(): WorkoutDialogs {
-  const { confirm, alert } = useDialog();
+  const { confirm, choose, alert } = useDialog();
 
   return useMemo(
     () => ({
@@ -70,6 +72,23 @@ export function useWorkoutDialogs(): WorkoutDialogs {
         });
         return !discard;
       },
+      askLaunchResume: async (message: string): Promise<LaunchResumeChoice> => {
+        const first = await choose({
+          title: 'Treino interrompido',
+          message,
+          confirmLabel: 'Retomar treino',
+          cancelLabel: 'Descartar',
+        });
+        if (first !== false) return launchResumeChoice(first, null);
+        const discard = await choose({
+          title: 'Descartar treino?',
+          message: 'O treino interrompido será descartado e não poderá ser recuperado.',
+          confirmLabel: 'Descartar',
+          cancelLabel: 'Voltar',
+          destructive: true,
+        });
+        return launchResumeChoice(first, discard);
+      },
       showGpsHelp: (): void => {
         void alert({
           title: 'Ajuda com GPS',
@@ -79,6 +98,6 @@ export function useWorkoutDialogs(): WorkoutDialogs {
         });
       },
     }),
-    [confirm, alert],
+    [confirm, choose, alert],
   );
 }

@@ -13,6 +13,7 @@ import { reportPlanSession } from '@/lib/planSessionRpc';
 
 export const ACTIVE_SESSION_KEY = 'paceless:active-session';
 export const ACTIVE_ROUTE_KEY = 'paceless:active-session-route';
+export const RESUME_PROMPTED_KEY = 'paceless:resume-prompted';
 
 export const SESSION_MAX_IDLE_MS = 12 * 60 * 60 * 1000;
 
@@ -144,4 +145,20 @@ export async function loadResumableSession(): Promise<ResumableSession | null> {
     return null;
   }
   return { session, stopwatch: restoreStopwatch(session), ownershipUnknown: decision.ownershipUnknown };
+}
+
+export async function readResumePrompted(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(RESUME_PROMPTED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function markResumePrompted(activityId: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(RESUME_PROMPTED_KEY, activityId);
+  } catch {
+    return;
+  }
 }

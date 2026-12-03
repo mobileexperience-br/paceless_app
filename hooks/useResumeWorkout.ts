@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useWorkoutDialogs } from '@/components/workout/workoutDialogs';
-import { discardOwnActiveSession, discardResumable, loadResumableSession } from '@/lib/activeSession';
+import {
+  discardOwnActiveSession,
+  discardResumable,
+  loadResumableSession,
+  markResumePrompted,
+  readResumePrompted,
+} from '@/lib/activeSession';
+import { launchResumeMessage, shouldPromptLaunchResume } from '@/lib/launchResume';
 import { setResumePromptOpen, setResuming } from '@/lib/resumePrompt';
 
 interface ResumeGate {
@@ -14,7 +21,7 @@ const MAX_OWNERSHIP_RETRIES = 10;
 
 export function useResumeWorkout({ ready, onboardingDone }: ResumeGate): void {
   const router = useRouter();
-  const { askResume } = useWorkoutDialogs();
+  const { askLaunchResume } = useWorkoutDialogs();
   const checkedRef = useRef<boolean>(false);
   const attemptsRef = useRef<number>(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,11 +54,14 @@ export function useResumeWorkout({ ready, onboardingDone }: ResumeGate): void {
           }, OWNERSHIP_RETRY_MS);
           return;
         }
-        const resume = await askResume();
-        if (resume) {
+        const { activityId } = resumable.session;
+        if (!shouldPromptLaunchResume(activityId, await readResumePrompted())) return;
+        await markResumePrompted(activityId);
+        const choice = await askLaunchResume(launchResumeMessage(resumable.stopwatch.accumulatedMs));
+        if (choice === 'resume') {
           setResuming(true);
           router.push({ pathname: '/workout/[id]', params: { id: 'atual', resume: '1', decided: '1' } });
-        } else {
+        } else if (choice === 'discard') {
           await discardResumable(resumable);
         }
       } finally {
@@ -59,5 +69,5 @@ export function useResumeWorkout({ ready, onboardingDone }: ResumeGate): void {
       }
     };
     void check();
-  }, [ready, onboardingDone, askResume, router, attempt]);
+  }, [ready, onboardingDone, askLaunchResume, router, attempt]);
 }
