@@ -33,6 +33,7 @@ import { useResumableWorkout } from '@/hooks/useResumableWorkout';
 import { useWallClock } from '@/hooks/useWallClock';
 import { useResumeBanner, useWorkoutLock } from '@/hooks/useWorkoutLock';
 import { ResumeBanner } from '@/components/workout/ResumeBanner';
+import { guardLocked } from '@/lib/workoutLock';
 import { useSession } from '@/hooks/useSession';
 import type { ResumableSession } from '@/lib/activeSession';
 import type { WorkoutType } from '@/lib/activities';
@@ -157,7 +158,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
         </ScrollView>
 
         <View style={styles.controls}>
-          <ResumeBanner visible={showResume} onContinue={resume} onFinish={requestFinish} />
+          <ResumeBanner visible={showResume} locked={locked} onContinue={guardLocked(locked, resume, onLockedPress)} onFinish={guardLocked(locked, requestFinish, onLockedPress)} />
           <WorkoutControls paused={!running} lock={lock} onTogglePause={running ? pause : resume} onStop={requestFinish} />
         </View>
 

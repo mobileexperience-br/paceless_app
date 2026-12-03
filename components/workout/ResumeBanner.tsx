@@ -7,11 +7,12 @@ import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 interface ResumeBannerProps {
   visible: boolean;
+  locked: boolean;
   onContinue: () => void;
   onFinish: () => void;
 }
 
-export function ResumeBanner({ visible, onContinue, onFinish }: ResumeBannerProps): ReactElement | null {
+export function ResumeBanner({ visible, locked, onContinue, onFinish }: ResumeBannerProps): ReactElement | null {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   if (!visible) return null;
@@ -26,7 +27,7 @@ export function ResumeBanner({ visible, onContinue, onFinish }: ResumeBannerProp
       <Text variant="caption" color={palettes.dark.textSecondary}>
         O app foi fechado e pausamos seu treino. Toque em continuar quando estiver pronto.
       </Text>
-      <View style={styles.actions}>
+      <View style={[styles.actions, locked && styles.disabled]}>
         <Pressable accessibilityRole="button" onPress={onFinish} style={[styles.action, styles.secondary]}>
           <Text variant="captionStrong" color={palettes.dark.ink}>
             Finalizar
@@ -55,6 +56,9 @@ const makeStyles = createStyles((colors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
+    },
+    disabled: {
+      opacity: workout.disabledOpacity,
     },
     actions: {
       flexDirection: 'row',

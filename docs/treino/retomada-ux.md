@@ -69,8 +69,10 @@ bloqueado sempre dá feedback.
 
 ### Haptics
 
-Somente `Vibration` do react-native (OTA-safe, nada nativo novo). Não há expo-haptics no
-projeto; não instalar.
+Sem vibração por enquanto. Testado no aparelho (2026-12-02): `Vibration.vibrate` derruba o app
+porque o build nativo não declara `android.permission.VIBRATE`, e adicionar a permissão muda o
+runtime (não é OTA). O feedback fica só no shake do cadeado e na mensagem. Vibração/haptics
+volta junto com o próximo build nativo, se for desejado.
 
 ## Escopo
 

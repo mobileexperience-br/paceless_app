@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Vibration } from 'react-native';
+import { Animated } from 'react-native';
 import { nextResumeBanner } from '@/lib/workoutLock';
 import { workout } from '@/theme';
 
@@ -26,13 +26,11 @@ export function useWorkoutLock(): WorkoutLock {
   useEffect(() => clearNotice, [clearNotice]);
 
   const toggleLock = useCallback((): void => {
-    if (locked) Vibration.vibrate(workout.lockVibrateMs);
     setLocked(!locked);
     clearNotice();
   }, [locked, clearNotice]);
 
   const onLockedPress = useCallback((): void => {
-    Vibration.vibrate(workout.lockVibrateMs);
     const offset = workout.lockShakeOffset;
     const step = (toValue: number): Animated.CompositeAnimation =>
       Animated.timing(shake, { toValue, duration: 50, useNativeDriver: true });
