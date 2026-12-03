@@ -50,12 +50,12 @@ describe('sharedQuery', () => {
     assert.equal(await query.fetch('b'), 'b:2');
   });
 
-  it('invalidate descarta o cache e ignora resultado antigo em andamento', async () => {
+  it('invalidate descarta o cache e a requisição antiga entrega o dado novo', async () => {
     const { calls, query } = setup();
     const old = query.fetch('u');
     query.invalidate();
     const fresh = query.fetch('u');
-    assert.equal(await old, 'u:1');
+    assert.equal(await old, 'u:2');
     assert.equal(await fresh, 'u:2');
     assert.equal(query.peek('u'), 'u:2');
     assert.equal(calls.length, 2);
@@ -71,6 +71,20 @@ describe('sharedQuery', () => {
     stop();
     await query.fetch('u', true);
     assert.deepEqual(seen, ['u:1']);
+  });
+
+  it('invalidate durante a requisição refaz a busca e avisa os assinantes', async () => {
+    const { calls, query } = setup();
+    const seen: string[] = [];
+    query.subscribe((_key, data) => {
+      seen.push(data);
+    });
+    const pendingFetch = query.fetch('u');
+    query.invalidate();
+    assert.equal(await pendingFetch, 'u:2');
+    assert.deepEqual(seen, ['u:2']);
+    assert.equal(query.peek('u'), 'u:2');
+    assert.equal(calls.length, 2);
   });
 
   it('erro não fica em cache', async () => {

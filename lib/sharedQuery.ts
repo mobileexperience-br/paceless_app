@@ -35,15 +35,19 @@ export function createSharedQuery<T>(
     return current !== null && now() - current.fetchedAt < staleMs;
   };
 
+  const current = (key: string): Promise<T> => {
+    if (pending !== null && pending.key === key && pending.generation === generation) return pending.promise;
+    return start(key);
+  };
+
   const start = (key: string): Promise<T> => {
     const startedIn = generation;
     const promise = fetcher(key).then((data) => {
-      if (startedIn === generation) {
-        entry = { key, data, fetchedAt: now() };
-        listeners.forEach((listener) => {
-          listener(key, data);
-        });
-      }
+      if (startedIn !== generation) return current(key);
+      entry = { key, data, fetchedAt: now() };
+      listeners.forEach((listener) => {
+        listener(key, data);
+      });
       return data;
     });
     const tracked: Pending<T> = { key, generation: startedIn, promise };
@@ -59,10 +63,9 @@ export function createSharedQuery<T>(
     peek: (key) => matching(key)?.data,
     isFresh,
     fetch: (key, force = false): Promise<T> => {
-      const current = matching(key);
-      if (!force && current !== null && isFresh(key)) return Promise.resolve(current.data);
-      if (pending !== null && pending.key === key && pending.generation === generation) return pending.promise;
-      return start(key);
+      const cached = matching(key);
+      if (!force && cached !== null && isFresh(key)) return Promise.resolve(cached.data);
+      return current(key);
     },
     invalidate: (): void => {
       generation += 1;
