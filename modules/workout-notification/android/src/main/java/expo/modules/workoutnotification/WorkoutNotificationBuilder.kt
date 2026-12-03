@@ -44,7 +44,7 @@ object WorkoutNotificationBuilder {
     content.actions.forEachIndexed { index, item ->
       val intent = if (item.key == ACTION_FINISH) launch(context, item.key, REQUEST_OPEN + 1 + index)
       else broadcast(context, item.key, REQUEST_OPEN + 1 + index)
-      builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, icon), item.label, intent).build())
+      builder.addAction(Notification.Action.Builder(null as Icon?, item.label, intent).build())
     }
     manager.notify(active.id, builder.build())
     return true

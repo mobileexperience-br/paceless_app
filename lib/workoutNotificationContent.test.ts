@@ -11,6 +11,7 @@ const base: WorkoutNotificationInput = {
   currentPaceSecondsPerKm: 312,
   averagePaceSecondsPerKm: 320,
   bpm: null,
+  strapLost: false,
   signal: 'good',
   unit: 'km',
 };
@@ -33,9 +34,14 @@ describe('buildNotificationContent', () => {
     assert.equal(buildNotificationContent({ ...base, signal: 'weak' }).text, 'GPS fraco · buscando sinal');
   });
 
+  it('avisa quando a cinta desconecta', () => {
+    assert.equal(buildNotificationContent({ ...base, bpm: null, strapLost: true }).text, 'Ritmo médio 5:20 /km · Cinta desconectada');
+  });
+
   it('mostra estado pausado sem cronometro', () => {
     const content = buildNotificationContent({ ...base, paused: true, startedAt: null, accumulatedMs: 754000 });
     assert.equal(content.title, 'Pausado · 00:12:34');
+    assert.equal(content.text, 'Treino pausado');
     assert.equal(content.chronometerBaseMs, null);
     assert.deepEqual(content.actions.map((a) => a.key), ['resume', 'finish']);
   });
@@ -54,7 +60,11 @@ describe('shouldPublish', () => {
   });
 
   it('nao republica conteudo igual', () => {
-    assert.equal(shouldPublish(published, first, 60000, 2410), false);
+    assert.equal(shouldPublish(published, first, 20000, 2410), false);
+  });
+
+  it('reafirma o conteudo a cada 30 s', () => {
+    assert.equal(shouldPublish(published, first, 30000, 2410), true);
   });
 
   it('segura mudancas pequenas antes de 15 s', () => {

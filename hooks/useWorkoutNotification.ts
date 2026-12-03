@@ -9,6 +9,7 @@ import {
 import type { RunTracker } from '@/hooks/useRunTracker';
 import type { StopwatchState } from '@/hooks/useStopwatch';
 import type { WorkoutType } from '@/lib/activities';
+import { subscribeFixes } from '@/lib/trackBuffer';
 import { TRACKING_TASK } from '@/lib/trackingTask';
 import {
   buildNotificationContent,
@@ -27,6 +28,7 @@ interface WorkoutNotificationOptions {
   stopwatch: StopwatchState;
   tracker: RunTracker;
   bpm: number | null;
+  strapLost: boolean;
   unit: DistanceUnit;
   enabled: boolean;
   onPause: () => void;
@@ -35,7 +37,7 @@ interface WorkoutNotificationOptions {
 }
 
 export function useWorkoutNotification(options: WorkoutNotificationOptions): void {
-  const { type, stopwatch, tracker, bpm, unit, enabled, onPause, onResume, onFinish } = options;
+  const { type, stopwatch, tracker, bpm, strapLost, unit, enabled, onPause, onResume, onFinish } = options;
   const input: WorkoutNotificationInput = {
     type,
     paused: stopwatch.startedAt === null,
@@ -45,6 +47,7 @@ export function useWorkoutNotification(options: WorkoutNotificationOptions): voi
     currentPaceSecondsPerKm: tracker.currentPaceSecondsPerKm,
     averagePaceSecondsPerKm: tracker.averagePaceSecondsPerKm,
     bpm,
+    strapLost,
     signal: tracker.signal,
     unit,
   };
@@ -96,8 +99,12 @@ export function useWorkoutNotification(options: WorkoutNotificationOptions): voi
     };
     publish();
     const id = setInterval(publish, REFRESH_MS);
+    const unsubscribe = subscribeFixes((): void => {
+      void Promise.resolve().then(publish);
+    });
     return (): void => {
       clearInterval(id);
+      unsubscribe();
     };
   }, [enabled, contentKey]);
 }

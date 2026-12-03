@@ -15,6 +15,7 @@ export interface WorkoutNotificationInput {
   currentPaceSecondsPerKm: number | null;
   averagePaceSecondsPerKm: number | null;
   bpm: number | null;
+  strapLost: boolean;
   signal: GpsSignal;
   unit: DistanceUnit;
 }
@@ -41,6 +42,7 @@ export interface PublishedNotification {
 
 export const NOTIFICATION_MIN_INTERVAL_MS = 15000;
 export const NOTIFICATION_MIN_DISTANCE_METERS = 100;
+export const NOTIFICATION_REFRESH_MS = 30000;
 
 const typeLabels: Record<WorkoutType, string> = { run: 'Corrida livre', walk: 'Caminhada livre' };
 const pauseAction: WorkoutNotificationAvailableAction = { key: 'pause', label: 'Pausar' };
@@ -50,6 +52,7 @@ const finishAction: WorkoutNotificationAvailableAction = { key: 'finish', label:
 function runningText(input: WorkoutNotificationInput, paceUnit: string): string {
   if (input.signal !== 'good') return input.signal === 'weak' ? 'GPS fraco · buscando sinal' : 'Buscando sinal de GPS';
   const average = `Ritmo médio ${formatPaceForUnit(input.averagePaceSecondsPerKm, input.unit)} ${paceUnit}`;
+  if (input.strapLost) return `${average} · Cinta desconectada`;
   return input.bpm === null ? average : `${average} · ${String(input.bpm)} bpm`;
 }
 
@@ -60,7 +63,7 @@ export function buildNotificationContent(input: WorkoutNotificationInput): Worko
     return {
       header: 'Pausado',
       title: `Pausado · ${formatElapsed(input.accumulatedMs)}`,
-      text: 'Toque em Retomar para continuar o treino.',
+      text: 'Treino pausado',
       paused: true,
       chronometerBaseMs: null,
       actions: [resumeAction, finishAction],
@@ -86,6 +89,7 @@ export function shouldPublish(
   if (previous === null) return true;
   const last = previous.content;
   if (last.paused !== next.paused || last.chronometerBaseMs !== next.chronometerBaseMs) return true;
+  if (nowMs - previous.atMs >= NOTIFICATION_REFRESH_MS) return true;
   if (last.title === next.title && last.text === next.text && last.header === next.header) return false;
   if (next.paused) return true;
   return (

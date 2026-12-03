@@ -116,7 +116,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   };
 
   const finishLocked = finishing || finished;
-  useWorkoutNotification({ type, stopwatch: state, tracker, bpm: heartRate.bpm, unit: distanceUnit, enabled: !finishLocked, onPause: pause, onResume: resume, onFinish: requestFinish });
+  useWorkoutNotification({ type, stopwatch: state, tracker, bpm: heartRate.bpm, strapLost: heartRate.status === 'reconnecting' || heartRate.status === 'bluetoothOff', unit: distanceUnit, enabled: !finishLocked, onPause: pause, onResume: resume, onFinish: requestFinish });
   const discardIfIdle = useWorkoutDiscard(leave, finishLocked);
 
   useMountedHardwareBack((): void => { if (!locked) discardIfIdle(); });
