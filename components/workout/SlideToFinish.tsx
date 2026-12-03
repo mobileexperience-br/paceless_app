@@ -11,25 +11,34 @@ import { ArrowRight } from 'lucide-react-native';
 import { Text } from '../Text';
 import { createStyles, palettes, radius, spacing, workout } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { LOCKED_MESSAGE } from '@/lib/workoutLock';
 
 interface SlideToFinishProps {
   disabled: boolean;
+  locked: boolean;
   onFinish: () => void;
+  onLockedPress: () => void;
 }
 
 class Gate {
   max = 0;
   disabled: boolean;
+  locked: boolean;
   onFinish: () => void;
+  onLockedPress: () => void;
 
-  constructor(disabled: boolean, onFinish: () => void) {
-    this.disabled = disabled;
-    this.onFinish = onFinish;
+  constructor(props: SlideToFinishProps) {
+    this.disabled = props.disabled;
+    this.locked = props.locked;
+    this.onFinish = props.onFinish;
+    this.onLockedPress = props.onLockedPress;
   }
 
-  sync(disabled: boolean, onFinish: () => void): void {
-    this.disabled = disabled;
-    this.onFinish = onFinish;
+  sync(props: SlideToFinishProps): void {
+    this.disabled = props.disabled;
+    this.locked = props.locked;
+    this.onFinish = props.onFinish;
+    this.onLockedPress = props.onLockedPress;
   }
 
   setMax(max: number): void {
@@ -37,16 +46,16 @@ class Gate {
   }
 }
 
-export function SlideToFinish({ disabled, onFinish }: SlideToFinishProps): ReactElement {
+export function SlideToFinish({ disabled, locked, onFinish, onLockedPress }: SlideToFinishProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [x] = useState<Animated.Value>(() => new Animated.Value(0));
   const [maxX, setMaxX] = useState<number>(0);
-  const [gate] = useState<Gate>(() => new Gate(disabled, onFinish));
+  const [gate] = useState<Gate>(() => new Gate({ disabled, locked, onFinish, onLockedPress }));
 
   useEffect(() => {
-    gate.sync(disabled, onFinish);
-  }, [gate, disabled, onFinish]);
+    gate.sync({ disabled, locked, onFinish, onLockedPress });
+  }, [gate, disabled, locked, onFinish, onLockedPress]);
 
   const [panResponder] = useState<PanResponderInstance>(
     () =>
@@ -54,9 +63,14 @@ export function SlideToFinish({ disabled, onFinish }: SlideToFinishProps): React
         onStartShouldSetPanResponder: () => !gate.disabled,
         onMoveShouldSetPanResponder: () => !gate.disabled,
         onPanResponderMove: (_event, gesture) => {
+          if (gate.locked) return;
           x.setValue(Math.min(Math.max(gesture.dx, 0), gate.max));
         },
         onPanResponderRelease: (_event, gesture) => {
+          if (gate.locked) {
+            gate.onLockedPress();
+            return;
+          }
           const reached =
             gate.max > 0 && gesture.dx >= gate.max * workout.finishThreshold;
           if (reached) {
@@ -97,14 +111,17 @@ export function SlideToFinish({ disabled, onFinish }: SlideToFinishProps): React
     <View
       onLayout={handleLayout}
       {...panResponder.panHandlers}
-      style={[styles.track, disabled && styles.disabled]}
+      style={[styles.track, (disabled || locked) && styles.disabled]}
       accessible
       accessibilityRole="button"
       accessibilityLabel="Finalizar treino"
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: disabled || locked }}
+      accessibilityHint={locked ? LOCKED_MESSAGE : undefined}
       accessibilityActions={[{ name: 'activate', label: 'Finalizar treino' }]}
       onAccessibilityAction={(event) => {
-        if (event.nativeEvent.actionName === 'activate' && !disabled) onFinish();
+        if (event.nativeEvent.actionName !== 'activate' || disabled) return;
+        if (locked) onLockedPress();
+        else onFinish();
       }}
     >
       <Animated.View style={[styles.thumb, { transform: [{ translateX: x }] }]}>
