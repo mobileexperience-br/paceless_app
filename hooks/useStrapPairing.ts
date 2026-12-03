@@ -100,7 +100,10 @@ export function useStrapPairing(): StrapPairing {
     (device: ScannedStrap): void => {
       stopScan();
       setScanEnded(true);
-      if (selectedRef.current === device.id) return;
+      if (selectedRef.current === device.id) {
+        strapStore.connect();
+        return;
+      }
       selectedRef.current = device.id;
       setSelectedId(device.id);
       strapStore.preview(device);

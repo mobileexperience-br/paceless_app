@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import type { BleManager } from 'react-native-ble-plx';
 
 export const CONNECT_CAP_MS = 15000;
@@ -20,9 +19,8 @@ async function isKnown(manager: BleManager, id: string): Promise<boolean> {
   }
 }
 
-export async function connectWithCap(manager: BleManager, id: string, reconnect: boolean): Promise<ConnectVia> {
+export async function connectWithCap(manager: BleManager, id: string): Promise<ConnectVia> {
   const via: ConnectVia = (await isKnown(manager, id)) ? 'retrieve' : 'direct';
-  const autoConnect = reconnect && Platform.OS === 'android';
   const capTimer: { id: ReturnType<typeof setTimeout> | null } = { id: null };
   const cap = new Promise<never>((_, reject) => {
     capTimer.id = setTimeout(() => {
@@ -32,7 +30,7 @@ export async function connectWithCap(manager: BleManager, id: string, reconnect:
   });
   try {
     await Promise.race([
-      manager.connectToDevice(id, { autoConnect }).then(() => manager.discoverAllServicesAndCharacteristicsForDevice(id)),
+      manager.connectToDevice(id, { autoConnect: false }).then(() => manager.discoverAllServicesAndCharacteristicsForDevice(id)),
       cap,
     ]);
     return via;

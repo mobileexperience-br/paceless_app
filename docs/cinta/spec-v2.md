@@ -67,7 +67,9 @@ Transições principais:
 - Antes de scan, tentar `manager.devices([savedId])` e conectar direto (equivale a
   `retrievePeripherals` no iOS). Sem resultado: scan com filtro 0x180D e match por nome
   (`fallbackScan.ts` já existe; mantém `onDeviceIdChanged`).
-- Android: `autoConnect: true` nas reconexões (não na primeira conexão).
+- Android: `autoConnect: false` sempre. Teste com `hrsim.py` no A12 (2026-12-02): com
+  `autoConnect: true` e teto de 15 s, toda tentativa estourava o teto e a cinta não voltava
+  em 60 s; com `false`, voltou em 12 a 16 s após a queda.
 - Reassinar 0x2A37 após cada reconexão.
 - Parar o scan assim que o usuário toca numa cinta no pareamento.
 - Tocar de novo na mesma cinta já selecionada não reinicia a sessão.
@@ -193,3 +195,20 @@ id do aparelho sempre com hash (no Android é o MAC). FC é dado de saúde: crua
 - O relógio Garmin do testador estava conectado à cinta ao mesmo tempo? Modo seguro?
 - O texto visto era "Conectando..." ou "Sem leitura..."?
 - O ble-plx 3.5.1 já inclui o PR #1226?
+
+## 11. Teste no A12 com hrsim (2026-12-02)
+
+Supabase local, usuário de teste local, Metro 8083. Verificado:
+
+- Descoberta do "HRM SIM"; linha selecionada estável (bpm a cada 1 s, sem voltar a "Conectando...").
+- Queda de 10 s no pareamento: último bpm esmaecido por 10 s, depois "Reconectando...";
+  dica de relógio aparece após 15 s sem leitura; volta sozinha após o fix de `autoConnect`.
+- "Usar esta cinta": `connected_devices` gravado; Dispositivos mostra
+  "HRM SIM · Conectada · N bpm", sem botão "Conectar"; sessão liberada ao sair da tela.
+- Treino livre: conecta sozinha; queda de 10 s reconecta em ~13 s e mostra "Cinta reconectada".
+- Notificações paradas com link ativo: "-- bpm" + "Ajuste a cinta no peito." no treino.
+- "Remover cinta": card volta a "Nenhuma cinta pareada", link encerrado, linha removida do banco.
+
+Corrigido no teste: `autoConnect` no Android; após desistir (60 s) a linha do pareamento
+mostrava "Conectada" sem bpm, agora mostra "Sem conexão. Toque para tentar de novo." e o
+toque reabre a sessão.

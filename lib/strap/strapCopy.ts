@@ -27,6 +27,7 @@ export function strapStatusLine(name: string | null, model: StrapViewModel): str
 export function pairingRowSubtitle(model: StrapViewModel, hasReading: boolean): string {
   if (!hasReading) return 'Conectando...';
   if (model.view === 'reconnecting') return 'Reconectando...';
+  if (model.view === 'paired') return 'Sem conexão. Toque para tentar de novo.';
   if (model.view === 'stale' && model.bpm === null) return 'Sem leitura. Verifique se a cinta está no peito.';
   return model.bpm === null ? 'Conectada' : `${String(model.bpm)} bpm`;
 }

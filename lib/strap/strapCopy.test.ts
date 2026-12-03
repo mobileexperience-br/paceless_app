@@ -20,5 +20,6 @@ describe('pairingRowSubtitle', () => {
     assert.equal(pairingRowSubtitle({ view: 'connecting', bpm: null, dimmed: false }, false), 'Conectando...');
     assert.equal(pairingRowSubtitle({ view: 'connected', bpm: 74, dimmed: true }, true), '74 bpm');
     assert.equal(pairingRowSubtitle({ view: 'reconnecting', bpm: null, dimmed: false }, true), 'Reconectando...');
+    assert.equal(pairingRowSubtitle({ view: 'paired', bpm: null, dimmed: false }, true), 'Sem conexão. Toque para tentar de novo.');
   });
 });

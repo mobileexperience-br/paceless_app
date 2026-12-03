@@ -108,7 +108,7 @@ export function startHeartRateSession(device: StrapDevice, handlers: SessionHand
     const idHash = hashDeviceId(deviceId);
     traceStrap('ble.connect.start', { id_hash: idHash, attempt: failures });
     try {
-      const via = await connectWithCap(manager, deviceId, hasConnected);
+      const via = await connectWithCap(manager, deviceId);
       traceStrap('ble.connect.ok', { id_hash: idHash, attempt: failures, via, duration_ms: Date.now() - startedAt });
       if (isStopped()) {
         cancelLink();
