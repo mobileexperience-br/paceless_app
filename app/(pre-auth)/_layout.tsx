@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Stack } from 'expo-router';
 import { useTheme } from '@/hooks/useTheme';
+import { palettes } from '@/theme';
 
 export default function PreAuthLayout(): ReactElement {
   const { colors } = useTheme();
@@ -10,6 +11,11 @@ export default function PreAuthLayout(): ReactElement {
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
       }}
-    />
+    >
+      <Stack.Screen
+        name="welcome"
+        options={{ contentStyle: { backgroundColor: palettes.dark.background } }}
+      />
+    </Stack>
   );
 }
