@@ -20,4 +20,7 @@ export const workout = {
   blockTimeSize: 56,
   blockTimeLineHeight: 68,
   blockBannerMs: 4000,
+  lockNoticeMs: 2000,
+  lockVibrateMs: 40,
+  lockShakeOffset: 6,
 } as const;

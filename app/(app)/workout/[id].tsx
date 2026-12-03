@@ -31,6 +31,8 @@ import { usePreferences } from '@/hooks/usePreferences';
 import { useSessionGuide } from '@/hooks/usePlanBlocks';
 import { useResumableWorkout } from '@/hooks/useResumableWorkout';
 import { useWallClock } from '@/hooks/useWallClock';
+import { useResumeBanner, useWorkoutLock } from '@/hooks/useWorkoutLock';
+import { ResumeBanner } from '@/components/workout/ResumeBanner';
 import { useSession } from '@/hooks/useSession';
 import type { ResumableSession } from '@/lib/activeSession';
 import type { WorkoutType } from '@/lib/activities';
@@ -52,7 +54,8 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const [maxHeartRate] = useState<number | null>(preferences.maxHeartRate);
   const insets = useSafeAreaInsets();
   const { state, elapsedMs, running, start, pause, resume } = useStopwatch(resumed?.stopwatch);
-  const [locked, setLocked] = useState<boolean>(resumed?.session.locked ?? false);
+  const lock = useWorkoutLock();
+  const { locked, onLockedPress } = lock;
   const [menuView, setMenuView] = useState<'closed' | 'menu' | 'types'>('closed');
   const [type, setType] = useState<WorkoutType>(resumed?.session.type ?? 'run');
   const startedAtRef = useRef<Date>(resumed ? new Date(resumed.session.startedAt) : new Date());
@@ -61,6 +64,7 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
   const [wallStartMs] = useState<number>(() => resumed?.session.startedAt ?? Date.now());
   const { guide, blocks, title: sessionTitle } = useSessionGuide(userPlanWorkoutId, resumed?.session.guide ?? null);
   const totalMs = useWallClock(wallStartMs);
+  const showResume = useResumeBanner(resumed !== null, running);
   const elapsedSeconds = Math.floor(elapsedMs / MS_PER_SECOND);
   const tracker = useRunTracker({
     active: running,
@@ -125,7 +129,9 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
       <FocusedSystemBars scheme="dark" />
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe} importantForAccessibility={menuView === 'closed' ? 'auto' : 'no-hide-descendants'}>
         <WorkoutTopBar
-          disabled={locked || finishLocked}
+          disabled={finishLocked}
+          locked={locked}
+          onLockedPress={onLockedPress}
           onBack={discardIfIdle}
           onMore={() => {
             setMenuView('menu');
@@ -151,22 +157,12 @@ function WorkoutContent({ resumed, planSessionId, userId }: { resumed: Resumable
         </ScrollView>
 
         <View style={styles.controls}>
-          <WorkoutControls
-            paused={!running}
-            locked={locked}
-            onTogglePause={running ? pause : resume}
-            onStop={requestFinish}
-            onToggleLock={() => {
-              setLocked((prev) => !prev);
-            }}
-          />
+          <ResumeBanner visible={showResume} onContinue={resume} onFinish={requestFinish} />
+          <WorkoutControls paused={!running} lock={lock} onTogglePause={running ? pause : resume} onStop={requestFinish} />
         </View>
 
         <View style={{ paddingBottom: insets.bottom + workout.sliderBottomGap }}>
-          <SlideToFinish
-            disabled={locked || finishing}
-            onFinish={requestFinish}
-          />
+          <SlideToFinish disabled={finishing} locked={locked} onFinish={requestFinish} onLockedPress={onLockedPress} />
         </View>
       </SafeAreaView>
 
