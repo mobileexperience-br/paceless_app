@@ -16,6 +16,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 export interface TraceConfig {
   enabled: boolean;
+  default_level: TraceLevel;
   sample_rate: number;
   max_events_per_session: number;
 }
@@ -122,7 +123,7 @@ export function toRow(session: IngestSession, source: unknown, userId: string | 
 export function resolveLevel(config: TraceConfig | null, override: TraceOverride | null, now: Date): TraceLevel {
   if (!config?.enabled) return 'off';
   if (override && Date.parse(override.expires_at) > now.getTime()) return override.level;
-  return 'sampled';
+  return config.default_level;
 }
 
 export function flushMsFor(level: TraceLevel): number {

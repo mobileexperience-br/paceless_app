@@ -1,6 +1,6 @@
 create table public.app_traces (
-  id bigint generated always as identity primary key,
-  received_at timestamptz not null default now(),
+  id bigint generated always as identity,
+  created_at timestamptz not null default now(),
   occurred_at timestamptz not null,
   session_id uuid not null,
   trace_id uuid,
@@ -20,14 +20,15 @@ create table public.app_traces (
   level text not null default 'info' check (level in ('debug', 'info', 'warn', 'error')),
   duration_ms integer,
   payload jsonb not null default '{}' check (pg_column_size(payload) <= 8192),
-  error jsonb check (error is null or pg_column_size(error) <= 8192)
-);
+  error jsonb check (error is null or pg_column_size(error) <= 8192),
+  primary key (id, created_at)
+) partition by range (created_at);
 
 create index app_traces_session_idx on public.app_traces (session_id, occurred_at);
 create index app_traces_user_idx on public.app_traces (user_id, occurred_at desc);
-create index app_traces_received_idx on public.app_traces (received_at);
-create index app_traces_install_idx on public.app_traces (install_id, received_at);
-create index app_traces_unlinked_idx on public.app_traces (install_id, received_at) where user_id is null;
+create index app_traces_created_idx on public.app_traces (created_at);
+create index app_traces_install_idx on public.app_traces (install_id, created_at);
+create index app_traces_unlinked_idx on public.app_traces (install_id, created_at) where user_id is null;
 
 alter table public.app_traces enable row level security;
 revoke all on public.app_traces from anon, authenticated;
@@ -44,8 +45,9 @@ revoke all on public.trace_overrides from anon, authenticated;
 
 create table public.trace_config (
   id boolean primary key default true check (id),
-  enabled boolean not null default false,
-  sample_rate numeric not null default 0.1 check (sample_rate between 0 and 1),
+  enabled boolean not null default true,
+  default_level text not null default 'full' check (default_level in ('off', 'sampled', 'full')),
+  sample_rate numeric not null default 1.0 check (sample_rate between 0 and 1),
   max_events_per_session integer not null default 5000 check (max_events_per_session > 0)
 );
 
@@ -63,7 +65,7 @@ as $$
      set user_id = p_user_id
    where install_id = p_install_id
      and user_id is null
-     and received_at > now() - interval '24 hours';
+     and created_at > now() - interval '24 hours';
 $$;
 
 revoke all on function public.link_install_traces(uuid, uuid) from public, anon, authenticated;
@@ -85,15 +87,56 @@ select session_id,
 
 revoke all on public.trace_sessions from anon, authenticated;
 
+create function public.maintain_app_traces_partitions()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := (now() at time zone 'utc')::date;
+  v_day date;
+  v_name text;
+  v_part record;
+begin
+  for v_day in select generate_series(v_today - 1, v_today + 3, interval '1 day')::date loop
+    v_name := 'app_traces_p' || to_char(v_day, 'YYYYMMDD');
+    if to_regclass('public.' || v_name) is null then
+      execute format(
+        'create table public.%I partition of public.app_traces for values from (%L) to (%L)',
+        v_name,
+        v_day::text || ' 00:00:00+00',
+        (v_day + 1)::text || ' 00:00:00+00'
+      );
+      execute format('alter table public.%I enable row level security', v_name);
+      execute format('revoke all on public.%I from anon, authenticated', v_name);
+    end if;
+  end loop;
+
+  for v_part in
+    select c.relname
+      from pg_inherits i
+      join pg_class c on c.oid = i.inhrelid
+     where i.inhparent = 'public.app_traces'::regclass
+       and c.relname ~ '^app_traces_p[0-9]{8}$'
+       and to_date(substr(c.relname, 13), 'YYYYMMDD') <= v_today - 7
+  loop
+    execute format('drop table public.%I', v_part.relname);
+  end loop;
+end
+$$;
+
+revoke all on function public.maintain_app_traces_partitions() from public, anon, authenticated;
+
+select public.maintain_app_traces_partitions();
+
 create extension if not exists pg_cron;
 
 select cron.schedule(
-  'app-traces-retention',
-  '17 3 * * *',
+  'app-traces-partitions',
+  '17 0 * * *',
   $$
-    delete from public.app_traces
-     where (mode = 'sampled' and received_at < now() - interval '14 days')
-        or received_at < now() - interval '30 days';
+    select public.maintain_app_traces_partitions();
     delete from cron.job_run_details where end_time < now() - interval '7 days';
   $$
 );

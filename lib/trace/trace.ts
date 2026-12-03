@@ -5,7 +5,7 @@ import { decideSampledFull, shouldKeep } from './traceRules';
 import type { TraceEvent, TraceKind, TracePayload, TraceSettings, TraceSeverity, TraceSink } from './traceTypes';
 
 export const TRACE_CAPACITY = 2000;
-export const DEFAULT_SETTINGS: TraceSettings = { level: 'sampled', sampleRate: 0.1, flushMs: 30000 };
+export const DEFAULT_SETTINGS: TraceSettings = { level: 'full', sampleRate: 1, flushMs: 15000 };
 
 interface TraceExtra {
   durationMs?: number;
@@ -26,9 +26,9 @@ interface TraceState {
 export const traceBuffer = createTraceBuffer<TraceEvent>(TRACE_CAPACITY);
 
 const state: TraceState = {
-  consent: false,
+  consent: true,
   settings: DEFAULT_SETTINGS,
-  sampledFull: false,
+  sampledFull: decideSampledFull(DEFAULT_SETTINGS.sampleRate, Math.random()),
   sessionId: randomUUID(),
   onPush: null,
 };

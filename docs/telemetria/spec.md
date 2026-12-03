@@ -30,8 +30,8 @@ adotarmos um SDK nativo, fora do escopo).
 
 ```sql
 create table public.app_traces (
-  id bigint generated always as identity primary key,
-  received_at timestamptz not null default now(),
+  id bigint generated always as identity,
+  created_at timestamptz not null default now(),
   occurred_at timestamptz not null,
   session_id uuid not null,
   trace_id uuid,
@@ -50,11 +50,12 @@ create table public.app_traces (
   level text not null default 'info' check (level in ('debug','info','warn','error')),
   duration_ms integer,
   payload jsonb not null default '{}' check (pg_column_size(payload) <= 8192),
-  error jsonb
-);
+  error jsonb,
+  primary key (id, created_at)
+) partition by range (created_at);
 create index on public.app_traces (session_id, occurred_at);
 create index on public.app_traces (user_id, occurred_at desc);
-create index on public.app_traces (received_at);
+create index on public.app_traces (created_at);
 alter table public.app_traces enable row level security;
 
 create table public.trace_overrides (
@@ -67,8 +68,9 @@ alter table public.trace_overrides enable row level security;
 
 create table public.trace_config (
   id boolean primary key default true check (id),
-  enabled boolean not null default false,
-  sample_rate numeric not null default 0.1,
+  enabled boolean not null default true,
+  default_level text not null default 'full',
+  sample_rate numeric not null default 1.0,
   max_events_per_session integer not null default 5000
 );
 alter table public.trace_config enable row level security;
@@ -77,10 +79,12 @@ insert into public.trace_config default values;
 
 - Sem policies: `anon` e `authenticated` não leem nem escrevem. Só a função (service role)
   escreve. Leitura via SQL editor ou `supabase db query --linked`.
-- Retenção com pg_cron:
-  - `delete from app_traces where received_at < now() - interval '14 days'` diário,
-    exceto sessões `full` (payload marca `mode`), que ficam 30 dias.
-  - Limpeza de `cron.job_run_details` (cresce sem limite).
+- Particionamento nativo por dia (`partition by range (created_at)`, dias em UTC), sem
+  pg_partman. `maintain_app_traces_partitions()` cria as partições de ontem até hoje + 3
+  (`app_traces_pYYYYMMDD`, com RLS e sem grant para `anon`/`authenticated`) e faz `drop` das
+  partições com 7 dias ou mais. Roda na migração e diariamente no pg_cron
+  (`app-traces-partitions`, 00:17 UTC).
+- Retenção: 7 dias para tudo. Limpeza de `cron.job_run_details` no mesmo job.
 - Exclusão de conta: `on delete cascade`. Conferir que `delete-account` apaga `auth.users`.
 
 ## 4. Edge Function `trace-ingest`
@@ -88,7 +92,8 @@ insert into public.trace_config default values;
 - `POST` com `{ session, events[] }`. Pega o usuário do JWT; ignora `user_id` do client.
   Sem sessão (antes do cadastro) aceita com `user_id null` e `install_id`. No cadastro,
   associa linhas do mesmo `install_id` das últimas 24 h (como a migração do AsyncStorage).
-- Lê `trace_config` (cache 60 s) e `trace_overrides` do usuário. `enabled=false` ->
+- Lê `trace_config` (cache 60 s) e `trace_overrides` do usuário. Sem override válido, o nível
+  é `trace_config.default_level` (padrão `full`). `enabled=false` ->
   responde `{level:'off'}` e não grava (kill switch sem release).
 - Limites: 200 eventos e 256 KB por request; `max_events_per_session`; payload > 8 KB
   é cortado com `"truncated": true`. Limite de taxa por `install_id` (mesma técnica do
@@ -101,7 +106,7 @@ insert into public.trace_config default values;
 - `traceTypes.ts`: mapa tipado nome -> payload, com allowlist de chaves por evento
   (mesmo padrão de `lib/analyticsPayload.ts`).
 - `trace.ts`: `trace(kind, name, payload)`, `startSpan(name)` -> `end(payload)`,
-  `traceError(e)`. No-op sem consentimento ou com nível `off`. Registrar é só um push num
+  `traceError(e)`. No-op com oposição do usuário (interruptor desligado) ou com nível `off`. Registrar é só um push num
   array; tudo em try/catch como `lib/clarity.ts`.
 - `traceBuffer.ts`: anel de 500 eventos em memória; grava no AsyncStorage
   `paceless:trace-buffer` no máximo a cada 5 s, no background e ao chegar a 100 eventos.
@@ -129,22 +134,29 @@ insert into public.trace_config default values;
 - Erros: `ErrorUtils.setGlobalHandler` encadeado + promessas rejeitadas sem tratamento;
   mensagem e 10 primeiras linhas da pilha.
 
-## 6. Flag de debug por usuário
+## 6. Níveis e controles
 
 - Níveis: `off`, `sampled` (só `error`, `warn`, `lifecycle` + 10% das sessões completas),
   `full` (tudo, inclusive payload BLE cru e linhas de resposta limpas).
-- Ligar `full` para um testador, sem release:
-  `insert into trace_overrides values ('<uuid>', 'full', now() + interval '7 days', 'cinta')`.
+- Padrão para todos: `full` (`trace_config.default_level`). `sample_rate` (padrão 1.0) vale
+  quando o nível é `sampled`: fração das sessões que gravam tudo.
+- Baixar para todos: `update trace_config set default_level = 'sampled', sample_rate = 0.1`.
+- Baixar para um usuário, sem release:
+  `insert into trace_overrides values ('<uuid>', 'sampled', now() + interval '7 days', 'motivo')`
+  (ou `off`).
 - A função devolve o nível efetivo em cada resposta; o client guarda em cache.
 - Kill switch global: `update trace_config set enabled = false`.
 
 ## 7. Privacidade e LGPD
 
-- Base legal: consentimento. Interruptor "Diagnóstico do app" em Preferências, desligado por
-  padrão, no padrão de `lib/clarityConsent*.ts`. Desligar para a coleta e apaga o buffer.
-  Modo `full` só com aceite explícito do testador e prazo (`expires_at`).
+Detalhes e teste de balanceamento em `docs/telemetria/compliance.md`.
+
+- Base legal: legítimo interesse (art. 7º, IX) para diagnóstico técnico. Coleta ligada para
+  todos, sem opt-in. Interruptor "Diagnóstico do app" em Preferências (ligado por padrão)
+  para oposição: desligar para a coleta e apaga o buffer.
 - Nunca coletar: e-mail, nome, telefone, tokens, senhas, GPS/rotas, fotos, textos livres.
-- FC é dado sensível (LGPD art. 11): em `sampled` só agregados; crua só em `full`.
+- FC crua permitida no `full` (decisão do produto). FC pode ser dado sensível (art. 11), que
+  não admite legítimo interesse: risco aberto, depende de validação jurídica (compliance.md).
 - Scrub (client e servidor):
   - remove chaves que casam `/email|name|phone|token|password|lat|lng|lon|route|avatar|birth|weight|height|address/i`
     (sem exceção: `device_name` também sai, nome de aparelho pode ter nome de pessoa,
@@ -152,23 +164,16 @@ insert into public.trace_config default values;
   - regex para e-mail e JWT dentro de strings -> `<redacted>`;
   - strings até 64 caracteres; profundidade até 4; valores de query removidos;
   - id BLE com hash (no Android é o MAC).
-- Pseudonimização: `user_id` UUID, `install_id` aleatório. Avaliação de risco de
-  reidentificação em `docs/telemetria/compliance.md` (como no Clarity), seguindo o estudo
-  preliminar da ANPD.
+- Pseudonimização: `user_id` UUID, `install_id` aleatório.
 - Direitos do titular: exclusão em cascata; exportação pode incluir `app_traces`.
-- Texto sugerido para a política de privacidade: "Diagnóstico do app (opcional): com sua
-  autorização, registramos eventos técnicos do aplicativo, como telas abertas, tempo e
-  resultado de chamadas ao nosso servidor, erros e eventos de conexão Bluetooth com sensores
-  (por exemplo, cinta cardíaca), incluindo leituras agregadas de frequência cardíaca, para
-  identificar e corrigir falhas. Não registramos nome, e-mail, localização ou rotas. Os dados
-  ficam ligados a um identificador pseudônimo, são guardados no Supabase e apagados
-  automaticamente após 14 dias (30 dias em sessões de teste autorizadas). Você pode desativar
-  a qualquer momento em Preferências > Diagnóstico do app."
+- Política de privacidade: atualizada em `content/legal/privacyData.ts` (dados coletados, base
+  legal, Supabase como operador, retenção de 7 dias, como desativar).
 
 ## 8. Custo e desempenho
 
 - ~200 eventos por sessão em `sampled`, 2 a 5 mil em `full`; ~400 B por linha.
-  1.000 usuários x 1 sessão/dia x 200 x 14 dias ~ 2,8 M linhas, ~1,2 GB com índices.
+  Com `full` para todos: 100 usuários x 1 sessão/dia x 3.000 x 7 dias ~ 2,1 M linhas,
+  ~0,9 GB com índices. Baixar `default_level`/`sample_rate` se chegar perto do limite do plano.
   Baixar `sample_rate` se chegar perto do limite do plano.
 - Chamadas à função: 1 a cada 15-30 s por sessão ativa, só com eventos pendentes.
 - No aparelho: registrar é push em array; AsyncStorage no máximo a cada 5 s; corpos só em
@@ -219,22 +224,22 @@ Script `scripts/trace-show.sh <session_id|user_id> [--since 2h]` usando
    Supabase local: eventos chegam e nada sensível aparece.
 4. Consentimento em Preferências; `docs/telemetria/compliance.md`; script.
 5. `npx tsc --noEmit` e `npx eslint .`.
-6. Produção (com aprovação explícita, fora deste escopo): migração com `enabled=false`;
-   OTA; ligar `trace_overrides` só para Pedro e o testador da cinta; depois `enabled=true`
-   em `sampled` com `sample_rate` baixo.
+6. Produção (com aprovação explícita, fora deste escopo): validação jurídica (compliance.md),
+   migração (`enabled=true`, `default_level='full'`) e OTA.
 
 ## 11. Decisões para confirmar
 
-- Retenção 14 dias (30 em `full`).
-- `sampled` guarda 10% das sessões completas.
+- Decidido: `full` para todos, retenção de 7 dias, partição diária, legítimo interesse com
+  oposição em Preferências.
 - Traces antes do cadastro ficam e são ligados à conta no signup.
 - FC crua só em `full`.
 - Nenhuma lib nova.
 
 ## 12. Implementação (branch `feat/telemetry`)
 
-- Migração `20261202120000_app_traces.sql`: tabelas, `link_install_traces`, view
-  `trace_sessions`, retenção pg_cron. Coluna `mode` adicionada para a retenção de 30 dias.
+- Migração `20261202120000_app_traces.sql`: tabela particionada por dia,
+  `maintain_app_traces_partitions`, `link_install_traces`, view `trace_sessions`, job pg_cron.
+  Testes SQL em `supabase/tests/app_traces.sql`.
 - Função `trace-ingest` + lógica pura em `supabase/functions/_shared/trace/` (scrub, validação,
   nível, cotas). O client importa o mesmo `scrub.ts`.
 - Client em `lib/trace/`: `trace.ts` (API), `traceBuffer.ts`, `traceRules.ts`, `traceStorage.ts`,

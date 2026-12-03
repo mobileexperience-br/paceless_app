@@ -26,7 +26,7 @@ let cachedConfig: { value: TraceConfig | null; at: number } | null = null;
 
 async function loadConfig(admin: SupabaseClient): Promise<TraceConfig | null> {
   if (cachedConfig && Date.now() - cachedConfig.at < CONFIG_TTL_MS) return cachedConfig.value;
-  const { data, error } = await admin.from('trace_config').select('enabled, sample_rate, max_events_per_session').maybeSingle();
+  const { data, error } = await admin.from('trace_config').select('enabled, default_level, sample_rate, max_events_per_session').maybeSingle();
   if (error) throw new UnavailableError('config');
   cachedConfig = { value: (data as TraceConfig | null) ?? null, at: Date.now() };
   return cachedConfig.value;
@@ -41,7 +41,7 @@ async function loadOverride(admin: SupabaseClient, userId: string | null): Promi
 
 async function countSince(admin: SupabaseClient, column: string, value: string, since: Date | null): Promise<number> {
   let query = admin.from('app_traces').select('id', { count: 'exact', head: true }).eq(column, value);
-  if (since) query = query.gte('received_at', since.toISOString());
+  if (since) query = query.gte('created_at', since.toISOString());
   const { count, error } = await query;
   if (error || count === null) throw new UnavailableError('quota');
   return count;

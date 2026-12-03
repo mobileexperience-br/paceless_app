@@ -37,11 +37,14 @@ describe('ingest', () => {
 
   it('resolve o nível com kill switch e override vencido', () => {
     const now = new Date('2026-12-02T12:00:00Z');
-    const config = { enabled: true, sample_rate: 0.1, max_events_per_session: 5000 };
+    const config = { enabled: true, default_level: 'full' as const, sample_rate: 1, max_events_per_session: 5000 };
     assert.equal(resolveLevel(null, null, now), 'off');
     assert.equal(resolveLevel({ ...config, enabled: false }, { level: 'full', expires_at: '2027-01-01T00:00:00Z' }, now), 'off');
     assert.equal(resolveLevel(config, { level: 'full', expires_at: '2027-01-01T00:00:00Z' }, now), 'full');
-    assert.equal(resolveLevel(config, { level: 'full', expires_at: '2026-12-01T00:00:00Z' }, now), 'sampled');
+    assert.equal(resolveLevel(config, { level: 'full', expires_at: '2026-12-01T00:00:00Z' }, now), 'full');
+    assert.equal(resolveLevel(config, { level: 'sampled', expires_at: '2027-01-01T00:00:00Z' }, now), 'sampled');
+    assert.equal(resolveLevel(config, { level: 'off', expires_at: '2027-01-01T00:00:00Z' }, now), 'off');
+    assert.equal(resolveLevel({ ...config, default_level: 'sampled' }, null, now), 'sampled');
     assert.equal(flushMsFor('full'), 15000);
   });
 

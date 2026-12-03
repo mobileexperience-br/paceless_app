@@ -135,7 +135,7 @@ export default function PreferencesScreen(): ReactElement {
           }}
         />
         <Text variant="caption" color={colors.textSecondary}>
-          Registra eventos técnicos (telas, chamadas ao servidor, erros e conexão Bluetooth) para corrigir falhas. Não registramos nome, e-mail, localização nem rotas. Os dados são apagados em até 30 dias.
+          Registra eventos técnicos (telas, chamadas ao servidor, erros e conexão Bluetooth, incluindo leituras da cinta cardíaca) para encontrar e corrigir falhas. Não registramos nome, e-mail, localização nem rotas. Os dados são apagados em até 7 dias. Desative para parar a coleta.
         </Text>
       </View>
     </Screen>

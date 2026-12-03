@@ -16,7 +16,7 @@ let lastPersist = 0;
 let pending = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
-let consentSnapshot = false;
+let consentSnapshot = true;
 
 function isEvent(value: unknown): value is TraceEvent {
   return typeof value === 'object' && value !== null && 'kind' in value && 'name' in value && 'occurred_at' in value;
@@ -47,7 +47,7 @@ export async function loadTraceStorage(): Promise<void> {
       await AsyncStorage.setItem(INSTALL_KEY, installId);
     }
     applyTraceSettings(parseSettings(value(SETTINGS_KEY)));
-    const consent = value(CONSENT_KEY) === 'true';
+    const consent = value(CONSENT_KEY) !== 'false';
     setTraceConsentState(consent);
     consentSnapshot = consent;
     listeners.forEach((listener) => {
