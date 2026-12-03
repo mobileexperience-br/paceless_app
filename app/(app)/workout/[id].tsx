@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { useKeepAwake } from 'expo-keep-awake';
+import { useSafeKeepAwake } from '@/hooks/useSafeKeepAwake';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FocusedSystemBars } from '@/components/SystemBars';
 import { SlideToFinish } from '@/components/workout/SlideToFinish';
@@ -43,7 +43,7 @@ import type { DistanceUnit } from '@/types/preferences';
 const MS_PER_SECOND = 1000;
 
 function WorkoutContent({ resumed, planSessionId, userId }: { resumed: ResumableSession | null; planSessionId: string | null; userId: string }): ReactElement {
-  useKeepAwake();
+  useSafeKeepAwake('workout');
   const router = useRouter();
   useWorkoutPresence();
   const { showGpsHelp } = useWorkoutDialogs();
