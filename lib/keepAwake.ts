@@ -19,9 +19,10 @@ function ignoreRejection(call: () => Promise<void>): Promise<void> {
 export function createKeepAwake(api: KeepAwakeApi, tag: string): KeepAwakeController {
   let active = false;
   return {
-    activate: (): Promise<void> => {
+    activate: async (): Promise<void> => {
       active = true;
-      return ignoreRejection(() => api.activate(tag));
+      await ignoreRejection(() => api.deactivate(tag));
+      await ignoreRejection(() => api.activate(tag));
     },
     deactivate: (): Promise<void> => {
       if (!active) return Promise.resolve();

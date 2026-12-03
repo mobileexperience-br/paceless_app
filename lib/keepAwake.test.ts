@@ -20,7 +20,7 @@ describe('createKeepAwake', () => {
     const keepAwake = createKeepAwake(api, 'workout');
     await keepAwake.activate();
     await keepAwake.deactivate();
-    assert.deepEqual(calls, ['activate:workout', 'deactivate:workout']);
+    assert.deepEqual(calls, ['deactivate:workout', 'activate:workout', 'deactivate:workout']);
   });
 
   it('swallows a rejected deactivate', async () => {
@@ -40,6 +40,18 @@ describe('createKeepAwake', () => {
     const keepAwake = createKeepAwake(api, 'workout');
     await keepAwake.activate();
     await assert.doesNotReject(keepAwake.deactivate());
+  });
+
+  it('clears a stale tag before activating', async () => {
+    const { api, calls } = fakeApi();
+    await createKeepAwake(api, 'workout').activate();
+    assert.deepEqual(calls, ['deactivate:workout', 'activate:workout']);
+  });
+
+  it('still activates when the stale clear rejects', async () => {
+    const { api, calls } = fakeApi({ deactivate: () => Promise.reject(activityGone) });
+    await createKeepAwake(api, 'workout').activate();
+    assert.deepEqual(calls, ['activate:workout']);
   });
 
   it('skips deactivate when never activated', async () => {
