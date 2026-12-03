@@ -1,43 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { subscribeActivityChanges } from '@/lib/activityQueue';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { fetchActivePlan } from '@/lib/planQueries';
+import { FOCUS_FRESH_MS, keepIfSame } from '@/lib/sameData';
+import { createSharedQuery } from '@/lib/sharedQuery';
 import { withTimeout } from '@/lib/timeout';
 import type { ActivePlan } from '@/types/training';
 import { supabase } from '@/lib/supabase';
 
 const LOAD_ERROR = OFFLINE_MESSAGE;
 const NOT_CONFIGURED = 'Serviço não configurado.';
+const PLAN_KEY = 'active';
 
-interface PlanCache {
-  userId: string;
-  plan: ActivePlan | null;
-}
-
-let cache: PlanCache | null = null;
-let lastUserId: string | null = null;
-
-function currentCache(): PlanCache | null {
-  return cache !== null && cache.userId === lastUserId ? cache : null;
-}
-
-function handleAuthChange(event: AuthChangeEvent, session: Session | null): void {
-  const userId = session?.user.id ?? null;
-  if (event === 'SIGNED_OUT' || userId !== lastUserId || userId !== (cache?.userId ?? null)) {
-    cache = null;
-  }
-  lastUserId = userId;
-}
+const planQuery = createSharedQuery<ActivePlan | null>(() => withTimeout(fetchActivePlan()), FOCUS_FRESH_MS);
 
 if (supabase) {
-  supabase.auth.onAuthStateChange(handleAuthChange);
+  supabase.auth.onAuthStateChange((event) => {
+    if (event !== 'TOKEN_REFRESHED') planQuery.invalidate();
+  });
 }
 
+subscribeActivityChanges(() => {
+  planQuery.invalidate();
+});
+
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') planQuery.invalidate();
+});
+
 export function clearActivePlanCache(): void {
-  cache = null;
+  planQuery.invalidate();
 }
 
 export interface UseActivePlan {
@@ -52,63 +46,61 @@ interface UseActivePlanOptions {
 }
 
 export function useActivePlan({ live = true }: UseActivePlanOptions = {}): UseActivePlan {
-  const [plan, setPlan] = useState<ActivePlan | null>(() => currentCache()?.plan ?? null);
-  const [loading, setLoading] = useState<boolean>(() => currentCache() === null);
+  const [plan, setPlan] = useState<ActivePlan | null>(() => planQuery.peek(PLAN_KEY) ?? null);
+  const [loading, setLoading] = useState<boolean>(() => planQuery.peek(PLAN_KEY) === undefined);
   const [error, setError] = useState<string | null>(null);
 
-  const requestRef = useRef<number>(0);
+  useEffect(
+    () =>
+      planQuery.subscribe((_key, next) => {
+        setPlan((previous) => keepIfSame(previous, next));
+        setError(null);
+        setLoading(false);
+      }),
+    [],
+  );
 
-  const reload = useCallback(async (): Promise<ActivePlan | null> => {
+  const load = useCallback(async (force: boolean): Promise<ActivePlan | null> => {
     if (!supabase) {
       setError(NOT_CONFIGURED);
       setLoading(false);
       return null;
     }
-    requestRef.current += 1;
-    const requestId = requestRef.current;
-    const isLatest = (): boolean => requestId === requestRef.current;
     try {
-      const userId = (await withTimeout(supabase.auth.getSession())).data.session?.user.id ?? null;
-      const next = await withTimeout(fetchActivePlan());
-      if (!isLatest()) return next;
-      cache = userId ? { userId, plan: next } : null;
-      setPlan(next);
-      setError(null);
-      return next;
+      return await planQuery.fetch(PLAN_KEY, force);
     } catch {
-      if (!isLatest()) return null;
-      if (cache === null) {
-        setPlan(null);
-      }
+      if (planQuery.peek(PLAN_KEY) === undefined) setPlan(null);
       setError(LOAD_ERROR);
       return null;
     } finally {
-      if (isLatest()) setLoading(false);
+      setLoading(false);
     }
   }, []);
 
+  const reload = useCallback((): Promise<ActivePlan | null> => load(true), [load]);
+
   useFocusEffect(
     useCallback((): void => {
-      if (live) void reload();
-    }, [live, reload]),
+      if (!live) return;
+      const cached = planQuery.peek(PLAN_KEY);
+      if (cached !== undefined) setPlan((previous) => keepIfSame(previous, cached));
+      void load(false);
+    }, [live, load]),
   );
 
   useEffect((): (() => void) | undefined => {
     if (!live) return undefined;
-    return subscribeActivityChanges(() => {
-      void reload();
+    const stopActivities = subscribeActivityChanges(() => {
+      void load(false);
     });
-  }, [live, reload]);
-
-  useEffect((): (() => void) | undefined => {
-    if (!live) return undefined;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void reload();
+      if (state === 'active') void load(false);
     });
     return () => {
+      stopActivities();
       subscription.remove();
     };
-  }, [live, reload]);
+  }, [live, load]);
 
   return { plan, loading, error, reload };
 }

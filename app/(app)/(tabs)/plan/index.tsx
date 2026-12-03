@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Settings } from 'lucide-react-native';
@@ -40,6 +40,12 @@ export default function PlanScreen(): ReactElement {
   const level = profile?.level ?? null;
   const levelUnavailable = level !== null && !isEligibleLevel(level);
 
+  const weekStatus = useMemo(
+    () => (week.status !== null && plan !== null ? withRunCounts(week.status, currentWeekRunCounts(plan)) : null),
+    [week.status, plan],
+  );
+  const next = useMemo(() => (plan !== null ? nextSession(plan, today) : null), [plan, today]);
+
   const afterWeekAction = (action: () => Promise<void>): void => {
     void action().then(() => reload());
   };
@@ -69,7 +75,6 @@ export default function PlanScreen(): ReactElement {
 
   const weekNumber = currentWeekNumber(plan);
   const currentWeek = findWeek(plan, weekNumber);
-  const next = nextSession(plan, today);
   const isToday = next?.date === today;
   const delayed = hasMissedRunSessions(plan, today);
   const startsOn = planStartsOn(plan, today);
@@ -89,9 +94,9 @@ export default function PlanScreen(): ReactElement {
           attempt={week.status?.currentAttempt ?? 1}
         />
 
-        {week.status !== null && startsOn === null ? (
+        {weekStatus !== null && startsOn === null ? (
           <WeekStatusCard
-            status={withRunCounts(week.status, currentWeekRunCounts(plan))}
+            status={weekStatus}
             busy={week.busy}
             error={week.error}
             onAdvance={() => {

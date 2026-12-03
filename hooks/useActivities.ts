@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import {
   activitySelect,
   draftToActivity,
@@ -15,9 +16,43 @@ import { useSession } from '@/hooks/useSession';
 import { isNetworkFailure } from '@/lib/functionErrorCode';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
+import { FOCUS_FRESH_MS, keepIfSame } from '@/lib/sameData';
+import { createSharedQuery } from '@/lib/sharedQuery';
 import { withTimeout } from '@/lib/timeout';
 
 const FETCH_LIMIT = 200;
+const LOAD_ERROR = 'Não foi possível carregar suas atividades.';
+
+async function fetchRemote(): Promise<Activity[]> {
+  if (!supabase) throw new Error('Serviço não configurado.');
+  const { data, error } = await withTimeout(
+    supabase
+      .from('activities')
+      .select(activitySelect)
+      .order('started_at', { ascending: false })
+      .limit(FETCH_LIMIT),
+  ).catch(() => {
+    throw new Error(OFFLINE_MESSAGE);
+  });
+  if (error) throw new Error(isNetworkFailure(error) ? OFFLINE_MESSAGE : LOAD_ERROR);
+  return parseActivities(data);
+}
+
+const remoteQuery = createSharedQuery<Activity[]>(fetchRemote, FOCUS_FRESH_MS);
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event !== 'TOKEN_REFRESHED') remoteQuery.invalidate();
+  });
+}
+
+subscribeActivityChanges(() => {
+  remoteQuery.invalidate();
+});
+
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') remoteQuery.invalidate();
+});
 
 interface UseActivities {
   activities: Activity[];
@@ -33,72 +68,69 @@ interface UseActivities {
 export function useActivities(): UseActivities {
   const { user } = useSession();
   const userId = user?.id ?? null;
-  const [remote, setRemote] = useState<Activity[]>([]);
+  const key = userId ?? '';
+  const [remote, setRemote] = useState<Activity[]>(() => remoteQuery.peek(key) ?? []);
   const [pending, setPending] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(() => remoteQuery.peek(key) === undefined);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [quotaBlocked, setQuotaBlocked] = useState<boolean>(false);
-  const requestRef = useRef<number>(0);
 
   const readPending = useCallback(async (): Promise<void> => {
     const queue = await readQueue();
     if (queue === null) return;
     const mine = queue.filter((draft) => draft.user_id === userId);
-    setPending(mine.map(draftToActivity));
+    const drafts = mine.map(draftToActivity);
+    setPending((previous) => keepIfSame(previous, drafts));
     setQuotaBlocked(mine.length > 0 && activityQuotaBlocked());
   }, [userId]);
 
-  const flushInBackground = useCallback((): void => {
-    void flushPendingActivities()
-      .then(() => readPending())
-      .catch(() => undefined);
-  }, [readPending]);
-
-  const fetchAll = useCallback(async (): Promise<void> => {
-    requestRef.current += 1;
-    const requestId = requestRef.current;
-    const isLatest = (): boolean => requestId === requestRef.current;
-    await readPending();
-    if (!supabase) {
-      if (!isLatest()) return;
-      setRemote([]);
-      setError('Serviço não configurado.');
-      return;
-    }
-    flushInBackground();
-    try {
-      const { data, error: queryError } = await withTimeout(
-        supabase
-          .from('activities')
-          .select(activitySelect)
-          .order('started_at', { ascending: false })
-          .limit(FETCH_LIMIT),
-      );
-      if (!isLatest()) return;
-      if (queryError) {
-        setError(isNetworkFailure(queryError) ? OFFLINE_MESSAGE : 'Não foi possível carregar suas atividades.');
-        return;
-      }
-      setRemote(parseActivities(data));
-      setError(null);
-    } catch {
-      if (!isLatest()) return;
-      setError(OFFLINE_MESSAGE);
-    }
-  }, [flushInBackground, readPending]);
-
   useEffect(
     () =>
-      subscribeActivityChanges(() => {
-        void fetchAll();
+      remoteQuery.subscribe((fetchedKey, next) => {
+        if (fetchedKey !== key) return;
+        setRemote((previous) => keepIfSame(previous, next));
+        setError(null);
       }),
-    [fetchAll],
+    [key],
   );
+
+  const fetchAll = useCallback(async (force: boolean): Promise<void> => {
+    if (!force && remoteQuery.isFresh(key)) {
+      const cached = remoteQuery.peek(key);
+      if (cached !== undefined) setRemote((previous) => keepIfSame(previous, cached));
+      return;
+    }
+    await readPending();
+    if (supabase) {
+      void flushPendingActivities()
+        .then(() => readPending())
+        .catch(() => undefined);
+    }
+    try {
+      await remoteQuery.fetch(key, force);
+    } catch (failure) {
+      if (!supabase) setRemote([]);
+      setError(failure instanceof Error ? failure.message : LOAD_ERROR);
+    }
+  }, [key, readPending]);
+
+  useEffect((): (() => void) => {
+    const stopActivities = subscribeActivityChanges(() => {
+      void fetchAll(false);
+    });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void fetchAll(false);
+    });
+    return () => {
+      stopActivities();
+      subscription.remove();
+    };
+  }, [fetchAll]);
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      await fetchAll();
+      await fetchAll(false);
     } finally {
       setLoading(false);
     }
@@ -107,7 +139,7 @@ export function useActivities(): UseActivities {
   const refresh = useCallback(async (): Promise<void> => {
     setRefreshing(true);
     try {
-      await fetchAll();
+      await fetchAll(true);
     } finally {
       setRefreshing(false);
     }

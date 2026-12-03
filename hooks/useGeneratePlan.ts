@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { clearPlanCaches } from '@/hooks/usePlanWeekStatus';
 import { track } from '@/lib/analytics';
 import { templateVersionLabel } from '@/lib/analyticsRules';
 import { isRecord } from '@/lib/activities';
@@ -107,6 +108,7 @@ export function useGeneratePlan(): UseGeneratePlan {
       const previous = await previousPlanSnapshot();
       return await invokeGenerate(force, previous);
     } finally {
+      clearPlanCaches();
       setGenerating(false);
     }
   }, []);

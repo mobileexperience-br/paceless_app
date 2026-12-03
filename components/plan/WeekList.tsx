@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { memo, useMemo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarDays, CircleCheck, Lock } from 'lucide-react-native';
@@ -22,10 +22,11 @@ function weekRangeLabel(plan: ActivePlan, week: ActivePlan['weeks'][number]): st
   return `${formatDayCaption(start)} – ${formatDayCaption(addDays(start, 6))}`;
 }
 
-export function WeekList({ plan }: WeekListProps): ReactElement {
+function WeekListView({ plan }: WeekListProps): ReactElement {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
+  const rangeLabels = useMemo(() => plan.weeks.map((week) => weekRangeLabel(plan, week)), [plan]);
   const isFree = plan.tier === 'free';
   const hasLocked = isFree && plan.fullWeeks > plan.weeks.length;
   const lockedNumbers = hasLocked
@@ -49,7 +50,7 @@ export function WeekList({ plan }: WeekListProps): ReactElement {
             <ListRow
               key={week.weekNumber}
               title={`Semana ${String(week.weekNumber)}`}
-              subtitle={weekRangeLabel(plan, week)}
+              subtitle={rangeLabels[index] ?? ''}
               value={`${String(week.done)}/${String(week.total)}`}
               leading={
                 complete ? (
@@ -94,3 +95,5 @@ const makeStyles = createStyles(() =>
     },
   }),
 );
+
+export const WeekList = memo(WeekListView);
