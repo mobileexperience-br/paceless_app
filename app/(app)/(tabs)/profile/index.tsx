@@ -1,5 +1,6 @@
-import { useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useState, type ReactElement } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import { useRouter, type Href } from 'expo-router';
 import { LogOut } from 'lucide-react-native';
 import { useManageSubscription } from '@/hooks/useManageSubscription';
@@ -8,8 +9,10 @@ import { useProfile } from '@/hooks/useProfile';
 import { useDialog } from '@/hooks/useDialog';
 import { useSession } from '@/hooks/useSession';
 import { Avatar, Card, ListRow, Screen, ScreenTitle, Text } from '@/components';
-import { layout, sizes } from '@/theme';
+import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useSecretTap } from '@/hooks/useSecretTap';
+import { BuildInfoModal } from '@/components/buildInfo/BuildInfoModal';
 
 interface MenuItem {
   label: string;
@@ -35,6 +38,11 @@ export default function ProfileScreen(): ReactElement {
   const [signingOut, setSigningOut] = useState(false);
   const [checking, setChecking] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [infoVisible, setInfoVisible] = useState(false);
+  const openInfo = useCallback(() => {
+    setInfoVisible(true);
+  }, []);
+  const onVersionTap = useSecretTap(openInfo);
 
   const runSignOut = (): void => {
     setSignOutError(null);
@@ -131,7 +139,18 @@ export default function ProfileScreen(): ReactElement {
             {error ?? signOutError}
           </Text>
         ) : null}
+        <Pressable onPress={onVersionTap} style={styles.version} accessibilityRole="text">
+          <Text variant="label" color={colors.textSecondary} center>
+            {`Versão ${Constants.expoConfig?.version ?? '—'}`}
+          </Text>
+        </Pressable>
       </View>
+      <BuildInfoModal
+        visible={infoVisible}
+        onClose={(): void => {
+          setInfoVisible(false);
+        }}
+      />
     </Screen>
   );
 }
@@ -140,5 +159,8 @@ const styles = StyleSheet.create({
   body: {
     paddingHorizontal: layout.screenPadding,
     gap: layout.cardGap,
+  },
+  version: {
+    paddingVertical: spacing.md,
   },
 });
