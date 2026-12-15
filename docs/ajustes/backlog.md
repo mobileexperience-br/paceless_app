@@ -10,6 +10,7 @@ Status: `aberto` · `em andamento` · `feito (aguardando OTA)` · `publicado`
 | 2 | Detalhe da atividade | Pouco detalhado comparado a outros apps (vídeo do Pedro 2026-12-14) | Pedro | feat/activity-detail | no web (chore/ajustes) |
 | 3 | Build info | Rótulo "Mensagem do update" mostra o ID do grupo; renomear para "Grupo do update" | Revisão interna | — | aberto |
 | 4 | Treino | Diálogo "Retomar treino?" do botão iniciar não fecha com o voltar do Android | QA A12 | — | aberto |
+| 5 | Página conta-confirmada (paceless.pages.dev) | No computador tenta abrir `paceless://` e o navegador mostra o diálogo xdg-open; no desktop deve só confirmar e orientar a entrar | Teste web do usuário 2026-12-15 | — | aberto |
 
 ## Como adicionar
 
