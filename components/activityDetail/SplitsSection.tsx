@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Flag } from 'lucide-react-native';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { splitBarShares, splitPace } from '@/lib/activityDetail/derive';
@@ -33,7 +34,7 @@ export function SplitsSection({ splits, heartRates, unit }: SplitsSectionProps):
   const showHeartRate = heartRates.some((value) => value !== null);
 
   return (
-    <DetailSection title="Parciais">
+    <DetailSection title="Parciais" icon={Flag}>
       <View style={[styles.row, { borderBottomColor: colors.border }]}>
         <Text variant="captionStrong" color={colors.textSecondary} style={styles.index}>
           {unit === 'mi' ? 'Mi' : 'Km'}

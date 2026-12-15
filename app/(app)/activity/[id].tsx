@@ -32,16 +32,17 @@ export default function ActivityDetailScreen(): ReactElement {
         />
       );
     }
+    const hasCharts = detail.splits.length > 0 || samples.length > 0 || detail.route.length > 1;
     const sections = [
-      <DetailSummary key="summary" detail={detail} unit={distanceUnit} />,
+      <DetailSummary key="summary" detail={detail} unit={distanceUnit} hasHeartRateChart={samples.length > 0} hasCharts={hasCharts} />,
       <SplitsSection key="splits" splits={detail.splits} heartRates={heartRateBySplit(detail.splits, samples, detail.route, detail.startedAt.getTime())} unit={distanceUnit} />,
       <PaceSection key="pace" detail={detail} unit={distanceUnit} />,
       <HeartRateSection
         key="heart"
         samples={samples}
-        avgHeartRate={detail.avgHeartRate}
         maxHeartRate={detail.maxHeartRate}
         profileMaxHeartRate={profile?.max_heart_rate ?? null}
+        durationSeconds={detail.durationSeconds}
       />,
     ];
     return (

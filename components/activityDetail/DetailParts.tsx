@@ -1,22 +1,51 @@
-import type { ReactElement, ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Info, type LucideIcon } from 'lucide-react-native';
+import { Dialog } from '@/components/dialog/Dialog';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { layout, sizes, spacing } from '@/theme';
+import { layout, radius, shadows, sizes, spacing } from '@/theme';
 
 interface DetailSectionProps {
   title: string;
+  icon: LucideIcon;
+  info?: string;
   children: ReactNode;
 }
 
-export function DetailSection({ title, children }: DetailSectionProps): ReactElement {
-  const { colors } = useTheme();
+export function DetailSection({ title, icon: Icon, info, children }: DetailSectionProps): ReactElement {
+  const { colors, scheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const surface = scheme === 'dark' ? { borderWidth: sizes.hairline, borderColor: colors.border } : shadows.card;
   return (
-    <View style={[styles.section, { borderTopColor: colors.border }]}>
-      <Text variant="title2" header style={styles.title}>
-        {title}
-      </Text>
+    <View style={[styles.section, surface, { backgroundColor: colors.surface }]}>
+      <View style={styles.titleRow}>
+        <Icon size={sizes.iconMd} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
+        <Text variant="title3" header style={styles.titleText}>
+          {title}
+        </Text>
+        {info !== undefined ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`O que significa ${title}`}
+            hitSlop={sizes.hitSlop}
+            onPress={() => { setOpen(true); }}
+            style={styles.info}
+          >
+            <Info size={sizes.iconMd} color={colors.textSecondary} strokeWidth={sizes.iconStroke} />
+          </Pressable>
+        ) : null}
+      </View>
       {children}
+      {info !== undefined ? (
+        <Dialog
+          visible={open}
+          title={title}
+          message={info}
+          actions={[{ label: 'Entendi', variant: 'primary', onPress: (): void => { setOpen(false); } }]}
+          onDismiss={() => { setOpen(false); }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -26,8 +55,9 @@ export interface LabeledValue {
   value: string;
 }
 
-export function ValueRows({ rows }: { rows: readonly LabeledValue[] }): ReactElement {
+export function ValueRows({ rows }: { rows: readonly LabeledValue[] }): ReactElement | null {
   const { colors } = useTheme();
+  if (rows.length === 0) return null;
   return (
     <View style={styles.rows}>
       {rows.map((row) => (
@@ -42,16 +72,24 @@ export function ValueRows({ rows }: { rows: readonly LabeledValue[] }): ReactEle
   );
 }
 
-export function MetricGrid({ items }: { items: readonly LabeledValue[] }): ReactElement {
+interface MetricRowProps {
+  items: readonly LabeledValue[];
+  hero?: boolean;
+}
+
+export function MetricRow({ items, hero = false }: MetricRowProps): ReactElement | null {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  if (items.length === 0) return null;
+  const stacked = fontScale > sizes.fontScaleSingleColumn;
   return (
-    <View style={styles.grid}>
+    <View style={[styles.metricRow, stacked && styles.stacked]}>
       {items.map((item) => (
-        <View key={item.label} style={[styles.cell, { borderBottomColor: colors.border }]}>
+        <View key={item.label} style={[styles.metric, !stacked && styles.metricFlex]}>
           <Text variant="caption" color={colors.textSecondary}>
             {item.label}
           </Text>
-          <Text variant="metric" numberOfLines={1} adjustsFontSizeToFit>
+          <Text variant={hero ? 'metricHero' : 'metric'} style={styles.tabular}>
             {item.value}
           </Text>
         </View>
@@ -62,12 +100,26 @@ export function MetricGrid({ items }: { items: readonly LabeledValue[] }): React
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: layout.sectionGap,
-    paddingTop: layout.sectionGap,
-    borderTopWidth: sizes.hairline,
+    marginTop: layout.cardGap,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
   },
-  title: {
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.lg,
+  },
+  titleText: {
+    flex: 1,
+  },
+  info: {
+    width: sizes.touchTarget,
+    height: sizes.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: -spacing.md,
+    marginRight: -spacing.md,
   },
   rows: {
     marginTop: spacing.lg,
@@ -78,15 +130,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  grid: {
+  metricRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    gap: spacing.md,
     marginTop: spacing.lg,
   },
-  cell: {
-    width: '50%',
-    paddingVertical: spacing.md,
+  stacked: {
+    flexDirection: 'column',
+  },
+  metric: {
     gap: spacing.xs,
-    borderBottomWidth: sizes.hairline,
+  },
+  metricFlex: {
+    flex: 1,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
 });
