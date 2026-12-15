@@ -6,10 +6,11 @@ import {
   heartRateBySplit,
   heartRateSeries,
   paceSeries,
+  splitBarShares,
   sampleStats,
   zoneShares,
 } from './derive.ts';
-import { parseActivityDetail, parseSamples, parseSplits } from './parse.ts';
+import { activityDetailSelect, parseActivityDetail, parseSamples, parseSplits } from './parse.ts';
 
 const METERS_PER_DEGREE_LAT = 111195;
 
@@ -33,6 +34,17 @@ describe('fastestSplitPace', () => {
 
   it('retorna null sem parciais', () => {
     assert.equal(fastestSplitPace([]), null);
+  });
+});
+
+describe('splitBarShares', () => {
+  it('não deixa parcial curta virar a referência da barra', () => {
+    const splits = [
+      { index: 1, meters: 1000, seconds: 300 },
+      { index: 2, meters: 1000, seconds: 360 },
+      { index: 3, meters: 40, seconds: 10 },
+    ];
+    assert.deepEqual(splitBarShares(splits).map((share) => Number(share.toFixed(3))), [1, 0.833, 1]);
   });
 });
 
@@ -60,6 +72,12 @@ describe('paceSeries', () => {
       index >= 10 ? { ...point, timestamp: point.timestamp + 600000 } : point,
     );
     for (const point of paceSeries(route, 500)) assert.ok(Math.abs(point.y - 300) < 1);
+  });
+
+  it('termina o eixo na distância salva da atividade', () => {
+    const series = paceSeries(straightRoute(41, 25, 7500), 950);
+    const last = series.at(-1);
+    assert.ok(last !== undefined && last.x <= 950 && last.x > 900);
   });
 
   it('retorna vazio sem rota', () => {
@@ -94,11 +112,28 @@ describe('heart rate', () => {
       { index: 1, meters: 1000, seconds: 90 },
       { index: 2, meters: 1000, seconds: 120 },
     ];
-    assert.deepEqual(heartRateBySplit(splits, samples), [120, 170]);
+    assert.deepEqual(heartRateBySplit(splits, samples, [], 0), [120, 170]);
+  });
+
+  it('alinha FC às parciais pelo tempo da rota mesmo com pausa', () => {
+    const pauseMs = 600000;
+    const route = straightRoute(81, 25, 7500).map((point, index) =>
+      index >= 41 ? { ...point, timestamp: point.timestamp + pauseMs } : point,
+    );
+    const splits = [
+      { index: 1, meters: 1000, seconds: 300 },
+      { index: 2, meters: 1000, seconds: 300 },
+    ];
+    const paused = [
+      { tOffsetS: 100, bpm: 150 },
+      { tOffsetS: 700, bpm: 90 },
+      { tOffsetS: 1000, bpm: 170 },
+    ];
+    assert.deepEqual(heartRateBySplit(splits, paused, route, 0), [150, 130]);
   });
 
   it('marca parcial sem amostra como null', () => {
-    assert.deepEqual(heartRateBySplit([{ index: 1, meters: 1000, seconds: 30 }], [{ tOffsetS: 40, bpm: 150 }]), [null]);
+    assert.deepEqual(heartRateBySplit([{ index: 1, meters: 1000, seconds: 30 }], [{ tOffsetS: 40, bpm: 150 }], [], 0), [null]);
   });
 
   it('reduz a série mantendo a média', () => {
@@ -131,14 +166,14 @@ describe('parse', () => {
       perceived_effort: null,
       source: 'garmin',
       source_name: 'Garmin',
-      device_name: 'Garmin fenix 8',
       user_plan_workout: null,
     });
     assert.equal(detail?.title, 'Corrida');
     assert.equal(detail?.distanceMeters, 5000);
     assert.deepEqual(detail?.route, []);
     assert.deepEqual(detail?.splits, []);
-    assert.equal(detail?.deviceName, 'Garmin fenix 8');
+    assert.equal(detail?.sourceName, 'Garmin');
+    assert.ok(!activityDetailSelect.includes('device_name'));
   });
 
   it('descarta parciais e amostras inválidas e ordena amostras', () => {

@@ -46,7 +46,7 @@ function metricsOf(detail: ActivityDetail, unit: DistanceUnit): LabeledValue[] {
 export function DetailSummary({ detail, unit }: DetailSummaryProps): ReactElement {
   const { colors } = useTheme();
   const Icon = icons[detail.type];
-  const origin = detail.deviceName ?? sourceLabel(detail.source, detail.sourceName);
+  const origin = sourceLabel(detail.source, detail.sourceName);
 
   return (
     <View>

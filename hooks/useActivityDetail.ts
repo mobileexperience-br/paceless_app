@@ -9,6 +9,7 @@ import {
   type ActivityDetail,
 } from '@/lib/activityDetail/parse';
 import type { HeartRateSample } from '@/lib/heartRate/heartRateStats.ts';
+import { fetchAllPages } from '@/lib/activityDetail/pages';
 import { isNetworkFailure } from '@/lib/functionErrorCode';
 import { OFFLINE_MESSAGE } from '@/lib/offlineMessage';
 import { supabase } from '@/lib/supabase';
@@ -29,10 +30,20 @@ interface UseActivityDetail extends Loaded {
 
 async function fetchSamples(id: string): Promise<HeartRateSample[]> {
   if (!supabase) return [];
-  const { data, error } = await withTimeout(
-    supabase.from('activity_samples').select('t_offset_s,hr_bpm').eq('activity_id', id).order('t_offset_s'),
-  );
-  return error ? [] : parseSamples(data);
+  const client = supabase;
+  const rows = await fetchAllPages(async (from, to) => {
+    const { data, error } = await withTimeout(
+      client
+        .from('activity_samples')
+        .select('t_offset_s,hr_bpm')
+        .eq('activity_id', id)
+        .order('t_offset_s')
+        .range(from, to),
+    );
+    if (error) throw error;
+    return data;
+  });
+  return parseSamples(rows);
 }
 
 async function fetchDetail(id: string): Promise<Loaded> {
@@ -46,7 +57,7 @@ async function fetchDetail(id: string): Promise<Loaded> {
   });
   if (error) throw new Error(isNetworkFailure(error) ? OFFLINE_MESSAGE : LOAD_ERROR);
   const detail = parseActivityDetail(data);
-  const samples = detail?.source === 'paceless' ? await fetchSamples(id).catch(() => []) : [];
+  const samples = detail === null ? [] : await fetchSamples(id).catch(() => []);
   return { detail, samples };
 }
 

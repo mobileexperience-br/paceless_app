@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { splitPace } from '@/lib/activityDetail/derive';
+import { splitBarShares, splitPace } from '@/lib/activityDetail/derive';
 import { splitMetersFor, type Split } from '@/lib/splits';
 import { formatDistance, formatPaceForUnit } from '@/lib/units';
 import { radius, sizes, spacing, workout } from '@/theme';
@@ -20,14 +20,14 @@ const EMPTY = '—';
 
 function splitLabel(split: Split, unit: DistanceUnit): string {
   if (split.meters >= splitMetersFor(unit)) return String(split.index);
-  return formatDistance(split.meters, unit, 1);
+  return formatDistance(split.meters, unit, 2);
 }
 
 export function SplitsSection({ splits, heartRates, unit }: SplitsSectionProps): ReactElement | null {
   const { colors } = useTheme();
   if (splits.length === 0) return null;
   const paces = splits.map(splitPace);
-  const fastest = Math.min(...paces);
+  const shares = splitBarShares(splits);
   const showHeartRate = heartRates.some((value) => value !== null);
 
   return (
@@ -47,7 +47,8 @@ export function SplitsSection({ splits, heartRates, unit }: SplitsSectionProps):
         ) : null}
       </View>
       {splits.map((split, position) => {
-        const pace = paces[position] ?? fastest;
+        const pace = paces[position] ?? 0;
+        const share = shares[position] ?? 0;
         const heartRate = heartRates[position] ?? null;
         return (
           <View key={split.index} style={[styles.row, { borderBottomColor: colors.border }]}>
@@ -61,7 +62,7 @@ export function SplitsSection({ splits, heartRates, unit }: SplitsSectionProps):
               <View
                 style={[
                   styles.bar,
-                  { width: `${String(Math.round((fastest / pace) * PERCENT))}%`, backgroundColor: colors.primary },
+                  { width: `${String(Math.round(share * PERCENT))}%`, backgroundColor: colors.primary },
                 ]}
               />
             </View>
