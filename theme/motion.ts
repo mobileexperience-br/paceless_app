@@ -10,7 +10,6 @@ export const motion = {
   sectionStagger: 70,
   sectionDuration: 300,
   sectionOffset: 12,
-  rowOffset: 8,
   barDuration: 500,
   barStagger: 60,
   splitBarDuration: 400,

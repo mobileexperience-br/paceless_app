@@ -54,7 +54,6 @@ export function ActivityRow({ activity, now, index = 0, animateEntrance = false 
     ? FadeInDown.duration(motion.base)
         .delay(staggerDelay(index, motion.stagger))
         .easing(motion.emphasizedDecel)
-        .withInitialValues({ opacity: 0, translateY: motion.rowOffset })
     : null;
 
   return (
