@@ -38,7 +38,7 @@ function heroOf(detail: ActivityDetail, unit: DistanceUnit): LabeledValue[] {
   if (detail.type !== 'strength' && detail.avgPaceSecondsPerKm !== null) {
     items.push({ label: `Ritmo (${paceLabel(unit)})`, value: formatPaceForUnit(detail.avgPaceSecondsPerKm, unit) });
   }
-  items.push({ label: 'Tempo', value: formatElapsed(detail.durationSeconds * MS_PER_SECOND) });
+  items.push({ label: 'Tempo', value: formatElapsed(detail.durationSeconds * MS_PER_SECOND).replace(/^00:/, '').replace(/^0(\d)/, '$1') });
   return items;
 }
 
