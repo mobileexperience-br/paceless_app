@@ -23,28 +23,38 @@ function straightRoute(points: number, metersPerStep: number, msPerStep: number)
 }
 
 describe('fastestSplitPace', () => {
-  it('retorna o menor ritmo, incluindo parcial fracionada', () => {
+  it('ignora parcial fracionada', () => {
     const splits = [
       { index: 1, meters: 1000, seconds: 300 },
       { index: 2, meters: 1000, seconds: 280 },
-      { index: 3, meters: 500, seconds: 130 },
+      { index: 3, meters: 40, seconds: 10 },
     ];
-    assert.equal(fastestSplitPace(splits), 260);
+    assert.equal(fastestSplitPace(splits, 1000), 280);
   });
 
-  it('retorna null sem parciais', () => {
-    assert.equal(fastestSplitPace([]), null);
+  it('retorna null sem parciais completas', () => {
+    assert.equal(fastestSplitPace([], 1000), null);
+    assert.equal(fastestSplitPace([{ index: 1, meters: 500, seconds: 130 }], 1000), null);
   });
 });
 
 describe('splitBarShares', () => {
-  it('não deixa parcial curta virar a referência da barra', () => {
+  it('normaliza entre a mais lenta e a mais rápida com piso', () => {
     const splits = [
       { index: 1, meters: 1000, seconds: 300 },
       { index: 2, meters: 1000, seconds: 360 },
-      { index: 3, meters: 40, seconds: 10 },
+      { index: 3, meters: 1000, seconds: 330 },
+      { index: 4, meters: 40, seconds: 10 },
     ];
-    assert.deepEqual(splitBarShares(splits).map((share) => Number(share.toFixed(3))), [1, 0.833, 1]);
+    assert.deepEqual(splitBarShares(splits, 1000), [1, 0.25, 0.625, null]);
+  });
+
+  it('usa barra cheia quando todas têm o mesmo ritmo', () => {
+    const splits = [
+      { index: 1, meters: 1000, seconds: 300 },
+      { index: 2, meters: 1000, seconds: 300 },
+    ];
+    assert.deepEqual(splitBarShares(splits, 1000), [1, 1]);
   });
 });
 

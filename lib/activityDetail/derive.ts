@@ -21,23 +21,29 @@ const MS_PER_SECOND = 1000;
 const MIN_BUCKET_METERS = 100;
 const TARGET_POINTS = 60;
 const SLOWEST_PACE_SECONDS = 1800;
+const BAR_FLOOR = 0.25;
 const ZONES: readonly HeartRateZone[] = [1, 2, 3, 4, 5];
 
 export function splitPace(split: Split): number {
   return split.seconds / (split.meters / METERS_PER_KM);
 }
 
-export function fastestSplitPace(splits: readonly Split[]): number | null {
-  if (splits.length === 0) return null;
-  return Math.min(...splits.map(splitPace));
+export function fastestSplitPace(splits: readonly Split[], fullMeters: number): number | null {
+  const full = splits.filter((split) => split.meters >= fullMeters);
+  if (full.length === 0) return null;
+  return Math.min(...full.map(splitPace));
 }
 
-export function splitBarShares(splits: readonly Split[]): number[] {
-  const fullMeters = Math.max(0, ...splits.map((split) => split.meters));
-  const full = splits.filter((split) => split.meters >= fullMeters);
-  const fastest = fastestSplitPace(full);
-  if (fastest === null) return [];
-  return splits.map((split) => Math.min(1, fastest / splitPace(split)));
+export function splitBarShares(splits: readonly Split[], fullMeters: number): (number | null)[] {
+  const paces = splits.filter((split) => split.meters >= fullMeters).map(splitPace);
+  if (paces.length === 0) return splits.map(() => null);
+  const fastest = Math.min(...paces);
+  const span = Math.max(...paces) - fastest;
+  return splits.map((split) => {
+    if (split.meters < fullMeters) return null;
+    if (span === 0) return 1;
+    return BAR_FLOOR + (1 - BAR_FLOOR) * ((fastest + span - splitPace(split)) / span);
+  });
 }
 
 export function elapsedSeconds(startedAt: Date, endedAt: Date | null): number | null {

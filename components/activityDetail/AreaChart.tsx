@@ -1,10 +1,13 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useId, useState, type ReactElement } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Line, Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
+import { buildChartGeometry } from '@/lib/activityDetail/chartGeometry';
 import type { ChartPoint } from '@/lib/activityDetail/derive';
-import { sizes, spacing } from '@/theme';
+import { averageY, ticks } from '@/lib/activityDetail/insights';
+import { motion, sizes, spacing } from '@/theme';
 
 interface AreaChartProps {
   points: readonly ChartPoint[];
@@ -12,41 +15,52 @@ interface AreaChartProps {
   invert?: boolean;
   formatY: (value: number) => string;
   formatX: (value: number) => string;
-  accessibilityLabel: string;
+  describe: (min: number, max: number, average: number) => string;
 }
 
 const MIN_POINTS = 2;
+const X_TICKS = 4;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-function buildPaths(points: readonly ChartPoint[], width: number, height: number, invert: boolean): { line: string; area: string } {
-  const xs = points.map((point) => point.x);
-  const ys = points.map((point) => point.y);
-  const minX = Math.min(...xs);
-  const spanX = Math.max(...xs) - minX || 1;
-  const minY = Math.min(...ys);
-  const spanY = Math.max(...ys) - minY || 1;
-  const coords = points.map((point) => {
-    const ratio = (point.y - minY) / spanY;
-    const x = ((point.x - minX) / spanX) * width;
-    const y = (invert ? ratio : 1 - ratio) * height;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  const line = `M${coords.join(' L')}`;
-  return { line, area: `${line} L${String(width)},${String(height)} L0,${String(height)} Z` };
-}
-
-export function AreaChart({ points, color, invert = false, formatY, formatX, accessibilityLabel }: AreaChartProps): ReactElement | null {
+export function AreaChart({ points, color, invert = false, formatY, formatX, describe }: AreaChartProps): ReactElement | null {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const gradientId = `fill${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [width, setWidth] = useState(0);
+  const draw = useSharedValue(reduced ? 1 : 0);
+  const fill = useSharedValue(reduced ? 1 : 0);
+  const ready = width > 0;
+
+  useEffect(() => {
+    if (!ready) return;
+    if (reduced) {
+      draw.value = 1;
+      fill.value = 1;
+      return;
+    }
+    draw.value = withDelay(motion.chartDelay, withTiming(1, { duration: motion.chart, easing: Easing.out(Easing.cubic) }));
+    fill.value = withDelay(motion.areaDelay, withTiming(1, { duration: motion.areaDuration }));
+  }, [ready, reduced, draw, fill]);
+
+  const geometry = ready && points.length >= MIN_POINTS ? buildChartGeometry(points, width, sizes.chartHeight, invert) : null;
+  const length = geometry?.length ?? 0;
+  const lineProps = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - draw.value) }));
+  const areaProps = useAnimatedProps(() => ({ opacity: fill.value }));
+
   if (points.length < MIN_POINTS) return null;
   const ys = points.map((point) => point.y);
-  const top = invert ? Math.min(...ys) : Math.max(...ys);
-  const bottom = invert ? Math.max(...ys) : Math.min(...ys);
-  const first = points[0];
-  const last = points.at(-1);
-  const paths = width > 0 ? buildPaths(points, width, sizes.chartHeight, invert) : null;
+  const min = Math.min(...ys);
+  const max = Math.max(...ys);
+  const average = averageY(points) ?? min;
+  const yTicks = ticks(min, max, sizes.chartGridLines);
+  const yLabels = invert ? yTicks : [...yTicks].reverse();
+  const firstX = points[0]?.x ?? 0;
+  const lastX = points.at(-1)?.x ?? 0;
+  const xTicks = ticks(firstX, lastX, X_TICKS);
+  const grid = ticks(0, sizes.chartHeight, sizes.chartGridLines);
 
   return (
-    <View accessible accessibilityLabel={accessibilityLabel}>
+    <View accessible accessibilityLabel={describe(min, max, average)}>
       <View style={styles.plot}>
         <View
           style={styles.canvas}
@@ -54,31 +68,58 @@ export function AreaChart({ points, color, invert = false, formatY, formatX, acc
             setWidth(event.nativeEvent.layout.width);
           }}
         >
-          {paths ? (
+          {geometry ? (
             <Svg width={width} height={sizes.chartHeight}>
-              <Line x1={0} y1={0} x2={width} y2={0} stroke={colors.border} strokeWidth={sizes.hairline} />
-              <Line x1={0} y1={sizes.chartHeight} x2={width} y2={sizes.chartHeight} stroke={colors.border} strokeWidth={sizes.hairline} />
-              <Path d={paths.area} fill={color} fillOpacity={sizes.chartFillOpacity} />
-              <Path d={paths.line} fill="none" stroke={color} strokeWidth={sizes.chartStroke} strokeLinejoin="round" />
+              <Defs>
+                <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={color} stopOpacity={sizes.chartFillTop} />
+                  <Stop offset="1" stopColor={color} stopOpacity={sizes.chartFillBottom} />
+                </LinearGradient>
+              </Defs>
+              {grid.map((y) => (
+                <Line key={`g${String(y)}`} x1={0} y1={y} x2={width} y2={y} stroke={colors.border} strokeWidth={sizes.hairline} strokeDasharray={sizes.chartGridDash} />
+              ))}
+              <AnimatedPath d={geometry.area} fill={`url(#${gradientId})`} animatedProps={areaProps} />
+              <AnimatedPath
+                d={geometry.line}
+                fill="none"
+                stroke={color}
+                strokeWidth={sizes.chartStroke}
+                strokeLinejoin="round"
+                strokeDasharray={`${String(length)} ${String(length)}`}
+                animatedProps={lineProps}
+              />
+              <Line
+                x1={0}
+                y1={geometry.averageOffset}
+                x2={width}
+                y2={geometry.averageOffset}
+                stroke={colors.borderStrong}
+                strokeWidth={sizes.hairline}
+                strokeDasharray={sizes.chartAvgDash}
+              />
             </Svg>
+          ) : null}
+          {geometry ? (
+            <Text variant="axis" color={colors.textSecondary} style={[styles.average, { top: geometry.averageOffset }]}>
+              {`méd ${formatY(average)}`}
+            </Text>
           ) : null}
         </View>
         <View style={styles.yAxis}>
-          <Text variant="label" color={colors.textSecondary}>
-            {formatY(top)}
-          </Text>
-          <Text variant="label" color={colors.textSecondary}>
-            {formatY(bottom)}
-          </Text>
+          {yLabels.map((value, index) => (
+            <Text key={`y${String(index)}`} variant="axis" color={colors.textSecondary}>
+              {formatY(value)}
+            </Text>
+          ))}
         </View>
       </View>
       <View style={styles.xAxis}>
-        <Text variant="label" color={colors.textSecondary}>
-          {first ? formatX(first.x) : ''}
-        </Text>
-        <Text variant="label" color={colors.textSecondary}>
-          {last ? formatX(last.x) : ''}
-        </Text>
+        {xTicks.map((value, index) => (
+          <Text key={`x${String(index)}`} variant="axis" color={colors.textSecondary}>
+            {formatX(value)}
+          </Text>
+        ))}
       </View>
     </View>
   );
@@ -91,6 +132,10 @@ const styles = StyleSheet.create({
   },
   canvas: {
     flex: 1,
+  },
+  average: {
+    position: 'absolute',
+    left: spacing.xs,
   },
   yAxis: {
     justifyContent: 'space-between',

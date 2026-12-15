@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Screen, ScreenTitle, SegmentedTabs, Text, type Stat } from '@/components';
 import { ActivitiesEmpty } from '@/components/activities/ActivitiesEmpty';
+import { ActivityListSkeleton } from '@/components/activities/ActivityListSkeleton';
 import { ActivityRow } from '@/components/activities/ActivityRow';
 import { HistoryHeader } from '@/components/activities/HistoryHeader';
 import { ConnectionError } from '@/components/ConnectionError';
@@ -39,6 +40,11 @@ export default function ActivitiesScreen(): ReactElement {
       void load();
     }, [load]),
   );
+
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    if (!loading && activities.length > 0) firstLoad.current = false;
+  }, [loading, activities.length]);
 
   const now = new Date();
   const visible = useMemo<Activity[]>(
@@ -88,17 +94,17 @@ export default function ActivitiesScreen(): ReactElement {
     <Screen flush>
       <ScreenTitle title="Atividades" />
 
-      <SegmentedTabs items={activityFilters} value={filter} onChange={setFilter} style={styles.tabs} />
+      <SegmentedTabs items={activityFilters} value={filter} onChange={setFilter} scrollable />
 
       <FlatList
         data={visible}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ActivityRow activity={item} now={now} />}
+        renderItem={({ item, index }) => <ActivityRow activity={item} now={now} index={index} animateEntrance={firstLoad.current} />}
         ListHeaderComponent={header}
         ListEmptyComponent={
           loading ? (
-            <View style={styles.loader}>
-              <ActivityIndicator color={colors.primaryDeep} accessibilityLabel="Carregando atividades" />
+            <View>
+              <ActivityListSkeleton />
               <Text variant="caption" color={colors.textSecondary} style={styles.waiting}>
                 Verificando conexão...
               </Text>
@@ -128,9 +134,6 @@ function Separator(): ReactElement {
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    paddingHorizontal: layout.screenPadding,
-  },
   errorSlot: {
     marginBottom: layout.cardGap,
   },
@@ -145,11 +148,8 @@ const styles = StyleSheet.create({
   separator: {
     height: layout.cardGap,
   },
-  loader: {
-    alignItems: 'center',
-    paddingVertical: spacing.huge,
-  },
   waiting: {
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
+    textAlign: 'center',
   },
 });

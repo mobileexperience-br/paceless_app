@@ -14,6 +14,13 @@ export interface Palette {
   white: string;
   danger: string;
   scrim: string;
+  chartPace: string;
+  chartHeartRate: string;
+  zone1: string;
+  zone2: string;
+  zone3: string;
+  zone4: string;
+  zone5: string;
 }
 
 const light: Palette = {
@@ -32,6 +39,13 @@ const light: Palette = {
   white: '#FFFFFF',
   danger: '#D92D20',
   scrim: 'rgba(17, 17, 17, 0.45)',
+  chartPace: '#5F6F17',
+  chartHeartRate: '#D92D20',
+  zone1: '#6B7280',
+  zone2: '#2563EB',
+  zone3: '#15803D',
+  zone4: '#D97706',
+  zone5: '#DC2626',
 };
 
 const dark: Palette = {
@@ -50,6 +64,13 @@ const dark: Palette = {
   white: '#FFFFFF',
   danger: '#F97066',
   scrim: 'rgba(17, 17, 17, 0.45)',
+  chartPace: '#BCD243',
+  chartHeartRate: '#F97066',
+  zone1: '#9CA3AF',
+  zone2: '#60A5FA',
+  zone3: '#4ADE80',
+  zone4: '#FBBF24',
+  zone5: '#F87171',
 };
 
 export const palettes = { light, dark } as const;
