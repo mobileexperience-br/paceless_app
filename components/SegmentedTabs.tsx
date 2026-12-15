@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { createStyles, spacing } from '@/theme';
 import { useTheme, useThemedStyles } from '@/hooks/useTheme';
@@ -20,26 +20,33 @@ export function SegmentedTabs({
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={[styles.container, style]}>
-      {items.map((item) => {
-        const active = item === value;
-        return (
-          <Pressable
-            key={item}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => { onChange(item); }}
-            style={[styles.tab, active && styles.tabActive]}
-          >
-            <Text
-              variant={active ? 'captionStrong' : 'caption'}
-              color={active ? colors.primaryDeep : colors.textSecondary}
+    <View style={styles.container}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.content, style]}
+      >
+        {items.map((item) => {
+          const active = item === value;
+          return (
+            <Pressable
+              key={item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => { onChange(item); }}
+              style={[styles.tab, active && styles.tabActive]}
             >
-              {item}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Text
+                variant={active ? 'captionStrong' : 'caption'}
+                numberOfLines={1}
+                color={active ? colors.primaryDeep : colors.textSecondary}
+              >
+                {item}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
@@ -51,11 +58,15 @@ const makeStyles = createStyles((colors) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
+    content: {
+      flexGrow: 1,
+    },
     tab: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 0,
       alignItems: 'center',
       paddingVertical: spacing.md,
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: spacing.lg,
       borderBottomWidth: 2,
       borderBottomColor: 'transparent',
       marginBottom: -1,
