@@ -5,7 +5,9 @@ import { useTheme } from '@/hooks/useTheme';
 import { splitBarShares, splitPace } from '@/lib/activityDetail/derive';
 import { splitMetersFor, type Split } from '@/lib/splits';
 import { formatDistance, formatPaceForUnit } from '@/lib/units';
-import { radius, sizes, spacing, workout } from '@/theme';
+import { GrowBar } from '@/components/motion/GrowBar';
+import { staggerDelay } from '@/lib/motionTiming';
+import { motion, sizes, spacing, workout } from '@/theme';
 import type { DistanceUnit } from '@/types/preferences';
 import { DetailSection } from './DetailParts';
 
@@ -15,7 +17,6 @@ interface SplitsSectionProps {
   unit: DistanceUnit;
 }
 
-const PERCENT = 100;
 const EMPTY = '—';
 
 function splitLabel(split: Split, unit: DistanceUnit): string {
@@ -27,7 +28,8 @@ export function SplitsSection({ splits, heartRates, unit }: SplitsSectionProps):
   const { colors } = useTheme();
   if (splits.length === 0) return null;
   const paces = splits.map(splitPace);
-  const shares = splitBarShares(splits);
+  const fullMeters = splitMetersFor(unit);
+  const shares = splitBarShares(splits, fullMeters);
   const showHeartRate = heartRates.some((value) => value !== null);
 
   return (
@@ -48,26 +50,34 @@ export function SplitsSection({ splits, heartRates, unit }: SplitsSectionProps):
       </View>
       {splits.map((split, position) => {
         const pace = paces[position] ?? 0;
-        const share = shares[position] ?? 0;
+        const share = shares[position] ?? null;
         const heartRate = heartRates[position] ?? null;
+        const partial = split.meters < fullMeters;
+        const muted = partial ? colors.textSecondary : colors.ink;
+        const paceText = formatPaceForUnit(pace, unit);
+        const label = `${partial ? `Parcial de ${splitLabel(split, unit)}` : `${unit === 'mi' ? 'Milha' : 'Km'} ${String(split.index)}`}, ritmo ${paceText}${heartRate === null ? '' : `, FC ${String(heartRate)}`}`;
         return (
-          <View key={split.index} style={[styles.row, { borderBottomColor: colors.border }]}>
-            <Text variant="body" style={styles.index}>
+          <View key={split.index} accessible accessibilityLabel={label} style={[styles.row, { borderBottomColor: colors.border }]}>
+            <Text variant="body" color={muted} style={styles.index}>
               {splitLabel(split, unit)}
             </Text>
-            <Text variant="bodyStrong" style={styles.pace}>
-              {formatPaceForUnit(pace, unit)}
+            <Text variant={partial ? 'body' : 'bodyStrong'} color={muted} style={styles.pace}>
+              {paceText}
             </Text>
             <View style={styles.barTrack}>
-              <View
-                style={[
-                  styles.bar,
-                  { width: `${String(Math.round(share * PERCENT))}%`, backgroundColor: colors.primary },
-                ]}
-              />
+              {share !== null ? (
+                <GrowBar
+                  share={share}
+                  color={colors.primary}
+                  opacity={share === 1 ? 1 : sizes.splitBarMutedOpacity}
+                  height={sizes.splitBarHeight}
+                  delay={staggerDelay(position, motion.stagger)}
+                  duration={motion.splitBarDuration}
+                />
+              ) : null}
             </View>
             {showHeartRate ? (
-              <Text variant="body" style={styles.heart}>
+              <Text variant="body" color={muted} style={styles.heart}>
                 {heartRate === null ? EMPTY : String(heartRate)}
               </Text>
             ) : null}
@@ -94,10 +104,6 @@ const styles = StyleSheet.create({
   barTrack: {
     flex: 3,
     marginHorizontal: spacing.sm,
-  },
-  bar: {
-    height: sizes.splitBarHeight,
-    borderRadius: radius.full,
   },
   heart: {
     flex: 1,

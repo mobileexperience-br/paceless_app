@@ -4,6 +4,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { elapsedSeconds, fastestSplitPace, paceSeries } from '@/lib/activityDetail/derive';
 import type { ActivityDetail } from '@/lib/activityDetail/parse';
 import { distanceLabel, formatDistance, formatPaceForUnit, paceLabel } from '@/lib/units';
+import { splitMetersFor } from '@/lib/splits';
 import type { DistanceUnit } from '@/types/preferences';
 import { AreaChart } from './AreaChart';
 import { DetailSection, ValueRows, type LabeledValue } from './DetailParts';
@@ -18,7 +19,7 @@ const MS_PER_SECOND = 1000;
 export function PaceSection({ detail, unit }: PaceSectionProps): ReactElement | null {
   const { colors } = useTheme();
   const points = paceSeries(detail.route, detail.distanceMeters);
-  const fastest = fastestSplitPace(detail.splits);
+  const fastest = fastestSplitPace(detail.splits, splitMetersFor(unit));
   const elapsed = elapsedSeconds(detail.startedAt, detail.endedAt);
   if (points.length < 2 && fastest === null) return null;
   const suffix = paceLabel(unit);
