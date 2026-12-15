@@ -9,3 +9,4 @@ export { shadows } from './shadows';
 export { sizes } from './sizes';
 export { opacity } from './opacity';
 export { workout } from './workout';
+export { motion } from './motion';
