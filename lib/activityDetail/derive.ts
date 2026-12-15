@@ -2,6 +2,7 @@ import { haversineMeters, type RoutePoint } from '@/lib/geo';
 import { zoneBounds, zoneFor, type HeartRateZone } from '@/lib/heartRate/heartRateZones.ts';
 import type { HeartRateSample } from '@/lib/heartRate/heartRateStats.ts';
 import type { Split } from '@/lib/splits';
+import { MAX_SEGMENT_GAP_MS, routeProgress, splitEndOffsets } from './splitTiming.ts';
 
 export interface ChartPoint {
   x: number;
@@ -17,7 +18,6 @@ export interface ZoneShare {
 
 const METERS_PER_KM = 1000;
 const MS_PER_SECOND = 1000;
-const MAX_SEGMENT_GAP_MS = 30000;
 const MIN_BUCKET_METERS = 100;
 const TARGET_POINTS = 60;
 const SLOWEST_PACE_SECONDS = 1800;
@@ -32,6 +32,14 @@ export function fastestSplitPace(splits: readonly Split[]): number | null {
   return Math.min(...splits.map(splitPace));
 }
 
+export function splitBarShares(splits: readonly Split[]): number[] {
+  const fullMeters = Math.max(0, ...splits.map((split) => split.meters));
+  const full = splits.filter((split) => split.meters >= fullMeters);
+  const fastest = fastestSplitPace(full);
+  if (fastest === null) return [];
+  return splits.map((split) => Math.min(1, fastest / splitPace(split)));
+}
+
 export function elapsedSeconds(startedAt: Date, endedAt: Date | null): number | null {
   if (endedAt === null) return null;
   const seconds = Math.round((endedAt.getTime() - startedAt.getTime()) / MS_PER_SECOND);
@@ -39,7 +47,9 @@ export function elapsedSeconds(startedAt: Date, endedAt: Date | null): number | 
 }
 
 export function paceSeries(route: readonly RoutePoint[], totalMeters: number): ChartPoint[] {
-  const bucketMeters = Math.max(MIN_BUCKET_METERS, totalMeters / TARGET_POINTS);
+  const routeMeters = routeProgress(route).at(-1)?.meters ?? 0;
+  const scale = routeMeters > 0 && totalMeters > 0 ? totalMeters / routeMeters : 1;
+  const bucketMeters = Math.max(MIN_BUCKET_METERS, totalMeters / TARGET_POINTS) / scale;
   const points: ChartPoint[] = [];
   let covered = 0;
   let bucketDistance = 0;
@@ -55,7 +65,7 @@ export function paceSeries(route: readonly RoutePoint[], totalMeters: number): C
     if (bucketDistance < bucketMeters) continue;
     covered += bucketDistance;
     const pace = bucketMs / MS_PER_SECOND / (bucketDistance / METERS_PER_KM);
-    if (pace <= SLOWEST_PACE_SECONDS) points.push({ x: covered, y: pace });
+    if (pace <= SLOWEST_PACE_SECONDS) points.push({ x: Math.min(covered * scale, totalMeters), y: pace });
     bucketDistance = 0;
     bucketMs = 0;
   }
@@ -90,10 +100,15 @@ export function zoneShares(samples: readonly HeartRateSample[], maxHeartRate: nu
   });
 }
 
-export function heartRateBySplit(splits: readonly Split[], samples: readonly HeartRateSample[]): (number | null)[] {
-  let start = 0;
-  return splits.map((split) => {
-    const end = start + split.seconds;
+export function heartRateBySplit(
+  splits: readonly Split[],
+  samples: readonly HeartRateSample[],
+  route: readonly RoutePoint[],
+  startedAtMs: number,
+): (number | null)[] {
+  const ends = splitEndOffsets(splits, route, startedAtMs);
+  let start = Number.NEGATIVE_INFINITY;
+  return ends.map((end) => {
     const inside = samples.filter((sample) => sample.tOffsetS >= start && sample.tOffsetS < end);
     start = end;
     if (inside.length === 0) return null;

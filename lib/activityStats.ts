@@ -37,6 +37,10 @@ export function filterActivities(
   return type === null ? [...activities] : activities.filter((a) => a.type === type);
 }
 
+export function filterShowsDistance(filter: string): boolean {
+  return filterTypes[filter] !== 'strength';
+}
+
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }

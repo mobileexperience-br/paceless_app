@@ -29,11 +29,10 @@ export interface ActivityDetail {
   perceivedEffort: PerceivedEffort | null;
   source: ActivitySource;
   sourceName: string | null;
-  deviceName: string | null;
 }
 
 export const activityDetailSelect =
-  'id,type,started_at,ended_at,duration_seconds,distance_meters,avg_pace_seconds_per_km,route,splits,avg_heart_rate,max_heart_rate,perceived_effort,source,source_name,device_name,user_plan_workout:user_plan_workouts!user_plan_workout_id(plan_workouts(title))';
+  'id,type,started_at,ended_at,duration_seconds,distance_meters,avg_pace_seconds_per_km,route,splits,avg_heart_rate,max_heart_rate,perceived_effort,source,source_name,user_plan_workout:user_plan_workouts!user_plan_workout_id(plan_workouts(title))';
 
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -128,7 +127,6 @@ export function parseActivityDetail(row: unknown): ActivityDetail | null {
     perceivedEffort: isPerceivedEffort(effort) ? effort : null,
     source,
     sourceName: text(row['source_name']),
-    deviceName: text(row['device_name']),
   };
 }
 

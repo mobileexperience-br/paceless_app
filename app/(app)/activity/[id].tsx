@@ -35,7 +35,7 @@ export default function ActivityDetailScreen(): ReactElement {
     return (
       <>
         <DetailSummary detail={detail} unit={distanceUnit} />
-        <SplitsSection splits={detail.splits} heartRates={heartRateBySplit(detail.splits, samples)} unit={distanceUnit} />
+        <SplitsSection splits={detail.splits} heartRates={heartRateBySplit(detail.splits, samples, detail.route, detail.startedAt.getTime())} unit={distanceUnit} />
         <PaceSection detail={detail} unit={distanceUnit} />
         <HeartRateSection
           samples={samples}

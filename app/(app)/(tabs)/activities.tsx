@@ -14,6 +14,7 @@ import type { Activity } from '@/lib/activities';
 import {
   activityFilters,
   filterActivities,
+  filterShowsDistance,
   formatDuration,
   formatWeekDistance,
   summarizeWeek,
@@ -46,15 +47,15 @@ export default function ActivitiesScreen(): ReactElement {
   );
   const stats = useMemo<Stat[]>(() => {
     const week = summarizeWeek(visible, new Date(), planWeekWindow(weekStatus));
+    const distance: Stat[] = filterShowsDistance(filter)
+      ? [{ value: formatWeekDistance(week.distanceMeters, distanceUnit), label: distanceLabel(distanceUnit) }]
+      : [];
     return [
       { value: String(week.workouts), label: 'Treinos' },
-      {
-        value: formatWeekDistance(week.distanceMeters, distanceUnit),
-        label: distanceLabel(distanceUnit),
-      },
+      ...distance,
       { value: formatDuration(week.durationSeconds), label: 'Tempo' },
     ];
-  }, [visible, distanceUnit, weekStatus]);
+  }, [visible, distanceUnit, weekStatus, filter]);
 
   const header = (
     <>

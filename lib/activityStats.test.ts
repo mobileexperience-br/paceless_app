@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDuration, summarizeWeek } from './activityStats.ts';
+import { filterShowsDistance, formatDuration, summarizeWeek } from './activityStats.ts';
 import type { Activity } from './activities.ts';
 
 describe('formatDuration', () => {
@@ -51,5 +51,13 @@ describe('summarizeWeek', () => {
     const currentWindow = { start: new Date(2026, 10, 9), endExclusive: new Date(2026, 10, 16) };
     const earlier = activity(new Date(2026, 10, 8, 7));
     assert.equal(summarizeWeek([earlier, activity(thisMonday)], now, currentWindow).workouts, 1);
+  });
+});
+
+describe('filterShowsDistance', () => {
+  it('esconde distancia so no filtro de fortalecimento', () => {
+    assert.equal(filterShowsDistance('Fortalecimento'), false);
+    assert.equal(filterShowsDistance('Todas'), true);
+    assert.equal(filterShowsDistance('Corrida'), true);
   });
 });
