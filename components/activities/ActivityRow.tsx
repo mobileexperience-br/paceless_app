@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useRouter } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { Dumbbell, Footprints, PersonStanding } from 'lucide-react-native';
 import { Card } from '@/components/Card';
@@ -33,6 +34,7 @@ function distanceValueOf(distanceMeters: number, unit: DistanceUnit): string {
 
 export function ActivityRow({ activity, now }: ActivityRowProps): ReactElement {
   const { colors } = useTheme();
+  const router = useRouter();
   const { distanceUnit } = usePreferences();
   const hasDistance = activity.type !== 'strength';
   const Icon = activityIcons[activity.type];
@@ -47,6 +49,9 @@ export function ActivityRow({ activity, now }: ActivityRowProps): ReactElement {
       <ListRow
         title={title}
         subtitle={subtitle}
+        onPress={() => {
+          router.push({ pathname: '/activity/[id]', params: { id: activity.id } });
+        }}
         {...(distance ? { value: distance } : {})}
         {...(origin ? { meta: origin, accessibilityLabel: `${title}, importado de ${origin}` } : {})}
         leading={
