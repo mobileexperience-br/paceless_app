@@ -17,6 +17,8 @@ export type TypographyVariant =
   | 'captionStrong'
   | 'label'
   | 'metric'
+  | 'metricHero'
+  | 'axis'
   | 'timer';
 
 export const typography: Record<TypographyVariant, TextStyle> = {
@@ -29,5 +31,7 @@ export const typography: Record<TypographyVariant, TextStyle> = {
   captionStrong: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
   label: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
   metric: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28 },
+  metricHero: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34 },
+  axis: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   timer: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 56 },
 };

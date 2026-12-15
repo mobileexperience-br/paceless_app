@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Button, EmptyState, Screen, ScreenHeader } from '@/components';
+import { DetailSkeleton } from '@/components/activityDetail/DetailSkeleton';
 import { DetailSummary } from '@/components/activityDetail/DetailSummary';
 import { HeartRateSection } from '@/components/activityDetail/HeartRateSection';
 import { PaceSection } from '@/components/activityDetail/PaceSection';
@@ -9,12 +10,11 @@ import { SplitsSection } from '@/components/activityDetail/SplitsSection';
 import { useActivityDetail } from '@/hooks/useActivityDetail';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useProfile } from '@/hooks/useProfile';
-import { useTheme } from '@/hooks/useTheme';
+import { Reveal } from '@/components/motion/Reveal';
 import { heartRateBySplit } from '@/lib/activityDetail/derive';
-import { layout, spacing } from '@/theme';
+import { layout, motion, spacing } from '@/theme';
 
 export default function ActivityDetailScreen(): ReactElement {
-  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { detail, samples, loading, error, reload } = useActivityDetail(id);
   const { distanceUnit } = usePreferences();
@@ -22,7 +22,7 @@ export default function ActivityDetailScreen(): ReactElement {
 
   const renderBody = (): ReactElement => {
     if (detail === null && loading) {
-      return <ActivityIndicator color={colors.primaryDeep} style={styles.loader} accessibilityLabel="Carregando atividade" />;
+      return <DetailSkeleton />;
     }
     if (detail === null) {
       return (
@@ -32,17 +32,30 @@ export default function ActivityDetailScreen(): ReactElement {
         />
       );
     }
+    const sections = [
+      <DetailSummary key="summary" detail={detail} unit={distanceUnit} />,
+      <SplitsSection key="splits" splits={detail.splits} heartRates={heartRateBySplit(detail.splits, samples, detail.route, detail.startedAt.getTime())} unit={distanceUnit} />,
+      <PaceSection key="pace" detail={detail} unit={distanceUnit} />,
+      <HeartRateSection
+        key="heart"
+        samples={samples}
+        avgHeartRate={detail.avgHeartRate}
+        maxHeartRate={detail.maxHeartRate}
+        profileMaxHeartRate={profile?.max_heart_rate ?? null}
+      />,
+    ];
     return (
       <>
-        <DetailSummary detail={detail} unit={distanceUnit} />
-        <SplitsSection splits={detail.splits} heartRates={heartRateBySplit(detail.splits, samples, detail.route, detail.startedAt.getTime())} unit={distanceUnit} />
-        <PaceSection detail={detail} unit={distanceUnit} />
-        <HeartRateSection
-          samples={samples}
-          avgHeartRate={detail.avgHeartRate}
-          maxHeartRate={detail.maxHeartRate}
-          profileMaxHeartRate={profile?.max_heart_rate ?? null}
-        />
+        {sections.map((section, index) => (
+          <Reveal
+            key={section.key}
+            delay={index * motion.sectionStagger}
+            duration={motion.sectionDuration}
+            offset={motion.sectionOffset}
+          >
+            {section}
+          </Reveal>
+        ))}
       </>
     );
   };
@@ -60,8 +73,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
     paddingBottom: layout.screenBottom,
-  },
-  loader: {
-    paddingVertical: spacing.huge,
   },
 });

@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Screen, ScreenTitle, SegmentedTabs, Text, type Stat } from '@/components';
 import { ActivitiesEmpty } from '@/components/activities/ActivitiesEmpty';
+import { ActivityListSkeleton } from '@/components/activities/ActivityListSkeleton';
 import { ActivityRow } from '@/components/activities/ActivityRow';
 import { HistoryHeader } from '@/components/activities/HistoryHeader';
 import { ConnectionError } from '@/components/ConnectionError';
@@ -97,8 +98,8 @@ export default function ActivitiesScreen(): ReactElement {
         ListHeaderComponent={header}
         ListEmptyComponent={
           loading ? (
-            <View style={styles.loader}>
-              <ActivityIndicator color={colors.primaryDeep} accessibilityLabel="Carregando atividades" />
+            <View>
+              <ActivityListSkeleton />
               <Text variant="caption" color={colors.textSecondary} style={styles.waiting}>
                 Verificando conexão...
               </Text>
@@ -145,11 +146,8 @@ const styles = StyleSheet.create({
   separator: {
     height: layout.cardGap,
   },
-  loader: {
-    alignItems: 'center',
-    paddingVertical: spacing.huge,
-  },
   waiting: {
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
+    textAlign: 'center',
   },
 });

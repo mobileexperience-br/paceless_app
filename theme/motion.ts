@@ -20,7 +20,6 @@ export const motion = {
   skeletonPulse: 900,
   skeletonMin: 0.5,
   skeletonStatic: 0.6,
-  crossfade: 200,
   pressScale: 0.98,
   pressIn: 100,
   pressTint: 0.6,
