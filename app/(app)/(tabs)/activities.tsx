@@ -94,7 +94,7 @@ export default function ActivitiesScreen(): ReactElement {
     <Screen flush>
       <ScreenTitle title="Atividades" />
 
-      <SegmentedTabs items={activityFilters} value={filter} onChange={setFilter} style={styles.tabs} />
+      <SegmentedTabs items={activityFilters} value={filter} onChange={setFilter} scrollable />
 
       <FlatList
         data={visible}
@@ -134,9 +134,6 @@ function Separator(): ReactElement {
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    paddingHorizontal: layout.screenPadding,
-  },
   errorSlot: {
     marginBottom: layout.cardGap,
   },
