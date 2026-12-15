@@ -10,6 +10,9 @@ import {
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import { PurchasesSync } from '@/components/PurchasesSync';
+import { ClarityConsentPrompt } from '@/components/ClarityConsentPrompt';
+import { ClarityTracker } from '@/components/ClarityTracker';
+import { ClarityProvider } from '@/providers/ClarityProvider';
 import { DialogProvider } from '@/providers/DialogProvider';
 import '@/lib/trackingTask';
 import { PreferencesProvider } from '@/providers/PreferencesProvider';
@@ -45,14 +48,18 @@ export default function RootLayout(): ReactElement | null {
         <PreferencesProvider>
           <ThemeProvider>
             <DialogProvider>
-              <PurchasesSync />
-              <ThemedStack>
-                <Stack.Screen name="(pre-auth)" />
-                <Stack.Screen name="(app)" />
-                <Stack.Screen name="legal/terms" />
-                <Stack.Screen name="legal/privacy" />
-                <Stack.Screen name="auth/callback" />
-              </ThemedStack>
+              <ClarityProvider>
+                <PurchasesSync />
+                <ClarityTracker />
+                <ClarityConsentPrompt />
+                <ThemedStack>
+                  <Stack.Screen name="(pre-auth)" />
+                  <Stack.Screen name="(app)" />
+                  <Stack.Screen name="legal/terms" />
+                  <Stack.Screen name="legal/privacy" />
+                  <Stack.Screen name="auth/callback" />
+                </ThemedStack>
+              </ClarityProvider>
             </DialogProvider>
           </ThemeProvider>
         </PreferencesProvider>

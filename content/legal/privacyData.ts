@@ -21,9 +21,10 @@ export const privacyDataSections: LegalSection[] = [
       'Dados da atividade (data, duração, distância, ritmo médio, rota, tipo): gerados ao salvar um treino. Usados para histórico e evolução.',
       'Status e validade da assinatura, identificador de usuário na assinatura: vêm das lojas, via RevenueCat. Usados para liberar recursos premium.',
       'Dados técnicos básicos de funcionamento (ex.: identificador de instalação no serviço de assinaturas): coletados automaticamente. Usados para operar a assinatura e a segurança.',
+      'Análise de uso (opcional): com sua permissão, usamos o Microsoft Clarity para registrar interações com o app (telas e toques) e identificar problemas de usabilidade. O registro fica vinculado apenas a um identificador interno, sem nome, e-mail ou telefone. Telas com dados sensíveis não são gravadas. Você pode desativar em Perfil > Privacidade.',
     ],
     closing: [
-      'Não coletamos localização em segundo plano, dados de pagamento (o pagamento é feito pela Apple ou pelo Google), contatos, fotos ou dados médicos. Hoje não usamos ferramentas de publicidade nem de análise de comportamento. Se isso mudar, esta política será atualizada antes. [revisar quando entrar analytics]',
+      'Não coletamos localização em segundo plano, dados de pagamento (o pagamento é feito pela Apple ou pelo Google), contatos, fotos ou dados médicos. Não usamos ferramentas de publicidade. A análise de uso é opcional e só acontece com sua permissão.',
       'Os dados de treino (como a rota e o ritmo) são dados sobre sua atividade física. Tratamos esses dados com o cuidado devido a dados sensíveis, apenas para o funcionamento do app.',
     ],
   },
