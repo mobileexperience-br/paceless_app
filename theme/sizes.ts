@@ -20,4 +20,8 @@ export const sizes = {
   planArtHeight: 132,
   logoMarkWidth: 220,
   logoMarkHeight: 139,
+  chartHeight: 140,
+  chartStroke: 2,
+  chartFillOpacity: 0.18,
+  splitBarHeight: 10,
 } as const;
