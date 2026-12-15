@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Screen, ScreenTitle, SegmentedTabs, Text, type Stat } from '@/components';
@@ -40,6 +40,11 @@ export default function ActivitiesScreen(): ReactElement {
       void load();
     }, [load]),
   );
+
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    if (!loading && activities.length > 0) firstLoad.current = false;
+  }, [loading, activities.length]);
 
   const now = new Date();
   const visible = useMemo<Activity[]>(
@@ -94,7 +99,7 @@ export default function ActivitiesScreen(): ReactElement {
       <FlatList
         data={visible}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ActivityRow activity={item} now={now} />}
+        renderItem={({ item, index }) => <ActivityRow activity={item} now={now} index={index} animateEntrance={firstLoad.current} />}
         ListHeaderComponent={header}
         ListEmptyComponent={
           loading ? (
