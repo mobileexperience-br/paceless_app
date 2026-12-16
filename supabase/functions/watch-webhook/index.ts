@@ -3,21 +3,18 @@ import { adminClient } from '../_shared/watch/clients.ts';
 import { deleteConnection, findByExternal, markReconnect, touchLastSync, usableConnection } from '../_shared/watch/connections.ts';
 import { json, notConfigured } from '../_shared/watch/config.ts';
 import { storeActivity } from '../_shared/watch/ingest.ts';
+import { storeDetails } from '../_shared/watch/ingestDetails.ts';
 import { getProvider, isProviderId } from '../_shared/watch/registry.ts';
-import { ProviderError, type Connection, type NormalizedActivity, type WatchProvider, type WebhookEvent } from '../_shared/watch/types.ts';
+import { ProviderError, type ActivityDetails, type Connection, type NormalizedActivity, type WatchProvider, type WebhookEvent } from '../_shared/watch/types.ts';
 import { webhookUrlParams } from '../_shared/watch/webhookUrl.ts';
 
-async function resolveActivities(
+async function fetchPinged<T>(
   admin: SupabaseClient,
-  provider: WatchProvider,
-  event: WebhookEvent,
   connection: Connection,
-): Promise<NormalizedActivity[]> {
-  if (event.activity !== null) return [event.activity];
-  if (event.activityUrl === null) return [];
+  fetcher: (ready: Connection) => Promise<T[]>,
+): Promise<T[]> {
   try {
-    const ready = await usableConnection(admin, connection);
-    return await provider.fetchActivity(ready, event.activityUrl);
+    return await fetcher(await usableConnection(admin, connection));
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;
     if (error.code === 'reconnect_required') {
@@ -27,6 +24,31 @@ async function resolveActivities(
     if (error.code === 'permission_missing') return [];
     throw error;
   }
+}
+
+function resolveActivities(
+  admin: SupabaseClient,
+  provider: WatchProvider,
+  event: WebhookEvent,
+  connection: Connection,
+): Promise<NormalizedActivity[]> {
+  if (event.activity !== null) return Promise.resolve([event.activity]);
+  const url = event.activityUrl;
+  if (url === null) return Promise.resolve([]);
+  return fetchPinged(admin, connection, (ready) => provider.fetchActivity(ready, url));
+}
+
+function resolveDetails(
+  admin: SupabaseClient,
+  provider: WatchProvider,
+  event: WebhookEvent,
+  connection: Connection,
+): Promise<ActivityDetails[]> {
+  if (event.details !== null) return Promise.resolve([event.details]);
+  const url = event.detailsUrl;
+  const fetchDetails = provider.fetchDetails;
+  if (url === null || fetchDetails === undefined) return Promise.resolve([]);
+  return fetchPinged(admin, connection, (ready) => fetchDetails(ready, url));
 }
 
 async function processEvent(admin: SupabaseClient, provider: WatchProvider, event: WebhookEvent): Promise<void> {
@@ -40,6 +62,9 @@ async function processEvent(admin: SupabaseClient, provider: WatchProvider, even
   let stored = false;
   for (const activity of activities) {
     if (await storeActivity(admin, connection, activity)) stored = true;
+  }
+  for (const details of await resolveDetails(admin, provider, event, connection)) {
+    if (await storeDetails(admin, connection, details)) stored = true;
   }
   if (stored) await touchLastSync(admin, connection);
 }
