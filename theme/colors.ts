@@ -16,6 +16,8 @@ export interface Palette {
   scrim: string;
   chartPace: string;
   chartHeartRate: string;
+  chartElevation: string;
+  chartCadence: string;
   zone1: string;
   zone2: string;
   zone3: string;
@@ -41,6 +43,8 @@ const light: Palette = {
   scrim: 'rgba(17, 17, 17, 0.45)',
   chartPace: '#5F6F17',
   chartHeartRate: '#D92D20',
+  chartElevation: '#687280',
+  chartCadence: '#C11574',
   zone1: '#6B7280',
   zone2: '#2563EB',
   zone3: '#15803D',
@@ -66,6 +70,8 @@ const dark: Palette = {
   scrim: 'rgba(17, 17, 17, 0.45)',
   chartPace: '#BCD243',
   chartHeartRate: '#F97066',
+  chartElevation: '#A9A9A9',
+  chartCadence: '#F670C7',
   zone1: '#9CA3AF',
   zone2: '#60A5FA',
   zone3: '#4ADE80',
