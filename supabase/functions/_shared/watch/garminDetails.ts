@@ -3,7 +3,7 @@ import { parseGarminActivity } from './garminActivity.ts';
 import { isRecord, num, text } from './http.ts';
 import type { ActivityDetails, DetailRoutePoint, DetailSample } from './types.ts';
 
-const MAX_ROUTE_POINTS = 20000;
+const MAX_ROUTE_POINTS = 8000;
 const MAX_SAMPLES = 20000;
 const MAX_SPLITS = 1000;
 const METERS_PER_KM = 1000;

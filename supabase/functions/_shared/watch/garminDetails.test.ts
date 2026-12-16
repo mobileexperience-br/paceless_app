@@ -103,7 +103,7 @@ test('routes above the limit are thinned keeping first and last points', () => {
   assert.equal(thinned[0], 0);
   assert.equal(thinned.at(-1), 49999);
   const long = run(25000, (t) => ({ latitudeInDegree: -23.5 + t * 0.00001, longitudeInDegree: -46.6 }));
-  assert.equal(parseGarminDetails(detail(long))?.route.length, 20000);
+  assert.equal(parseGarminDetails(detail(long))?.route.length, 8000);
 });
 
 test('detail without id is ignored', () => {

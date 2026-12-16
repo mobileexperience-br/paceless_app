@@ -16,18 +16,14 @@ async function findActivityId(admin: SupabaseClient, connection: Connection, ext
   return data?.id ?? null;
 }
 
-async function fillRouteAndSplits(admin: SupabaseClient, activityId: string, details: ActivityDetails): Promise<void> {
-  if (details.route.length === 0 && details.splits.length === 0) return;
+async function fillColumn(admin: SupabaseClient, activityId: string, column: 'route' | 'splits', value: unknown[]): Promise<void> {
+  if (value.length === 0) return;
   const { error } = await admin
     .from('activities')
-    .update({
-      route: details.route.length > 0 ? details.route : null,
-      splits: details.splits.length > 0 ? details.splits : null,
-    })
+    .update({ [column]: value })
     .eq('id', activityId)
-    .is('route', null)
-    .is('splits', null);
-  if (error !== null) throw new Error(`route update failed: ${error.message}`);
+    .is(column, null);
+  if (error !== null) throw new Error(`${column} update failed: ${error.message}`);
 }
 
 async function upsertSamples(
@@ -53,7 +49,8 @@ export async function storeDetails(
   if (details.activity !== null) await storeActivity(admin, connection, details.activity);
   const activityId = await findActivityId(admin, connection, details.externalId);
   if (activityId === null) return false;
-  await fillRouteAndSplits(admin, activityId, details);
   await upsertSamples(admin, connection, activityId, details);
+  await fillColumn(admin, activityId, 'splits', details.splits);
+  await fillColumn(admin, activityId, 'route', details.route);
   return true;
 }
