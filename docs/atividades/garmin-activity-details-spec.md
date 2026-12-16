@@ -215,7 +215,9 @@ para resumos.
    select vault.create_secret('<mesmo valor>', 'watch_details_recover_secret');
    select vault.create_secret('https://twfqvvfpnspbdaytrerm.supabase.co', 'project_url');
    ```
-   (Se `project_url` já existir, não recriar.)
+   (Se `project_url` já existir, não recriar.) Os dois segredos precisam existir antes da
+   migração: sem eles o job roda mas não faz nenhuma chamada (fica silencioso).
+   Resposta 400 do Garmin vira `bad_request` em `last_outcome` (janela inválida).
 4. Aplicar a migração `20261215130000_garmin_details_recover.sql` (cria `pg_cron`, `pg_net`,
    tabela, RPCs e o job `watch-details-recover-hourly`).
 5. Deploy: `supabase functions deploy watch-details-recover --no-verify-jwt` e

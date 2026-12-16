@@ -52,7 +52,7 @@ test('request builds the backfill url with bearer token', async () => {
 });
 
 test('status codes map to outcomes', async () => {
-  const cases: [number, string][] = [[409, 'duplicate'], [403, 'not_allowed'], [400, 'not_allowed'], [401, 'unauthorized'], [500, 'failed']];
+  const cases: [number, string][] = [[409, 'duplicate'], [403, 'not_allowed'], [400, 'bad_request'], [401, 'unauthorized'], [500, 'failed']];
   for (const [status, expected] of cases) {
     mockFetch([status]);
     assert.equal(await requestBackfill('tok', 'activities', { start: 0, end: 1 }), expected);

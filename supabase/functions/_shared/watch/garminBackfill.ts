@@ -5,7 +5,7 @@ const DAY_SECONDS = 86400;
 const LEAD_SECONDS = 600;
 
 export type BackfillKind = 'activities' | 'activityDetails';
-export type BackfillOutcome = 'accepted' | 'duplicate' | 'not_allowed' | 'unauthorized' | 'failed';
+export type BackfillOutcome = 'accepted' | 'duplicate' | 'bad_request' | 'not_allowed' | 'unauthorized' | 'failed';
 
 export interface BackfillWindow {
   start: number;
@@ -35,7 +35,8 @@ function outcomeFor(status: number): BackfillOutcome {
   if (status === 202 || status === 200) return 'accepted';
   if (status === 409) return 'duplicate';
   if (status === 401) return 'unauthorized';
-  if (status === 400 || status === 403 || status === 412) return 'not_allowed';
+  if (status === 400) return 'bad_request';
+  if (status === 403 || status === 412) return 'not_allowed';
   return 'failed';
 }
 
@@ -63,7 +64,7 @@ export async function backfillWindows(accessToken: string, kind: BackfillKind, w
   for (const window of windows) {
     const outcome = await requestBackfill(accessToken, kind, window);
     outcomes.push(outcome);
-    if (outcome === 'not_allowed' || outcome === 'unauthorized') break;
+    if (outcome === 'bad_request' || outcome === 'not_allowed' || outcome === 'unauthorized') break;
   }
   return outcomes;
 }

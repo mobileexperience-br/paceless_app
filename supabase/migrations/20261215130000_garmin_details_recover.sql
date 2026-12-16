@@ -64,13 +64,16 @@ select cron.schedule(
   '17 * * * *',
   $$
   select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/watch-details-recover',
+    url := u.decrypted_secret || '/functions/v1/watch-details-recover',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-recover-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'watch_details_recover_secret')
+      'x-recover-secret', s.decrypted_secret
     ),
     body := '{}'::jsonb,
     timeout_milliseconds := 60000
-  );
+  )
+  from vault.decrypted_secrets u, vault.decrypted_secrets s
+  where u.name = 'project_url' and s.name = 'watch_details_recover_secret'
+    and u.decrypted_secret <> '' and s.decrypted_secret <> '';
   $$
 );
