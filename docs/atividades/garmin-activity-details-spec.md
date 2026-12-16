@@ -181,3 +181,53 @@ Atividades antigas do Pedro não recebem detalhes automaticamente. Procedimento 
 ## Fora do escopo
 
 Deploy da função, aplicar migração em prod, escrita em prod, configuração do portal.
+
+## Recuperação automática de detalhes (backfill)
+
+Substitui o procedimento manual acima. Duas peças:
+
+1. **Ao conectar o Garmin** (`watch-oauth-callback`): depois de salvar a conexão, dispara em
+   segundo plano (`EdgeRuntime.waitUntil`) um backfill dos últimos 30 dias — `activities`
+   numa chamada só e `activityDetails` em janelas de 24 h (30 chamadas). Falha não afeta a
+   conexão; a sequência para no primeiro 400/401/403 (plano sem backfill).
+2. **Recuperação horária** (`watch-details-recover`): pg_cron chama a função no minuto 17
+   de cada hora. Ela busca (RPC `garmin_details_candidates`) atividades Garmin dos últimos 30
+   dias com `route` nulo e sem `activity_samples`, de no máximo 5 usuários por execução,
+   agrupa por usuário, junta as atividades em janelas ≤24 h e chama
+   `GET /wellness-api/rest/backfill/activityDetails` com o token OAuth do usuário (renovado
+   via `usableConnection`). Os dados chegam depois pelo ping normal do `watch-webhook`.
+   Cada tentativa é registrada em `watch_backfill_attempts` (RPC `record_backfill_attempts`):
+   no máximo 3 tentativas por atividade, com intervalo mínimo de 6 h.
+
+Respostas Garmin: 202 = aceito; 409 = backfill duplicado (registrado, sem erro);
+400/403/412 = não permitido (plano Starter/avaliação) — registrado e logado; 401 = token
+inválido. Tudo aparece em `last_outcome` e no log da função.
+
+NV: limite exato de janela por chamada no plano atual — usamos 24 h para detalhes e 30 dias
+para resumos.
+
+### Deploy (requer aprovação humana)
+
+1. Gerar o segredo: `openssl rand -hex 32`.
+2. Secret da função: `supabase secrets set WATCH_RECOVER_SECRET=<valor>`.
+3. Vault (SQL editor, uma vez):
+   ```sql
+   select vault.create_secret('<mesmo valor>', 'watch_details_recover_secret');
+   select vault.create_secret('https://twfqvvfpnspbdaytrerm.supabase.co', 'project_url');
+   ```
+   (Se `project_url` já existir, não recriar.)
+4. Aplicar a migração `20261215130000_garmin_details_recover.sql` (cria `pg_cron`, `pg_net`,
+   tabela, RPCs e o job `watch-details-recover-hourly`).
+5. Deploy: `supabase functions deploy watch-details-recover --no-verify-jwt` e
+   `supabase functions deploy watch-oauth-callback`.
+
+### Como verificar
+
+- Disparo manual:
+  `curl -X POST https://twfqvvfpnspbdaytrerm.supabase.co/functions/v1/watch-details-recover -H "x-recover-secret: <valor>"`
+  → `{"users":N,"results":{...}}`.
+- `select * from cron.job_run_details order by start_time desc limit 5;`
+- `select * from net._http_response order by created desc limit 5;`
+- `select * from public.watch_backfill_attempts order by last_attempt_at desc;`
+- Alguns minutos depois, conferir `activity_samples` / `route` das atividades tentadas.
+- Desligar: `select cron.unschedule('watch-details-recover-hourly');`

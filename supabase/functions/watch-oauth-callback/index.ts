@@ -1,6 +1,7 @@
 import { adminClient } from '../_shared/watch/clients.ts';
 import { saveConnection } from '../_shared/watch/connections.ts';
 import { json } from '../_shared/watch/config.ts';
+import { initialGarminBackfill } from '../_shared/watch/garminBackfill.ts';
 import { getProvider, isProviderId } from '../_shared/watch/registry.ts';
 import { ProviderError, type WatchProviderId } from '../_shared/watch/types.ts';
 
@@ -18,6 +19,14 @@ function backToApp(provider: string, status: 'ok' | 'error', reason?: string): R
   const link = `paceless://watches?${params.toString()}`;
   const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paceless</title><p><a href="${link}">Voltar ao Paceless</a></p>`;
   return new Response(html, { status: 302, headers: { Location: link, 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+const INITIAL_BACKFILL_DAYS = 30;
+
+function runInBackground(task: Promise<void>): void {
+  const guarded = task.catch((error: unknown) => console.warn(`initial backfill failed ${String(error)}`));
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(promise: Promise<unknown>): void } }).EdgeRuntime;
+  runtime?.waitUntil(guarded);
 }
 
 function reasonFrom(error: unknown): string {
@@ -51,6 +60,9 @@ async function handle(request: Request): Promise<Response> {
     const tokens = await provider.exchangeCode(code, data.code_verifier);
     const externalUserId = await provider.fetchUserId(tokens);
     const saved = await saveConnection(admin, data.user_id, providerId, externalUserId, tokens);
+    if (saved && providerId === 'garmin') {
+      runInBackground(initialGarminBackfill(tokens.accessToken, Math.floor(Date.now() / 1000), INITIAL_BACKFILL_DAYS));
+    }
     return backToApp(providerId, saved ? 'ok' : 'error', saved ? undefined : 'unknown');
   } catch (error) {
     return backToApp(providerId, 'error', reasonFrom(error));
