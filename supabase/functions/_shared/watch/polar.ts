@@ -73,7 +73,7 @@ export function parsePolarEvent(payload: unknown): WebhookEvent | null {
   const userId = text(payload['user_id']);
   const url = text(payload['url']);
   if (userId === null || url === null) return null;
-  return { externalUserId: userId, activity: null, activityUrl: url, deregistered: false };
+  return { externalUserId: userId, activity: null, activityUrl: url, details: null, detailsUrl: null, deregistered: false };
 }
 
 export const polarProvider: WatchProvider = {

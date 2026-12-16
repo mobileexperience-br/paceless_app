@@ -29,10 +29,41 @@ export interface NormalizedActivity {
   sourceName: string | null;
 }
 
+export interface DetailRoutePoint {
+  latitude: number;
+  longitude: number;
+  timestamp: number;
+}
+
+export interface DetailSplit {
+  index: number;
+  meters: number;
+  seconds: number;
+}
+
+export interface DetailSample {
+  t_offset_s: number;
+  hr_bpm: number | null;
+  speed_mps: number | null;
+  elevation_m: number | null;
+  distance_m: number | null;
+  cadence_spm: number | null;
+}
+
+export interface ActivityDetails {
+  externalId: string;
+  activity: NormalizedActivity | null;
+  route: DetailRoutePoint[];
+  splits: DetailSplit[];
+  samples: DetailSample[];
+}
+
 export interface WebhookEvent {
   externalUserId: string;
   activity: NormalizedActivity | null;
   activityUrl: string | null;
+  details: ActivityDetails | null;
+  detailsUrl: string | null;
   deregistered: boolean;
 }
 
@@ -81,6 +112,7 @@ export interface WatchProvider {
   fetchUserId(tokens: TokenSet): Promise<string>;
   parseWebhook(req: Request, body: string): Promise<WebhookResult>;
   fetchActivity(connection: Connection, url: string): Promise<NormalizedActivity[]>;
+  fetchDetails?(connection: Connection, url: string): Promise<ActivityDetails[]>;
   revoke(connection: Connection): Promise<void>;
   sendWorkout: SendWorkout | null;
 }

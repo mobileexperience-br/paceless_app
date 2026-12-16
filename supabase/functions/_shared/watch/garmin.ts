@@ -1,10 +1,13 @@
 import { callbackUrl, providerConfigured, secret } from './config.ts';
+import { parseGarminActivity } from './garminActivity.ts';
+import { parseGarminDetails } from './garminDetails.ts';
 import { garminWorkoutBody } from './garminWorkout.ts';
-import { expiresAtFrom, fetchJson, formBody, isRecord, num, text } from './http.ts';
+import { expiresAtFrom, fetchJson, formBody, isRecord, text } from './http.ts';
 import { timingSafeEqual } from '../timingSafeEqual.ts';
 import { webhookUrlParams } from './webhookUrl.ts';
 import {
   ProviderError,
+  type ActivityDetails,
   type Connection,
   type ExportResult,
   type NormalizedActivity,
@@ -15,35 +18,19 @@ import {
   type WebhookResult,
 } from './types.ts';
 
+export { garminActivityType, parseGarminActivity } from './garminActivity.ts';
+
 const AUTHORIZE_URL = 'https://connect.garmin.com/oauth2Confirm';
 const TOKEN_URL = 'https://connectapi.garmin.com/di-oauth2-service/oauth/token';
 const API_BASE = 'https://apis.garmin.com';
-const RUN_TYPES = new Set(['RUNNING', 'TRAIL_RUNNING', 'TREADMILL_RUNNING', 'INDOOR_RUNNING', 'TRACK_RUNNING', 'VIRTUAL_RUN']);
-const WALK_TYPES = new Set(['WALKING', 'CASUAL_WALKING', 'SPEED_WALKING']);
-
-export function garminActivityType(value: unknown): 'run' | 'walk' | null {
-  const type = typeof value === 'string' ? value.toUpperCase() : '';
-  if (RUN_TYPES.has(type)) return 'run';
-  if (WALK_TYPES.has(type)) return 'walk';
-  return null;
-}
-
-export function parseGarminActivity(item: Record<string, unknown>): NormalizedActivity | null {
-  const type = garminActivityType(item['activityType']);
-  const externalId = text(item['activityId']) ?? text(item['summaryId']);
-  const start = num(item['startTimeInSeconds']);
-  if (type === null || externalId === null || start === null) return null;
-  return {
-    externalId,
-    type,
-    startedAt: new Date(start * 1000),
-    durationSeconds: num(item['durationInSeconds']) ?? 0,
-    distanceMeters: num(item['distanceInMeters']) ?? 0,
-    avgHeartRate: num(item['averageHeartRateInBeatsPerMinute']),
-    maxHeartRate: num(item['maxHeartRateInBeatsPerMinute']),
-    sourceName: text(item['deviceName']),
-  };
-}
+const EMPTY_EVENT: WebhookEvent = {
+  externalUserId: '',
+  activity: null,
+  activityUrl: null,
+  details: null,
+  detailsUrl: null,
+  deregistered: false,
+};
 
 export function parseGarminPayload(payload: unknown): WebhookEvent[] {
   if (!isRecord(payload)) return [];
@@ -56,14 +43,25 @@ export function parseGarminPayload(payload: unknown): WebhookEvent[] {
       if (userId === null) continue;
       const callback = text(item['callbackURL']);
       const activity = callback === null ? parseGarminActivity(item) : null;
-      events.push({ externalUserId: userId, activity, activityUrl: callback, deregistered: false });
+      events.push({ ...EMPTY_EVENT, externalUserId: userId, activity, activityUrl: callback });
+    }
+  }
+  const details = payload['activityDetails'];
+  if (Array.isArray(details)) {
+    for (const item of details as unknown[]) {
+      if (!isRecord(item)) continue;
+      const userId = text(item['userId']);
+      if (userId === null) continue;
+      const callback = text(item['callbackURL']);
+      const parsed = callback === null ? parseGarminDetails(item) : null;
+      events.push({ ...EMPTY_EVENT, externalUserId: userId, details: parsed, detailsUrl: callback });
     }
   }
   const deregistrations = payload['deregistrations'];
   if (Array.isArray(deregistrations)) {
     for (const item of deregistrations as unknown[]) {
       const userId = isRecord(item) ? text(item['userId']) : null;
-      if (userId !== null) events.push({ externalUserId: userId, activity: null, activityUrl: null, deregistered: true });
+      if (userId !== null) events.push({ ...EMPTY_EVENT, externalUserId: userId, deregistered: true });
     }
   }
   return events;
@@ -129,6 +127,13 @@ async function fetchPingedActivities(connection: Connection, url: string): Promi
   return items.filter(isRecord).flatMap((item) => parseGarminActivity(item) ?? []);
 }
 
+async function fetchPingedDetails(connection: Connection, url: string): Promise<ActivityDetails[]> {
+  if (!url.startsWith(`${API_BASE}/`)) return [];
+  const { body } = await authorizedFetch(connection, url.slice(API_BASE.length), { method: 'GET' });
+  const items = Array.isArray(body) ? (body as unknown[]) : [];
+  return items.filter(isRecord).flatMap((item) => parseGarminDetails(item) ?? []);
+}
+
 export const garminProvider: WatchProvider = {
   id: 'garmin',
   usesPkce: true,
@@ -174,6 +179,7 @@ export const garminProvider: WatchProvider = {
     return { ok: true, events: parseGarminPayload(payload), reply: null };
   },
   fetchActivity: fetchPingedActivities,
+  fetchDetails: fetchPingedDetails,
   async revoke(connection) {
     await authorizedFetch(connection, '/wellness-api/rest/user/registration', { method: 'DELETE' });
   },

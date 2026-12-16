@@ -135,3 +135,29 @@ test('garmin ping carries the callback url instead of the summary', async () => 
   assert.equal(result.events[0]?.activity, null);
   assert.equal(result.events[0]?.activityUrl, callbackURL);
 });
+
+test('garmin maps summary and details sent in the same payload', async () => {
+  const body = JSON.stringify({
+    activities: [{ userId: 'g-user', activityId: 987, activityType: 'RUNNING', startTimeInSeconds: 1793527200, durationInSeconds: 60 }],
+    activityDetails: [
+      {
+        userId: 'g-user',
+        summaryId: '987-detail',
+        summary: { activityType: 'RUNNING', startTimeInSeconds: 1793527200, durationInSeconds: 60 },
+        samples: [{ startTimeInSeconds: 1793527200, heartRate: 150, latitudeInDegree: -23.5, longitudeInDegree: -46.6 }],
+      },
+      { userId: 'g-user', callbackURL: 'https://apis.garmin.com/wellness-api/rest/activityDetails?token=x' },
+    ],
+  });
+  const request = new Request('https://x.test/w?provider=garmin&token=garmin-token', { method: 'POST' });
+  const result = await loaded.garmin.garminProvider.parseWebhook(request, body);
+  assert.ok(result.ok);
+  assert.equal(result.events.length, 3);
+  assert.equal(result.events[0]?.activity?.externalId, '987');
+  assert.equal(result.events[0]?.details, null);
+  assert.equal(result.events[1]?.details?.externalId, '987');
+  assert.equal(result.events[1]?.details?.route.length, 1);
+  assert.equal(result.events[1]?.details?.samples[0]?.hr_bpm, 150);
+  assert.equal(result.events[2]?.details, null);
+  assert.equal(result.events[2]?.detailsUrl, 'https://apis.garmin.com/wellness-api/rest/activityDetails?token=x');
+});

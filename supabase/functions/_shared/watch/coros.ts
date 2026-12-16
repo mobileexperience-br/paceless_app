@@ -49,7 +49,7 @@ export function parseCorosPayload(payload: unknown): WebhookEvent[] {
     if (!isRecord(item)) continue;
     const userId = text(item['openId']);
     if (userId === null) continue;
-    events.push({ externalUserId: userId, activity: parseCorosActivity(item), activityUrl: null, deregistered: false });
+    events.push({ externalUserId: userId, activity: parseCorosActivity(item), activityUrl: null, details: null, detailsUrl: null, deregistered: false });
   }
   return events;
 }
