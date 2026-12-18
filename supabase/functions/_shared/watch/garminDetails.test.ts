@@ -51,6 +51,8 @@ test('push maps route, samples, splits and the summary', () => {
     elevation_m: 760,
     distance_m: 0,
     cadence_spm: 170,
+    power_w: null,
+    temperature_c: null,
   });
   assert.equal(parsed?.splits.length, 6);
   assert.deepEqual(parsed?.splits[0], { index: 1, meters: 1000, seconds: 300 });
@@ -91,7 +93,7 @@ test('out of range values become null and empty rows are dropped', () => {
     ]),
   );
   assert.deepEqual(parsed?.samples, [
-    { t_offset_s: 2, hr_bpm: 150, speed_mps: null, elevation_m: null, distance_m: null, cadence_spm: null },
+    { t_offset_s: 2, hr_bpm: 150, speed_mps: null, elevation_m: null, distance_m: null, cadence_spm: null, power_w: null, temperature_c: null },
   ]);
   assert.equal(parsed?.route.length, 0);
 });
@@ -108,4 +110,60 @@ test('routes above the limit are thinned keeping first and last points', () => {
 
 test('detail without id is ignored', () => {
   assert.equal(parseGarminDetails({ userId: 'g-user', samples: [] }), null);
+});
+
+test('power, temperature and laps are parsed from the detail payload', () => {
+  const withPower = run(600, (t) => ({ speedMetersPerSecond: 3, powerInWatts: 250.4, airTemperatureCelcius: 21.5, totalDistanceInMeters: t * 3 }));
+  const parsed = parseGarminDetails(
+    detail(withPower, {
+      laps: [{ startTimeInSeconds: START + 300 }, { startTimeInSeconds: START }, { startTimeInSeconds: START - 10 }, {}],
+    }),
+  );
+  assert.equal(parsed?.samples[0]?.power_w, 250);
+  assert.equal(parsed?.samples[0]?.temperature_c, 21.5);
+  assert.deepEqual(parsed?.laps, [
+    { index: 1, start_offset_s: 0 },
+    { index: 2, start_offset_s: 300 },
+  ]);
+});
+
+test('power or temperature alone keeps a sample and out of range values are dropped', () => {
+  const parsed = parseGarminDetails(
+    detail([
+      { startTimeInSeconds: START, powerInWatts: 5000, airTemperatureCelcius: 18 },
+      { startTimeInSeconds: START + 1, powerInWatts: -3 },
+    ]),
+  );
+  assert.equal(parsed?.samples.length, 1);
+  assert.equal(parsed?.samples[0]?.power_w, null);
+  assert.equal(parsed?.samples[0]?.temperature_c, 18);
+});
+
+test('summary metrics come from the activity summary', () => {
+  const parsed = parseGarminDetails(
+    detail(outdoor, {
+      summary: {
+        activityType: 'RUNNING',
+        startTimeInSeconds: START,
+        durationInSeconds: 1560,
+        distanceInMeters: 5200,
+        activeKilocalories: 412,
+        steps: 4420,
+        averageRunCadenceInStepsPerMinute: 168.5,
+        maxRunCadenceInStepsPerMinute: 182,
+        maxSpeedInMetersPerSecond: 4.12,
+        totalElevationGainInMeters: 45.3,
+        totalElevationLossInMeters: 44.1,
+      },
+    }),
+  );
+  assert.deepEqual(parsed?.activity?.metrics, {
+    caloriesKcal: 412,
+    steps: 4420,
+    avgCadenceSpm: 168.5,
+    maxCadenceSpm: 182,
+    maxSpeedMps: 4.12,
+    elevationGainM: 45.3,
+    elevationLossM: 44.1,
+  });
 });

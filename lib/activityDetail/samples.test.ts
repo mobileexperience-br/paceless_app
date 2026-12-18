@@ -12,7 +12,7 @@ import {
 } from './samples.ts';
 
 function sample(tOffsetS: number, fields: Partial<ActivitySample> = {}): ActivitySample {
-  return { tOffsetS, hrBpm: null, speedMps: null, elevationM: null, distanceM: null, cadenceSpm: null, ...fields };
+  return { tOffsetS, hrBpm: null, speedMps: null, elevationM: null, distanceM: null, cadenceSpm: null, powerW: null, temperatureC: null, ...fields };
 }
 
 function steadyRun(seconds: number, speed: number): ActivitySample[] {
@@ -22,14 +22,14 @@ function steadyRun(seconds: number, speed: number): ActivitySample[] {
 describe('parseActivitySamples', () => {
   it('lê colunas, ordena e descarta linhas sem tempo', () => {
     const rows = [
-      { t_offset_s: 2, hr_bpm: 150, speed_mps: '3.2', elevation_m: 1100.5, distance_m: 6, cadence_spm: 86 },
+      { t_offset_s: 2, hr_bpm: 150, speed_mps: '3.2', elevation_m: 1100.5, distance_m: 6, cadence_spm: 86, power_w: 240, temperature_c: -2.5 },
       { t_offset_s: 1, hr_bpm: 0, speed_mps: null, elevation_m: null, distance_m: null, cadence_spm: null },
       { hr_bpm: 140 },
     ];
     const parsed = parseActivitySamples(rows);
     assert.equal(parsed.length, 2);
     assert.deepEqual(parsed[0], sample(1));
-    assert.deepEqual(parsed[1], { tOffsetS: 2, hrBpm: 150, speedMps: 3.2, elevationM: 1100.5, distanceM: 6, cadenceSpm: 86 });
+    assert.deepEqual(parsed[1], { tOffsetS: 2, hrBpm: 150, speedMps: 3.2, elevationM: 1100.5, distanceM: 6, cadenceSpm: 86, powerW: 240, temperatureC: -2.5 });
     assert.deepEqual(parseActivitySamples(null), []);
   });
 

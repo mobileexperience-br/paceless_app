@@ -27,6 +27,22 @@ export interface NormalizedActivity {
   avgHeartRate: number | null;
   maxHeartRate: number | null;
   sourceName: string | null;
+  metrics?: ActivityMetrics;
+}
+
+export interface ActivityMetrics {
+  caloriesKcal: number | null;
+  steps: number | null;
+  avgCadenceSpm: number | null;
+  maxCadenceSpm: number | null;
+  maxSpeedMps: number | null;
+  elevationGainM: number | null;
+  elevationLossM: number | null;
+}
+
+export interface DetailLap {
+  index: number;
+  start_offset_s: number;
 }
 
 export interface DetailRoutePoint {
@@ -48,6 +64,8 @@ export interface DetailSample {
   elevation_m: number | null;
   distance_m: number | null;
   cadence_spm: number | null;
+  power_w: number | null;
+  temperature_c: number | null;
 }
 
 export interface ActivityDetails {
@@ -56,6 +74,7 @@ export interface ActivityDetails {
   route: DetailRoutePoint[];
   splits: DetailSplit[];
   samples: DetailSample[];
+  laps: DetailLap[];
 }
 
 export interface WebhookEvent {
