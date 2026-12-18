@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { formatElapsed } from '@/lib/elapsed';
+
+export { formatElapsed };
+
 const TICK_MS = 250;
-const MS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 3600;
 
 export interface StopwatchState {
   accumulatedMs: number;
@@ -22,18 +23,6 @@ interface Stopwatch {
 }
 
 const initialState: StopwatchState = { accumulatedMs: 0, startedAt: null };
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-export function formatElapsed(elapsedMs: number): string {
-  const totalSeconds = Math.floor(elapsedMs / MS_PER_SECOND);
-  const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
-  const minutes = Math.floor((totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-}
 
 export function useStopwatch(initial: StopwatchState = initialState): Stopwatch {
   const [state, setState] = useState<StopwatchState>(initial);

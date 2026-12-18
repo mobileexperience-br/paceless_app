@@ -159,7 +159,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/adaptive-icon-monochrome.png",
+          "icon": "./assets/images/notification-icon.png",
           "color": "#BCD243"
         }
       ],
