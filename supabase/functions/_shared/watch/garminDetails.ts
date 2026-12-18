@@ -1,7 +1,7 @@
 import { advanceSplits, withPartialSplit, type Split } from '../splits.ts';
 import { parseGarminActivity } from './garminActivity.ts';
 import { isRecord, num, text } from './http.ts';
-import type { ActivityDetails, DetailRoutePoint, DetailSample } from './types.ts';
+import type { ActivityDetails, DetailLap, DetailRoutePoint, DetailSample } from './types.ts';
 
 const MAX_ROUTE_POINTS = 8000;
 const MAX_SAMPLES = 20000;
@@ -9,6 +9,7 @@ const MAX_SPLITS = 1000;
 const METERS_PER_KM = 1000;
 const MAX_OFFSET_S = 172800;
 const DETAIL_SUFFIX = '-detail';
+const MAX_LAPS = 500;
 
 interface RawSample {
   t: number;
@@ -19,6 +20,8 @@ interface RawSample {
   elevation: number | null;
   distance: number | null;
   cadence: number | null;
+  power: number | null;
+  temperature: number | null;
 }
 
 function inRange(value: number | null, min: number, max: number): number | null {
@@ -53,6 +56,8 @@ function rawSample(item: Record<string, unknown>): RawSample | null {
     elevation: num(item['elevationInMeters']),
     distance: num(item['totalDistanceInMeters']),
     cadence: num(item['stepsPerMinute']) ?? num(item['runCadenceInStepsPerMinute']),
+    power: num(item['powerInWatts']),
+    temperature: num(item['airTemperatureCelcius']),
   };
 }
 
@@ -85,8 +90,10 @@ function toDetailSample(sample: RawSample, start: number): DetailSample | null {
     elevation_m: inRange(sample.elevation, -500, 9000),
     distance_m: inRange(sample.distance, 0, 1000000),
     cadence_spm: roundedInRange(sample.cadence, 0, 300),
+    power_w: roundedInRange(sample.power, 0, 3000),
+    temperature_c: inRange(sample.temperature, -60, 70),
   };
-  const values = [row.hr_bpm, row.speed_mps, row.elevation_m, row.distance_m, row.cadence_spm];
+  const values = [row.hr_bpm, row.speed_mps, row.elevation_m, row.distance_m, row.cadence_spm, row.power_w, row.temperature_c];
   return values.some((value) => value !== null) ? row : null;
 }
 
@@ -131,6 +138,22 @@ export function detailSplits(samples: readonly RawSample[], start: number): Spli
   return withPartialSplit(progress, last.meters, last.t * 1000, METERS_PER_KM).slice(0, MAX_SPLITS);
 }
 
+export function detailLaps(value: unknown, start: number): DetailLap[] {
+  const items: unknown[] = Array.isArray(value) ? value : [];
+  const offsets = items
+    .filter(isRecord)
+    .flatMap((item) => {
+      const t = num(item['startTimeInSeconds']);
+      if (t === null) return [];
+      const offset = Math.round(t - start);
+      return offset >= 0 && offset <= MAX_OFFSET_S ? [offset] : [];
+    });
+  return [...new Set(offsets)]
+    .sort((a, b) => a - b)
+    .slice(0, MAX_LAPS)
+    .map((offset, index) => ({ index: index + 1, start_offset_s: offset }));
+}
+
 export function parseGarminDetails(item: Record<string, unknown>): ActivityDetails | null {
   const externalId = text(item['activityId']) ?? stripDetailSuffix(text(item['summaryId']));
   if (externalId === null) return null;
@@ -138,12 +161,13 @@ export function parseGarminDetails(item: Record<string, unknown>): ActivityDetai
   const activity = parseGarminActivity({ ...summary, activityId: externalId });
   const samples = rawSamples(item['samples']);
   const start = num(summary['startTimeInSeconds']) ?? samples[0]?.t ?? null;
-  if (start === null) return { externalId, activity, route: [], splits: [], samples: [] };
+  if (start === null) return { externalId, activity, route: [], splits: [], samples: [], laps: [] };
   return {
     externalId,
     activity,
     route: detailRoute(samples),
     splits: detailSplits(samples, start),
     samples: detailSamples(samples, start),
+    laps: detailLaps(item['laps'], start),
   };
 }

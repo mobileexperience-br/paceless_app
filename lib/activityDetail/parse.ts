@@ -29,10 +29,23 @@ export interface ActivityDetail {
   perceivedEffort: PerceivedEffort | null;
   source: ActivitySource;
   sourceName: string | null;
+  caloriesKcal: number | null;
+  steps: number | null;
+  avgCadenceSpm: number | null;
+  maxCadenceSpm: number | null;
+  maxSpeedMps: number | null;
+  elevationGainM: number | null;
+  elevationLossM: number | null;
+  laps: ActivityLap[];
+}
+
+export interface ActivityLap {
+  index: number;
+  startOffsetS: number;
 }
 
 export const activityDetailSelect =
-  'id,type,started_at,ended_at,duration_seconds,distance_meters,avg_pace_seconds_per_km,route,splits,avg_heart_rate,max_heart_rate,perceived_effort,source,source_name,user_plan_workout:user_plan_workouts!user_plan_workout_id(plan_workouts(title))';
+  'id,type,started_at,ended_at,duration_seconds,distance_meters,avg_pace_seconds_per_km,route,splits,avg_heart_rate,max_heart_rate,perceived_effort,source,source_name,calories_kcal,steps,avg_cadence_spm,max_cadence_spm,max_speed_mps,elevation_gain_m,elevation_loss_m,laps,user_plan_workout:user_plan_workouts!user_plan_workout_id(plan_workouts(title))';
 
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -86,6 +99,19 @@ export function parseSplits(value: unknown): Split[] {
     .filter((split): split is Split => split.index !== null && split.meters !== null && split.seconds !== null);
 }
 
+function nonNegative(value: unknown): number | null {
+  const parsed = toNumber(value);
+  return parsed !== null && parsed >= 0 ? parsed : null;
+}
+
+export function parseLaps(value: unknown): ActivityLap[] {
+  return list(value)
+    .filter(isRecord)
+    .map((lap) => ({ index: toNumber(lap['index']), startOffsetS: nonNegative(lap['start_offset_s']) }))
+    .filter((lap): lap is ActivityLap => lap.index !== null && lap.startOffsetS !== null)
+    .sort((a, b) => a.startOffsetS - b.startOffsetS);
+}
+
 export function parseSamples(value: unknown): HeartRateSample[] {
   return list(value)
     .filter(isRecord)
@@ -127,6 +153,14 @@ export function parseActivityDetail(row: unknown): ActivityDetail | null {
     perceivedEffort: isPerceivedEffort(effort) ? effort : null,
     source,
     sourceName: text(row['source_name']),
+    caloriesKcal: positive(row['calories_kcal']),
+    steps: positive(row['steps']),
+    avgCadenceSpm: positive(row['avg_cadence_spm']),
+    maxCadenceSpm: positive(row['max_cadence_spm']),
+    maxSpeedMps: positive(row['max_speed_mps']),
+    elevationGainM: nonNegative(row['elevation_gain_m']),
+    elevationLossM: nonNegative(row['elevation_loss_m']),
+    laps: parseLaps(row['laps']),
   };
 }
 

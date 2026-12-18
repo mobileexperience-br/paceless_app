@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { metricColumns } from './activityRow.ts';
 import { storeActivity } from './ingest.ts';
 import type { ActivityDetails, Connection } from './types.ts';
 
@@ -16,7 +17,7 @@ async function findActivityId(admin: SupabaseClient, connection: Connection, ext
   return data?.id ?? null;
 }
 
-async function fillColumn(admin: SupabaseClient, activityId: string, column: 'route' | 'splits', value: unknown[]): Promise<void> {
+async function fillColumn(admin: SupabaseClient, activityId: string, column: 'route' | 'splits' | 'laps', value: unknown[]): Promise<void> {
   if (value.length === 0) return;
   const { error } = await admin
     .from('activities')
@@ -24,6 +25,13 @@ async function fillColumn(admin: SupabaseClient, activityId: string, column: 'ro
     .eq('id', activityId)
     .is(column, null);
   if (error !== null) throw new Error(`${column} update failed: ${error.message}`);
+}
+
+async function fillMetrics(admin: SupabaseClient, activityId: string, details: ActivityDetails): Promise<void> {
+  const present = Object.entries(metricColumns(details.activity?.metrics)).filter(([, value]) => value !== null);
+  if (present.length === 0) return;
+  const { error } = await admin.from('activities').update(Object.fromEntries(present)).eq('id', activityId);
+  if (error !== null) throw new Error(`metrics update failed: ${error.message}`);
 }
 
 async function upsertSamples(
@@ -52,5 +60,7 @@ export async function storeDetails(
   await upsertSamples(admin, connection, activityId, details);
   await fillColumn(admin, activityId, 'splits', details.splits);
   await fillColumn(admin, activityId, 'route', details.route);
+  await fillColumn(admin, activityId, 'laps', details.laps);
+  await fillMetrics(admin, activityId, details);
   return true;
 }

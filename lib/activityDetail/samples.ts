@@ -9,9 +9,11 @@ export interface ActivitySample {
   elevationM: number | null;
   distanceM: number | null;
   cadenceSpm: number | null;
+  powerW: number | null;
+  temperatureC: number | null;
 }
 
-export const activitySampleSelect = 't_offset_s,hr_bpm,speed_mps,elevation_m,distance_m,cadence_spm';
+export const activitySampleSelect = 't_offset_s,hr_bpm,speed_mps,elevation_m,distance_m,cadence_spm,power_w,temperature_c';
 
 const TARGET_POINTS = 60;
 const METERS_PER_KM = 1000;
@@ -56,6 +58,8 @@ export function parseActivitySamples(value: unknown): ActivitySample[] {
       elevationM: num(row['elevation_m']),
       distanceM: nonNegative(row['distance_m']),
       cadenceSpm: positive(row['cadence_spm']),
+      powerW: nonNegative(row['power_w']),
+      temperatureC: num(row['temperature_c']),
     });
   }
   return samples.sort((a, b) => a.tOffsetS - b.tOffsetS);

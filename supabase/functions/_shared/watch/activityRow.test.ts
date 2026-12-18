@@ -45,3 +45,29 @@ test('rejects implausible activities', () => {
   assert.equal(isStorableActivity({ ...base, avgHeartRate: 180, maxHeartRate: 150 }, now), false);
   assert.equal(isStorableActivity({ ...base, externalId: '' }, now), false);
 });
+
+test('maps summary metrics and drops out of range values', () => {
+  const metrics = {
+    caloriesKcal: 412.6,
+    steps: 4420,
+    avgCadenceSpm: 168.5,
+    maxCadenceSpm: 400,
+    maxSpeedMps: 4.12,
+    elevationGainM: 45.3,
+    elevationLossM: null,
+  };
+  const row = toActivityRow({ ...base, metrics }, 'garmin', 'user-1');
+  assert.equal(row.calories_kcal, 413);
+  assert.equal(row.steps, 4420);
+  assert.equal(row.avg_cadence_spm, 168.5);
+  assert.equal(row.max_cadence_spm, null);
+  assert.equal(row.max_speed_mps, 4.12);
+  assert.equal(row.elevation_gain_m, 45.3);
+  assert.equal(row.elevation_loss_m, null);
+});
+
+test('providers without metrics store null metric columns', () => {
+  const row = toActivityRow(base, 'polar', 'user-1');
+  assert.equal(row.calories_kcal, null);
+  assert.equal(row.steps, null);
+});

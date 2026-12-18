@@ -1,4 +1,4 @@
-import type { NormalizedActivity, WatchProviderId } from './types.ts';
+import type { ActivityMetrics, NormalizedActivity, WatchProviderId } from './types.ts';
 
 const MIN_HEART_RATE = 20;
 const MAX_HEART_RATE = 250;
@@ -12,7 +12,17 @@ const MAX_SOURCE_NAME_LENGTH = 80;
 const MIN_PACE_SECONDS_PER_KM = 60;
 const MAX_PACE_SECONDS_PER_KM = 3600;
 
-export interface WatchActivityRow {
+export interface WatchMetricColumns {
+  calories_kcal: number | null;
+  steps: number | null;
+  avg_cadence_spm: number | null;
+  max_cadence_spm: number | null;
+  max_speed_mps: number | null;
+  elevation_gain_m: number | null;
+  elevation_loss_m: number | null;
+}
+
+export interface WatchActivityRow extends WatchMetricColumns {
   user_id: string;
   type: 'run' | 'walk';
   started_at: string;
@@ -50,6 +60,24 @@ function paceOrNull(distance: number, duration: number): number | null {
 function sourceNameOrNull(value: string | null): string | null {
   const trimmed = value?.trim() ?? '';
   return trimmed === '' ? null : trimmed.slice(0, MAX_SOURCE_NAME_LENGTH);
+}
+
+function boundedOrNull(value: number | null | undefined, min: number, max: number, round: boolean): number | null {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const result = round ? Math.round(value) : value;
+  return result >= min && result <= max ? result : null;
+}
+
+export function metricColumns(metrics: ActivityMetrics | undefined): WatchMetricColumns {
+  return {
+    calories_kcal: boundedOrNull(metrics?.caloriesKcal, 0, 20000, true),
+    steps: boundedOrNull(metrics?.steps, 0, 500000, true),
+    avg_cadence_spm: boundedOrNull(metrics?.avgCadenceSpm, 0, 300, false),
+    max_cadence_spm: boundedOrNull(metrics?.maxCadenceSpm, 0, 300, false),
+    max_speed_mps: boundedOrNull(metrics?.maxSpeedMps, 0, 20, false),
+    elevation_gain_m: boundedOrNull(metrics?.elevationGainM, 0, 20000, false),
+    elevation_loss_m: boundedOrNull(metrics?.elevationLossM, 0, 20000, false),
+  };
 }
 
 export function endedAt(activity: NormalizedActivity): Date {
@@ -98,5 +126,6 @@ export function toActivityRow(
     source_name: sourceNameOrNull(activity.sourceName),
     avg_heart_rate: heartRateOrNull(activity.avgHeartRate),
     max_heart_rate: heartRateOrNull(activity.maxHeartRate),
+    ...metricColumns(activity.metrics),
   };
 }
