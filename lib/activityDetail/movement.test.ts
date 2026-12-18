@@ -44,6 +44,11 @@ describe('efforts', () => {
     assert.equal(bestEfforts(steady(50, 3)), null);
   });
 
+  it('ignores windows faster than a runner can go', () => {
+    const rows = steady(1500, 4).map((row) => (row.tOffsetS === 100 ? { ...row, distanceM: (row.distanceM ?? 0) + 600 } : row));
+    assert.ok((bestEffort(trackOf(rows), 400)?.seconds ?? 0) >= 400 / 12);
+  });
+
   it('picks the fastest full split', () => {
     const splits = [
       { index: 1, meters: 1000, seconds: 320 },

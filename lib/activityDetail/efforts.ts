@@ -4,6 +4,7 @@ import type { ActivitySample } from './samples.ts';
 
 const BEST_EFFORT_METERS = [400, 1000, 5000, 10000];
 const FULL_SPLIT_METERS = 999;
+const MAX_EFFORT_SPEED_MPS = 12;
 
 export interface Effort {
   meters: number;
@@ -28,7 +29,7 @@ export function bestEffort(track: readonly TrackPoint[], meters: number): Effort
     while ((track[left + 1]?.meters ?? Infinity) <= target) left += 1;
     const start = startTime(track, left, target);
     const seconds = end.t - start;
-    if (seconds > 0 && (best === null || seconds < best.seconds)) best = { meters, seconds, startOffsetS: start };
+    if (seconds > 0 && meters / seconds <= MAX_EFFORT_SPEED_MPS && (best === null || seconds < best.seconds)) best = { meters, seconds, startOffsetS: start };
   }
   return best;
 }
