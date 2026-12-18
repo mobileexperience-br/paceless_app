@@ -22,6 +22,7 @@ import {
 
 export interface PreferencesValue extends Preferences {
   error: string | null;
+  hydrated: boolean;
   setDistanceUnit: (unit: DistanceUnit) => Promise<void>;
   setTheme: (theme: ThemePreference) => Promise<void>;
   setMaxHeartRate: (value: number | null) => Promise<void>;
@@ -99,6 +100,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }): Reac
   const userId = user?.id ?? null;
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [error, setError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const latest = useRef<Preferences>(defaultPreferences);
   const editedSinceFetch = useRef<Partial<Preferences>>({});
   const previousUserId = useRef<string | null>(null);
@@ -111,7 +113,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }): Reac
   useEffect(() => {
     let active = true;
     void loadPreferences().then((cached) => {
-      if (active) apply(cached);
+      if (!active) return;
+      apply(cached);
+      setHydrated(true);
     });
     return (): void => {
       active = false;
@@ -177,8 +181,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }): Reac
   );
 
   const value = useMemo<PreferencesValue>(
-    () => ({ ...preferences, error, setDistanceUnit, setTheme, setMaxHeartRate, clearError }),
-    [preferences, error, setDistanceUnit, setTheme, setMaxHeartRate, clearError],
+    () => ({ ...preferences, error, hydrated, setDistanceUnit, setTheme, setMaxHeartRate, clearError }),
+    [preferences, error, hydrated, setDistanceUnit, setTheme, setMaxHeartRate, clearError],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
