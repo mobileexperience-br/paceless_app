@@ -6,6 +6,8 @@ import { syncReminders } from '@/lib/notificationSettings';
 import { reminderDaysFor, runSlotsOf } from '@/lib/reminderDays';
 import { cancelReminders, useReminderTapRedirect } from '@/lib/platform/reminders';
 import { isoDaysFrom } from '@/lib/reminderTime';
+import { corraRouteOf } from '@/lib/corraRoute';
+import { corraJuntoEnabled } from '@/lib/featureFlags';
 
 export function useReminderSync(): void {
   const { user } = useSession();
@@ -25,8 +27,13 @@ export function useReminderSync(): void {
     if (previous !== null && userId === null) void cancelReminders();
   }, [userId]);
 
-  const openPlan = useCallback((): void => {
+  const openTarget = useCallback((url: string): void => {
+    const corraRoute = corraRouteOf(url, corraJuntoEnabled);
+    if (corraRoute) {
+      router.push(corraRoute);
+      return;
+    }
     router.push('/plan');
   }, []);
-  useReminderTapRedirect(openPlan);
+  useReminderTapRedirect(openTarget);
 }

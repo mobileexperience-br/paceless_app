@@ -111,6 +111,7 @@ export default function AppLayout(): ReactElement | null {
       <Stack.Screen name="plan-paywall" options={{ presentation: 'modal' }} />
       <Stack.Screen name="achievements" />
       <Stack.Screen name="activity/[id]" />
+      <Stack.Screen name="moderation" />
     </Stack>
   );
 }

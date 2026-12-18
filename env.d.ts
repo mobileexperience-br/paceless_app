@@ -14,5 +14,6 @@ declare namespace NodeJS {
     EXPO_PUBLIC_PAYWALL_ENABLED?: string;
     EXPO_PUBLIC_WATCH_INTEGRATIONS_ENABLED?: string;
     EXPO_PUBLIC_CLARITY_PROJECT_ID?: string;
+    EXPO_PUBLIC_CORRA_JUNTO_ENABLED?: string;
   }
 }

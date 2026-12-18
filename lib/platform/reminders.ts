@@ -100,7 +100,8 @@ export function useReminderTapRedirect(onUrl: (url: string) => void): void {
   useEffect(() => {
     if (!response) return;
     const data: Record<string, unknown> | undefined = response.notification.request.content.data;
-    const url: unknown = data?.['url'];
+    const route: unknown = data?.['route'];
+    const url: unknown = typeof route === 'string' ? route : data?.['url'];
     if (typeof url !== 'string') return;
     onUrl(url);
     Notifications.clearLastNotificationResponse();

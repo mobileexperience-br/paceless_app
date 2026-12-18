@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react';
 import { Tabs } from 'expo-router';
-import { Activity, ClipboardList, House, User } from 'lucide-react-native';
+import { Activity, ClipboardList, House, User, Users } from 'lucide-react-native';
 import { PlayTabBar } from '@/components/navigation/PlayTabBar';
 import { layout, sizes } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSession } from '@/hooks/useSession';
 import { takePlanRootReset } from '@/lib/planTabReset';
 import { takeProfileRootReset } from '@/lib/profileTabReset';
+import { corraJuntoEnabled } from '@/lib/featureFlags';
 import { canPopStack, stackKeyOf } from '@/lib/tabStack';
 
 interface TabRoute {
@@ -59,6 +60,7 @@ export default function TabsLayout(): ReactElement {
         focus: (): void => {
           if (route.name === 'plan' && takePlanRootReset()) popStackToRoot(navigation, route);
           if (route.name === 'profile' && takeProfileRootReset()) resetProfileToRoot(navigation);
+          if (route.name === 'corra') popStackToRoot(navigation, route);
         },
       })}
       screenOptions={{
@@ -95,6 +97,16 @@ export default function TabsLayout(): ReactElement {
           title: 'Atividades',
           tabBarIcon: ({ color }) => (
             <Activity size={layout.tabIconSize} color={color} strokeWidth={sizes.iconStroke} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="corra"
+        options={{
+          title: 'Corra Junto',
+          ...(corraJuntoEnabled ? {} : { href: null }),
+          tabBarIcon: ({ color }) => (
+            <Users size={layout.tabIconSize} color={color} strokeWidth={sizes.iconStroke} />
           ),
         }}
       />
