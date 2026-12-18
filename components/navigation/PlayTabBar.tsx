@@ -7,7 +7,7 @@ import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 import { createStyles, fonts, layout, radius, shadows, sizes, spacing } from '@/theme';
 import { corraJuntoEnabled } from '@/lib/featureFlags';
 
-const LEFT_ROUTES = ['index', 'plan'] as const;
+const LEFT_ROUTES = ['(home)', 'plan'] as const;
 const VERTICAL_HIT_SLOP = { top: sizes.hitSlop, bottom: sizes.hitSlop };
 const RIGHT_ROUTES: readonly string[] = corraJuntoEnabled ? ['activities', 'corra', 'profile'] : ['activities', 'profile'];
 

@@ -70,7 +70,7 @@ export default function AchievementsScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader title="Conquistas" showBack />
       <View style={styles.body}>{renderBody()}</View>
     </Screen>

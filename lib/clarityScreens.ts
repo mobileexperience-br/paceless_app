@@ -14,7 +14,7 @@ const exactScreens: Readonly<Record<string, string>> = {
   '/activities': 'Atividades',
   '/strength': 'Forca',
   '/nutrition': 'Nutricao',
-  '/achievements': 'Conquistas',
+  '/activities/achievements': 'Conquistas',
   '/notifications': 'Notificacoes',
   '/profile': 'Perfil',
   '/legal/terms': 'Termos',
@@ -36,6 +36,7 @@ const profileScreens: Readonly<Record<string, string>> = {
   terms: 'Termos',
   help: 'Ajuda',
   faq: 'Faq',
+  notifications: 'Notificacoes',
 };
 
 const PAUSED_SCREEN_NAMES: readonly string[] = [

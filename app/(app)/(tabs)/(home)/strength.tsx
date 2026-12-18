@@ -24,7 +24,7 @@ export default function StrengthScreen(): ReactElement {
   };
 
   return (
-    <Screen flush>
+    <Screen flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack title="Fortalecimento" />
 
       <SegmentedTabs items={tabs} value={tab} onChange={setTab} />

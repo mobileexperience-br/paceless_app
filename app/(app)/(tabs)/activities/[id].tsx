@@ -66,7 +66,7 @@ export default function ActivityDetailScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack fallbackHref="/activities" />
       <View style={styles.body}>{renderBody()}</View>
     </Screen>

@@ -61,7 +61,7 @@ export function ActivityRow({ activity, now, index = 0, animateEntrance = false 
       <PressableScale
         accessibilityLabel={label}
         onPress={() => {
-          router.push({ pathname: '/activity/[id]', params: { id: activity.id } });
+          router.push({ pathname: '/activities/[id]', params: { id: activity.id } });
         }}
         style={styles.row}
       >

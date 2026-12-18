@@ -68,7 +68,7 @@ export function HistoryHeader({ weekStats, total, loading }: HistoryHeaderProps)
             <Trophy size={sizes.iconLg} color={colors.primaryDeep} strokeWidth={sizes.iconStroke} />
           }
           showChevron
-          onPress={() => { router.push('/achievements'); }}
+          onPress={() => { router.push('/activities/achievements'); }}
         />
       </Card>
     </View>

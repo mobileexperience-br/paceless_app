@@ -96,7 +96,7 @@ export default function NotificationsScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack title="Notificações" />
       {renderBody()}
     </Screen>

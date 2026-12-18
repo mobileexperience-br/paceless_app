@@ -74,7 +74,7 @@ export default function TabsLayout(): ReactElement {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="(home)"
         options={{
           title: 'Início',
           tabBarIcon: ({ color }) => (

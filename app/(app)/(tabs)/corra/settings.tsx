@@ -102,7 +102,7 @@ export default function CorraSettingsScreen(): ReactElement {
         <Text variant="caption" color={colors.textSecondary}>
           Perfil pausado não aparece para ninguém e não recebe convites.
         </Text>
-        {moderator ? <Button label="Painel de moderação" variant="secondary" onPress={() => { router.push('/moderation'); }} /> : null}
+        {moderator ? <Button label="Painel de moderação" variant="secondary" onPress={() => { router.push('/corra/moderation'); }} /> : null}
         <Button label="Apagar todos os dados do Corra Junto" variant="danger" onPress={() => void removeAll()} />
       </View>
     </Screen>

@@ -38,7 +38,7 @@ export default function NutritionScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack title="Nutrição" />
 
       <SegmentedTabs items={tabs} value={tab} onChange={setTab} />

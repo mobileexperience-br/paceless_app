@@ -43,7 +43,7 @@ export default function ModerationScreen(): ReactElement {
   };
 
   return (
-    <Screen scroll flush>
+    <Screen scroll flush edges={['top', 'left', 'right']}>
       <ScreenHeader showBack title="Moderação" fallbackHref="/corra/settings" />
       <View style={styles.body}>{renderBody()}</View>
     </Screen>
