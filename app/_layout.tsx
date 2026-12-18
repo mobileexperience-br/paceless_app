@@ -13,6 +13,7 @@ import { PurchasesSync } from '@/components/PurchasesSync';
 import { ClarityConsentPrompt } from '@/components/ClarityConsentPrompt';
 import { ClarityTracker } from '@/components/ClarityTracker';
 import { ClarityProvider } from '@/providers/ClarityProvider';
+import { TraceTracker } from '@/components/TraceTracker';
 import { DialogProvider } from '@/providers/DialogProvider';
 import '@/lib/trackingTask';
 import { PreferencesProvider } from '@/providers/PreferencesProvider';
@@ -47,6 +48,7 @@ export default function RootLayout(): ReactElement | null {
                 <SplashGate />
                 <PurchasesSync />
                 <ClarityTracker />
+                <TraceTracker />
                 <ClarityConsentPrompt />
                 <ThemedStack>
                   <Stack.Screen name="(pre-auth)" />

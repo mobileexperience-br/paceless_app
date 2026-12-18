@@ -4,6 +4,7 @@ import { Check } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { Card, ListRow, Screen, ScreenHeader, Text } from '@/components';
 import { usePreferences } from '@/hooks/usePreferences';
+import { useTraceConsent } from '@/hooks/useTraceConsent';
 import { layout, sizes, spacing } from '@/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { DistanceUnit, ThemePreference } from '@/types/preferences';
@@ -16,6 +17,11 @@ interface Option<T extends string> {
 const unitOptions: readonly Option<DistanceUnit>[] = [
   { value: 'km', label: 'Quilômetros' },
   { value: 'mi', label: 'Milhas' },
+];
+
+const diagnosticsOptions: readonly Option<'on' | 'off'>[] = [
+  { value: 'on', label: 'Ativado' },
+  { value: 'off', label: 'Desativado' },
 ];
 
 const themeOptions: readonly Option<ThemePreference>[] = [
@@ -76,6 +82,8 @@ export default function PreferencesScreen(): ReactElement {
   const [lastGroup, setLastGroup] = useState<'unit' | 'theme'>('unit');
   const router = useRouter();
   const { maxHeartRate } = usePreferences();
+  const diagnostics = useTraceConsent();
+  const { colors } = useTheme();
 
   useEffect(() => {
     clearError();
@@ -118,6 +126,17 @@ export default function PreferencesScreen(): ReactElement {
             />
           </Card>
         </View>
+        <OptionGroup
+          title="Diagnóstico do app"
+          options={diagnosticsOptions}
+          selected={diagnostics.enabled ? 'on' : 'off'}
+          onSelect={(value) => {
+            void diagnostics.setEnabled(value === 'on');
+          }}
+        />
+        <Text variant="caption" color={colors.textSecondary}>
+          Registra eventos técnicos (telas, chamadas ao servidor, erros e conexão Bluetooth, incluindo leituras da cinta cardíaca) para encontrar e corrigir falhas. Não registramos nome, e-mail, localização nem rotas. Os dados são apagados em até 7 dias. Desative para parar a coleta.
+        </Text>
       </View>
     </Screen>
   );
